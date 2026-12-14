@@ -1,5 +1,4 @@
 import {
-  leanWeight,
   PERCENTAGE_TABLE_ROWS,
   DEFAULT_BENCHMARKS,
 } from './formulas.js';
@@ -58,6 +57,11 @@ function loadState() {
     const validPages = ['start', 'calc', 'group', 'benchmarks'];
     const rawPage = seen && p.page === 'start' ? 'calc' : (p.page || (seen ? 'calc' : 'start'));
     const validModes = ['reptopia', 'table'];
+    const savedFns = Array.isArray(p.namedFunctions) ? p.namedFunctions : structuredClone(DEFAULT_NAMED_FUNCTIONS);
+    // Ensure any newly added built-in named functions appear automatically
+    for (const def of DEFAULT_NAMED_FUNCTIONS) {
+      if (!savedFns.some((f) => f.name === def.name)) savedFns.push(structuredClone(def));
+    }
     return {
       ...structuredClone(DEFAULT_STATE),
       ...p,
@@ -67,7 +71,7 @@ function loadState() {
       group: { ...DEFAULT_STATE.group, ...(p.group || {}) },
       benchmarks: Array.isArray(p.benchmarks) ? p.benchmarks : structuredClone(DEFAULT_BENCHMARKS),
       namedVars: Array.isArray(p.namedVars) ? p.namedVars : structuredClone(DEFAULT_NAMED_VARS),
-      namedFunctions: Array.isArray(p.namedFunctions) ? p.namedFunctions : structuredClone(DEFAULT_NAMED_FUNCTIONS),
+      namedFunctions: savedFns,
       pinnedFormulas: Array.isArray(p.pinnedFormulas) ? p.pinnedFormulas : [],
     };
   } catch {
@@ -119,18 +123,12 @@ fetch('/api/network')
   .catch(() => {});
 
 function getCore() {
-  const intW = state.bwp * state.bw;
-  const lfw = leanWeight(state.bw, state.bf / 100);
-  const tW = intW + state.weight;
-
   const baseSysVars = {
     bw: state.bw,
+    bf: state.bf,
     weight: state.weight,
     reps: state.reps,
     bwp: state.bwp,
-    intW,
-    tW,
-    lfw,
     type: state.curve,
     ease: state.ease,
     interval: state.interval,
@@ -140,9 +138,16 @@ function getCore() {
   const compiled = compileFormulaEnv(state.namedVars, state.namedFunctions, baseSysVars);
   const env = compiled.env;
 
+  const intW = env.INT_W ? env.INT_W(state.bwp, state.bw) : state.bwp * state.bw;
+  const lfw = env.LEAN_W ? env.LEAN_W(state.bw, state.bf) : NaN;
+  const tW = intW + state.weight;
+  env.intW = intW;
+  env.lfw = lfw;
+  env.tW = tW;
+
   const rec14 = env.RECV3H ? env.RECV3H(intW, state.reps, state.weight) : NaN;
   const rec20 = env.RECV3 ? env.RECV3(intW, state.weight, state.reps) : NaN;
-  const autoMax = state.reps > 14 ? rec20 : rec14;
+  const autoMax = env.PRED_MAX ? env.PRED_MAX(rec14, rec20, state.reps) : NaN;
   const hasCustom = state.customMax !== '' && Number.isFinite(Number(state.customMax));
   const activeMax = hasCustom ? Number(state.customMax) : autoMax;
   const recType = env.RECORD ? env.RECORD(state.weight, intW, state.reps, state.curve) : NaN;
@@ -152,7 +157,7 @@ function getCore() {
   env.predMax = activeMax;
   env.recType = recType;
 
-  const sysVars = { ...baseSysVars, rec14, rec20, predMax: activeMax };
+  const sysVars = { ...baseSysVars, intW, lfw, tW, rec14, rec20, predMax: activeMax };
   return { env, errors: compiled.errors, sysVars, intW, rec14, rec20, activeMax, hasCustom, lfw, recType };
 }
 
@@ -209,25 +214,24 @@ function renderCalc(core) {
     )
     .join('');
 
-  // Lookup & Drop-Set Ladder
-  const rA0 = env.REPSV3(state.lk0, intW, activeMax);
+  // Lookup & Drop-Set Ladder (uses editable LOOKUP_REPS & REPSV3 with no hardcoded cutoff)
+  const rA0 = env.LOOKUP_REPS(state.lk0, intW, activeMax);
   const rV0 = env.REPSV3(state.lk0, intW, rec20);
-  const elA0 = document.getElementById('out-lk0-a');
-  elA0.textContent = Number.isFinite(rA0) && rA0 < 22 ? `${rA0.toFixed(1)}-RM` : '--';
+  document.getElementById('out-lk0-a').textContent = Number.isFinite(rA0) ? `${rA0.toFixed(1)}-RM` : '--';
   document.getElementById('out-lk0-v').textContent = fmt(rV0, 1);
 
-  const rA1 = env.REPSV3(state.lk1, intW, activeMax);
+  const rA1 = env.LOOKUP_REPS(state.lk1, intW, activeMax);
   const rV1 = env.REPSV3(state.lk1, intW, rec20);
-  document.getElementById('out-lk1-a').textContent = Number.isFinite(rA1) && rA1 < 22 ? `${rA1.toFixed(1)}-RM` : '--';
+  document.getElementById('out-lk1-a').textContent = Number.isFinite(rA1) ? `${rA1.toFixed(1)}-RM` : '--';
   document.getElementById('out-lk1-v').textContent = fmt(rV1, 1);
 
   const ladderRest = [1, 2, 3].map((i) => state.lk1 - i * state.lkStep);
   document.getElementById('out-ladder-rows').innerHTML = ladderRest
     .map((ld) => {
-      const rA = env.REPSV3(ld, intW, activeMax);
+      const rA = env.LOOKUP_REPS(ld, intW, activeMax);
       const rV = env.REPSV3(ld, intW, rec20);
       return `
-        <div class="${Number.isFinite(rA) && rA < 22 ? 'lk-rm-dark' : 'lk-rm-dash'} mono">${Number.isFinite(rA) && rA < 22 ? rA.toFixed(1) + '-RM' : '--'}</div>
+        <div class="${Number.isFinite(rA) ? 'lk-rm-dark' : 'lk-rm-dash'} mono">${Number.isFinite(rA) ? rA.toFixed(1) + '-RM' : '--'}</div>
         <div class="kg-cell mono">${fmtKg(ld)}</div>
         <div></div>
         <div class="lk-v3 mono">${fmt(rV, 1)}</div>`;
@@ -255,12 +259,12 @@ function renderCalc(core) {
 
   renderMiniChart(env, intW, activeMax, rec20);
 
-  // Mode B: % Table
+  // Mode B: % Table (uses editable PCT_WEIGHT)
   document.getElementById('out-pct-table').innerHTML = `
     <thead><tr><th>%</th><th class="num">kg</th><th class="num">BPreps</th><th class="num">BPreps95</th></tr></thead>
     <tbody>
       ${PERCENTAGE_TABLE_ROWS.map((r) => {
-        const kg = (r.pct * (intW + activeMax)) / 100 - intW;
+        const kg = env.PCT_WEIGHT(r.pct, intW, activeMax);
         return `<tr>
           <td class="mono muted">${r.pct}</td>
           <td class="num mono"><strong>${fmtKg(kg, 0)}</strong></td>
@@ -269,7 +273,7 @@ function renderCalc(core) {
         </tr>`;
       }).join('')}
     </tbody>`;
-  renderBpChart('bpChartInline', intW, activeMax);
+  renderBpChart('bpChartInline', env, intW, activeMax);
 
   // Mode C: Group Reps
   const g = state.group;
@@ -378,14 +382,14 @@ function renderMiniChart(env, intW, activeMax, rec20) {
   });
 }
 
-function renderBpChart(svgId, intW, activeMax) {
+function renderBpChart(svgId, env, intW, activeMax) {
   const bpSvg = document.getElementById(svgId);
   if (!bpSvg) return;
   const bW = 420, bH = 205, bp = { top: 14, right: 20, bottom: 26, left: 40 };
   const bpw = bW - bp.left - bp.right, bph = bH - bp.top - bp.bottom;
   const s1 = [], s2 = [];
   PERCENTAGE_TABLE_ROWS.forEach((row) => {
-    const kg = (row.pct * (intW + activeMax)) / 100 - intW;
+    const kg = env.PCT_WEIGHT(row.pct, intW, activeMax);
     if (row.bpReps <= 80) s1.push({ x: kg, y: row.bpReps });
     if (row.bpReps95 !== null && row.bpReps95 <= 80) s2.push({ x: kg, y: row.bpReps95 });
   });
@@ -484,7 +488,7 @@ function renderDiagramsPage(core) {
     tip.classList.add('hidden');
   });
 
-  renderBpChart('bpChart', intW, activeMax);
+  renderBpChart('bpChart', env, intW, activeMax);
 
   const protos = {
     upper: [
@@ -518,7 +522,7 @@ function renderDiagramsPage(core) {
       ${rows
         .map((r) => {
           const w = env.floor(env.XRM(r.rm, intW, activeMax, state.curve), state.interval);
-          const nr = (recType * (100 - (r.drop || 0))) / 100;
+          const nr = env.DROP_REC(recType, r.drop || 0);
           return `<tr>
             <td class="mono"><strong>${r.rm}-RM</strong></td>
             <td class="num mono"><strong>${fmtKg(w)}</strong></td>
@@ -544,12 +548,11 @@ function renderBenchmarks(core) {
       const reps = b.synced ? state.reps : b.reps;
 
       const fatLifted = (state.bw - lfw) * bwp;
-      const hasIn = exW !== null && exW !== '' && reps !== null && reps !== '' && Number(reps) > 0;
+      const hasIn = exW !== null && exW !== '' && reps !== null && reps !== '';
       const lfRec = hasIn ? env.RECORD(Number(exW) + fatLifted, lfw * bwp, Number(reps), curve) : NaN;
-      const level = Number.isFinite(lfRec) && lfw > 0 && lvl1 > 0 ? (lfRec / lfw + bwp) / lvl1 : NaN;
+      const level = Number.isFinite(lfRec) ? env.LEVEL_SCORE(lfRec, lfw, bwp, lvl1) : NaN;
 
-      const twRec = env.LEANFAT_TW(lvl2, state.atLevel, lfw);
-      const target1Rm = twRec - lfw * bwp - (state.bw - lfw) * bwp;
+      const target1Rm = env.TARGET_REC(lvl2, state.atLevel, lfw, state.bw, bwp);
       const targetXrm = env.XRM(state.benchXrm, state.bw * bwp, target1Rm, curve);
       const col = levelColors(level);
 
@@ -791,20 +794,20 @@ function bindNum(id, setter) {
 
 bindNum('in-bw', (v) => (state.bw = v));
 bindNum('in-weight', (v) => (state.weight = v));
-bindNum('in-reps', (v) => (state.reps = Math.max(0.5, v)));
-bindNum('in-bwp', (v) => { state.bwp = Math.max(0, v); syncUI(); });
+bindNum('in-reps', (v) => (state.reps = v));
+bindNum('in-bwp', (v) => { state.bwp = v; syncUI(); });
 bindNum('in-lk0', (v) => (state.lk0 = v));
 bindNum('in-lk1', (v) => (state.lk1 = v));
-bindNum('in-lkstep', (v) => (state.lkStep = Math.max(0.5, v)));
-bindNum('in-atlevel', (v) => (state.atLevel = Math.max(0.1, v)));
-bindNum('in-benchxrm', (v) => (state.benchXrm = Math.max(1, v)));
-bindNum('in-bf', (v) => (state.bf = Math.max(0, Math.min(60, v))));
-bindNum('in-interval', (v) => (state.interval = Math.max(0.05, v)));
+bindNum('in-lkstep', (v) => (state.lkStep = v));
+bindNum('in-atlevel', (v) => (state.atLevel = v));
+bindNum('in-benchxrm', (v) => (state.benchXrm = v));
+bindNum('in-bf', (v) => (state.bf = v));
+bindNum('in-interval', (v) => (state.interval = v));
 bindNum('in-ease', (v) => (state.ease = v));
 bindNum('in-addition', (v) => (state.addition = v));
 bindNum('in-benchmark', (v) => (state.benchmark = v));
 bindNum('in-g-start', (v) => (state.group.start = v));
-bindNum('in-g-step', (v) => (state.group.step = Math.max(1, v)));
+bindNum('in-g-step', (v) => (state.group.step = v));
 bindNum('in-g-fixed', (v) => (state.group.fixedTop = v));
 
 const syncCustomMax = (e) => {
@@ -1117,8 +1120,8 @@ document.querySelectorAll('[data-nudge]').forEach((btn) => {
     const delta = Number(btn.dataset.delta);
     if (key === 'bw') state.bw = +(state.bw + delta).toFixed(1);
     if (key === 'weight') state.weight = +(state.weight + delta).toFixed(1);
-    if (key === 'reps') state.reps = Math.max(1, +(state.reps + delta).toFixed(1));
-    if (key === 'bwp') state.bwp = Math.max(0, Math.min(1.5, +(state.bwp + delta).toFixed(2)));
+    if (key === 'reps') state.reps = +(state.reps + delta).toFixed(1);
+    if (key === 'bwp') state.bwp = +(state.bwp + delta).toFixed(2);
     save();
     renderAll();
   });
@@ -1241,7 +1244,7 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
       const stepDx = ev.clientX - lastX;
       lastX = ev.clientX;
 
-      rawVal = Math.max(cfg.min, Math.min(cfg.max, rawVal - (stepDx / 170) * (effectiveSpan / zoom)));
+      rawVal = rawVal - (stepDx / 170) * (effectiveSpan / zoom);
 
       const activeStep = zoom >= 4.0 ? cfg.ultra : zoom >= 1.8 ? cfg.fine : cfg.step;
       const activeTol = cfg.tol / zoom;
@@ -1258,7 +1261,7 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
         nextVal = +(Math.round(rawVal / activeStep) * activeStep).toFixed(2);
       }
 
-      state[key] = Math.max(cfg.min, Math.min(cfg.max, nextVal));
+      state[key] = nextVal;
       save();
       renderAll();
       showDragHud(key, state[key], startVal, snapped, baseHalfWin / zoom, zoom, pill.getBoundingClientRect());
