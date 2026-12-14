@@ -36,7 +36,7 @@
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
               </svg>
             </button>
-            <span class="top-ver mono" data-ver="app">v.app.1214.23</span>
+            <span class="top-ver mono" data-ver="app">v.app.1214.24</span>
           </div>
         </header>
 
@@ -131,7 +131,7 @@
             </div>
           </details>
 
-          <div class="ver-tag mono" data-ver="app">v.app.1214.23</div>
+          <div class="ver-tag mono" data-ver="app">v.app.1214.24</div>
         </div>
       </main>
 
@@ -232,50 +232,70 @@
           <button type="button" class="mode-btn" data-mode="table">% Table</button>
         </div>
 
-        <!-- ===== MODE A: REPTOPIA ===== -->
+        <!-- ===== MODE A: REPTOPIA (SINGLE UNBROKEN SOLVER LIST) ===== -->
         <div id="mode-reptopia" class="mode-panel active dev-anchor">
-          <span class="dev-ver mono" data-ver="calc">v.calc.1.1</span>
-          <!-- Strength Zones (super max .. easy 5) -->
-          <div class="tut-inline-row">
-            <button type="button" class="tut-btn" data-tut="zones" aria-label="Strength zones tutorial">?</button>
-          </div>
-          <div class="zones-list" id="out-zones"></div>
+          <span class="dev-ver mono" data-ver="calc">v.calc.2.0</span>
 
-          <!-- Weight -> Reps Lookup & Drop-Set Ladder -->
-          <div class="tut-inline-row"><button type="button" class="tut-btn" data-tut="lookup" aria-label="Weight to reps tutorial">?</button></div>
-          <div class="lookup-list">
-            <div id="out-lk0-a" class="lk-rm-dark mono" data-fx-id="lk0a" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(lk0, intW, predMax)" data-fx-vars="intW,predMax">17.7-RM</div>
-            <div class="lk-in-wrap">
-              <input id="in-lk0" class="red-in sm" type="number" step="0.5" inputmode="decimal" value="72" aria-label="Target weight" />
-              <span class="red-unit sm">kg</span>
+          <!-- 3-Way Solver Lock Bar (Edit any RM, Weight, or 1RM -> locked stays fixed, 3rd updates) -->
+          <div class="lock-bar">
+            <span class="lock-lbl">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Lock
+            </span>
+            <div class="lock-seg" id="lockSeg" role="group" aria-label="Locked variable">
+              <button type="button" class="lock-btn active" data-lock="max">1RM</button>
+              <button type="button" class="lock-btn" data-lock="weight">Weight</button>
+              <button type="button" class="lock-btn" data-lock="reps">Reps</button>
             </div>
-            <div></div>
-            <div id="out-lk0-v" class="lk-v3 mono" data-fx-id="lk0v" data-fx-fn="REPSV3" data-fx-call="REPSV3(lk0, intW, rec20)" data-fx-vars="intW,rec20">17.0</div>
-
-            <div id="out-lk1-a" class="lk-rm-dash mono" data-fx-id="lk1a" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(lk1, intW, predMax)" data-fx-vars="intW,predMax">--</div>
-            <div class="lk-in-wrap">
-              <input id="in-lk1" class="red-in sm" type="number" step="1" inputmode="decimal" value="32" aria-label="Drop start weight" />
-              <span class="red-unit sm">kg</span>
-            </div>
-            <div class="lk-in-wrap">
-              <input id="in-lkstep" class="red-in sm" type="number" step="0.5" min="0.5" inputmode="decimal" value="5" aria-label="Drop step" />
-              <span class="red-unit sm">kg</span>
-            </div>
-            <div id="out-lk1-v" class="lk-v3 mono" data-fx-id="lk1v" data-fx-fn="REPSV3" data-fx-call="REPSV3(lk1, intW, rec20)" data-fx-vars="intW,rec20">45.8</div>
+            <button type="button" id="btn-add-row" class="add-row-btn" title="Add custom RM/Weight row">+ Row</button>
+            <button type="button" class="tut-btn" data-tut="zones" aria-label="Unified list tutorial">?</button>
           </div>
-          <div class="lookup-ladder-rows" id="out-ladder-rows"></div>
+          <div id="solverErrBanner" class="solver-err hidden mono"></div>
 
-          <!-- Mid-Range Rep Maxes (6.0-RM .. 20.0-RM) -->
-          <div class="midrm-list" id="out-midrm"></div>
-
-          <!-- High Reps -->
-          <div class="high-hdr">High reps <button type="button" class="tut-btn" data-tut="highreps" aria-label="High reps tutorial">?</button></div>
-          <div class="high-list-hdr">
-            <div class="terra-lbl">Untrained</div>
-            <div></div>
-            <div class="bp-hdr">Max Reps (BP)</div>
+          <!-- List Interval Selector (Presets / Linear / Geometric / Fibonacci) -->
+          <div class="intv-bar">
+            <div class="intv-pills" id="intvPills" role="group" aria-label="List interval mode">
+              <button type="button" class="intv-pill active" data-intv="reptopia">Reptopia</button>
+              <button type="button" class="intv-pill" data-intv="linear">Linear</button>
+              <button type="button" class="intv-pill" data-intv="geo">Geometric</button>
+              <button type="button" class="intv-pill" data-intv="fib">Fib</button>
+              <button type="button" class="intv-pill" data-intv="heavy">1–12</button>
+            </div>
+            <div id="intvParams" class="intv-params hidden">
+              <label><span>From</span><input id="in-intv-start" class="red-in xs mono" type="number" step="0.5" value="1" /></label>
+              <label><span>To</span><input id="in-intv-end" class="red-in xs mono" type="number" step="1" value="30" /></label>
+              <label><span id="intvStepLbl">Step</span><input id="in-intv-step" class="red-in xs mono" type="number" step="0.1" value="2" /></label>
+            </div>
           </div>
-          <div class="high-list" id="out-highrm"></div>
+
+          <!-- Single Unbroken RM Table (1-RM .. 55-RM, every RM & kg cell editable) -->
+          <div class="uni-head">
+            <span>RM</span>
+            <span>Zone</span>
+            <span class="right">Weight</span>
+            <span class="right">BP</span>
+          </div>
+          <div class="uni-list" id="out-unified"></div>
+
+          <!-- Collapsible Drop-Set Ladder -->
+          <details class="clean-drawer compact-drawer">
+            <summary class="drawer-sum"><span>Drop-Set Ladder <button type="button" class="tut-btn" data-tut="lookup" aria-label="Drop-set ladder tutorial">?</button></span></summary>
+            <div class="drawer-body">
+              <div class="lookup-list">
+                <div id="out-lk1-a" class="lk-rm-dash mono" data-fx-id="lk1a" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(lk1, intW, predMax)" data-fx-vars="intW,predMax">--</div>
+                <div class="lk-in-wrap">
+                  <input id="in-lk1" class="red-in sm" type="number" step="1" inputmode="decimal" value="32" aria-label="Drop start weight" />
+                  <span class="red-unit sm">kg</span>
+                </div>
+                <div class="lk-in-wrap">
+                  <input id="in-lkstep" class="red-in sm" type="number" step="0.5" inputmode="decimal" value="5" aria-label="Drop step" />
+                  <span class="red-unit sm">kg</span>
+                </div>
+                <div id="out-lk1-v" class="lk-v3 mono" data-fx-id="lk1v" data-fx-fn="REPSV3" data-fx-call="REPSV3(lk1, intW, rec20)" data-fx-vars="intW,rec20">45.8</div>
+              </div>
+              <div class="lookup-ladder-rows" id="out-ladder-rows"></div>
+            </div>
+          </details>
 
           <!-- Minimal Interactive Curve -->
           <div class="mini-chart-block">
@@ -354,80 +374,6 @@
                   <button type="button" class="proto-pill" data-proto="accel">Endurance</button>
                 </div>
                 <table class="clean-tbl" id="out-proto"></table>
-              </div>
-            </div>
-          </details>
-
-          <!-- ===== INLINE FORMULAS (ON MAIN PAGE) ===== -->
-          <details class="clean-drawer">
-            <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.0</span></summary>
-            <div class="drawer-body">
-              <div class="sub-block">
-                <h2 class="sub-h2">Formula Scratchpad</h2>
-                <div class="edit-box full">
-                  <input id="in-scratch" type="text" class="mono" value="RECV3H(intW, reps, weight)" />
-                </div>
-                <div class="scratch-bar">
-                  <div id="out-scratch" class="scratch-result mono">= 114.1</div>
-                  <button type="button" id="btn-pin-scratch" class="mini-action-btn">+ Pin to Calc</button>
-                </div>
-                <div id="out-pinned-manage" class="pinned-manage"></div>
-              </div>
-
-              <div class="hairline"></div>
-
-              <div class="sub-block">
-                <h2 class="sub-h2">Live System Variables</h2>
-                <div id="out-sysvars" class="sysvar-chips"></div>
-              </div>
-
-              <div class="hairline"></div>
-
-              <div class="sub-block">
-                <div class="sub-head-row">
-                  <h2 class="sub-h2">Named Variables</h2>
-                  <button type="button" id="btn-toggle-addvar" class="mini-action-btn">+ Variable</button>
-                </div>
-                <form id="form-add-var" class="add-form hidden">
-                  <div class="add-row">
-                    <div class="edit-box"><input id="new-var-name" type="text" class="mono" placeholder="name" required /></div>
-                    <div class="edit-box"><input id="new-var-val" type="text" class="mono" placeholder="value / expr" required /></div>
-                  </div>
-                  <div class="add-actions">
-                    <button type="submit" class="primary-btn">Add</button>
-                    <button type="button" id="btn-cancel-var" class="ghost-btn">Cancel</button>
-                  </div>
-                </form>
-                <div id="out-named-vars" class="fn-list"></div>
-              </div>
-
-              <div class="hairline"></div>
-
-              <div class="sub-block">
-                <div class="sub-head-row">
-                  <h2 class="sub-h2">Named Functions</h2>
-                  <button type="button" id="btn-toggle-addfn" class="mini-action-btn">+ Function</button>
-                </div>
-                <p class="sub-p">Supports <code>^</code>, <code>ln</code>, <code>exp</code>, <code>sqrt</code>, <code>floor</code>, <code>IF</code>, <code>IFS</code> &amp; calling other functions.</p>
-                <form id="form-add-fn" class="add-form hidden">
-                  <div class="add-row">
-                    <div class="edit-box"><input id="new-fn-name" type="text" class="mono" placeholder="NAME" required /></div>
-                    <div class="edit-box"><input id="new-fn-params" type="text" class="mono" placeholder="params (w, r)" /></div>
-                  </div>
-                  <div class="edit-box full" style="margin-top:6px;">
-                    <textarea id="new-fn-expr" rows="2" class="mono" placeholder="expression" required></textarea>
-                  </div>
-                  <div class="add-actions">
-                    <button type="submit" class="primary-btn">Add</button>
-                    <button type="button" id="btn-cancel-fn" class="ghost-btn">Cancel</button>
-                  </div>
-                </form>
-                <div id="out-named-fns" class="fn-list"></div>
-              </div>
-
-              <div class="io-row">
-                <button type="button" id="btn-export-formulas" class="reset-btn">Export JSON</button>
-                <button type="button" id="btn-reset-formulas" class="reset-btn">Reset Formulas</button>
               </div>
             </div>
           </details>
@@ -547,6 +493,30 @@
             <div><strong>L00</strong> — Hybrid curve between upper and lower body fatigue profiles.</div>
           </div>
           <div class="set-row">
+            <div><strong>Heavy Range (≤ <input id="in-rng-heavy" class="red-in xs mono" type="number" step="1" value="14" aria-label="Heavy RM cutoff" /> RM)</strong><span>Formula used for low-rep heavy zone</span></div>
+            <select id="in-fn-heavy" class="clean-select">
+              <option value="XRMV3H">XRMV3H (Heavy)</option>
+              <option value="XRMV3">XRMV3 (Mid)</option>
+              <option value="XRM">XRM (Curve)</option>
+            </select>
+          </div>
+          <div class="set-row">
+            <div><strong>Mid Range (≤ <input id="in-rng-mid" class="red-in xs mono" type="number" step="1" value="20" aria-label="Mid RM cutoff" /> RM)</strong><span>Formula used for mid-rep zone</span></div>
+            <select id="in-fn-mid" class="clean-select">
+              <option value="XRMV3">XRMV3 (Mid)</option>
+              <option value="XRMV3H">XRMV3H (Heavy)</option>
+              <option value="XRM">XRM (Curve)</option>
+            </select>
+          </div>
+          <div class="set-row">
+            <div><strong>Endurance (&gt; Mid RM)</strong><span>Formula used for high-rep zone</span></div>
+            <select id="in-fn-high" class="clean-select">
+              <option value="XRM">XRM (Curve)</option>
+              <option value="XRMV3">XRMV3 (Mid)</option>
+              <option value="XRMV3H">XRMV3H (Heavy)</option>
+            </select>
+          </div>
+          <div class="set-row">
             <div><strong>Body Fat (%)</strong><span>15% lean-weight normalization</span></div>
             <div class="set-in"><input id="in-bf" class="red-in sm box-sm" type="number" step="1" min="0" max="60" value="0" /><em>%</em></div>
           </div>
@@ -584,6 +554,80 @@
           <div><span>Total Weight (Tot W)</span><strong id="set-totw" class="mono">100.0 kg</strong></div>
         </div>
 
+        <!-- Formulas & Named Variables (inside Settings) -->
+        <details id="settingsFormulasDrawer" class="clean-drawer" style="margin-top:14px;">
+          <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.0</span></summary>
+          <div class="drawer-body">
+            <div class="sub-block">
+              <h2 class="sub-h2">Formula Scratchpad</h2>
+              <div class="edit-box full">
+                <input id="in-scratch" type="text" class="mono" value="RECV3H(intW, reps, weight)" />
+              </div>
+              <div class="scratch-bar">
+                <div id="out-scratch" class="scratch-result mono">= 114.1</div>
+                <button type="button" id="btn-pin-scratch" class="mini-action-btn">+ Pin to Calc</button>
+              </div>
+              <div id="out-pinned-manage" class="pinned-manage"></div>
+            </div>
+
+            <div class="hairline"></div>
+
+            <div class="sub-block">
+              <h2 class="sub-h2">Live System Variables</h2>
+              <div id="out-sysvars" class="sysvar-chips"></div>
+            </div>
+
+            <div class="hairline"></div>
+
+            <div class="sub-block">
+              <div class="sub-head-row">
+                <h2 class="sub-h2">Named Variables</h2>
+                <button type="button" id="btn-toggle-addvar" class="mini-action-btn">+ Variable</button>
+              </div>
+              <form id="form-add-var" class="add-form hidden">
+                <div class="add-row">
+                  <div class="edit-box"><input id="new-var-name" type="text" class="mono" placeholder="name" required /></div>
+                  <div class="edit-box"><input id="new-var-val" type="text" class="mono" placeholder="value / expr" required /></div>
+                </div>
+                <div class="add-actions">
+                  <button type="submit" class="primary-btn">Add</button>
+                  <button type="button" id="btn-cancel-var" class="ghost-btn">Cancel</button>
+                </div>
+              </form>
+              <div id="out-named-vars" class="fn-list"></div>
+            </div>
+
+            <div class="hairline"></div>
+
+            <div class="sub-block">
+              <div class="sub-head-row">
+                <h2 class="sub-h2">Named Functions</h2>
+                <button type="button" id="btn-toggle-addfn" class="mini-action-btn">+ Function</button>
+              </div>
+              <p class="sub-p">Supports <code>^</code>, <code>ln</code>, <code>exp</code>, <code>sqrt</code>, <code>floor</code>, <code>IF</code>, <code>IFS</code> &amp; calling other functions.</p>
+              <form id="form-add-fn" class="add-form hidden">
+                <div class="add-row">
+                  <div class="edit-box"><input id="new-fn-name" type="text" class="mono" placeholder="NAME" required /></div>
+                  <div class="edit-box"><input id="new-fn-params" type="text" class="mono" placeholder="params (w, r)" /></div>
+                </div>
+                <div class="edit-box full" style="margin-top:6px;">
+                  <textarea id="new-fn-expr" rows="2" class="mono" placeholder="expression" required></textarea>
+                </div>
+                <div class="add-actions">
+                  <button type="submit" class="primary-btn">Add</button>
+                  <button type="button" id="btn-cancel-fn" class="ghost-btn">Cancel</button>
+                </div>
+              </form>
+              <div id="out-named-fns" class="fn-list"></div>
+            </div>
+
+            <div class="io-row">
+              <button type="button" id="btn-export-formulas" class="reset-btn">Export JSON</button>
+              <button type="button" id="btn-reset-formulas" class="reset-btn">Reset Formulas</button>
+            </div>
+          </div>
+        </details>
+
         <div class="io-row" style="margin-top: 14px;">
           <button type="button" id="btn-start-tour" class="reset-btn">Play Full Tour</button>
           <button type="button" id="btn-show-install" class="reset-btn">Setup &amp; Install</button>
@@ -591,7 +635,7 @@
         <div style="margin-top:8px;">
           <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
         </div>
-        <div class="ver-tag mono" data-ver="app">v.app.1214.18</div>
+        <div class="ver-tag mono" data-ver="app">v.app.1214.24</div>
       </div>
     </div>
   </div>

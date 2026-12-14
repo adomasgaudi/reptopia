@@ -13,10 +13,10 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.23',
+  app: 'v.app.1214.24',
   dial: 'v.dial.2.7',
   presets: 'v.presets.1.1',
-  calc: 'v.calc.1.1',
+  calc: 'v.calc.2.0',
   diagrams: 'v.diagrams.1.0',
   formulas: 'v.formulas.2.0',
   groups: 'v.groups.1.0',
@@ -59,6 +59,33 @@ const DEFAULT_STATE = {
   lk0: 72,
   lk1: 32,
   lkStep: 5,
+  lockVar: 'max',
+  intvMode: 'reptopia',
+  intvParams: { start: 1, end: 30, step: 2, ratio: 1.4 },
+  ranges: { heavyMax: 14, heavyFn: 'XRMV3H', midMax: 20, midFn: 'XRMV3', highFn: 'XRM' },
+  uniRows: [
+    { id: 'r1', rm: 1, zone: 'super max' },
+    { id: 'r18', rm: 1.8, zone: 'eazy max' },
+    { id: 'r28', rm: 2.8, zone: 'easy 2' },
+    { id: 'r38', rm: 3.8, zone: 'easy 3' },
+    { id: 'r6', rm: 6, zone: '' },
+    { id: 'r8', rm: 8, zone: 'easy 5' },
+    { id: 'r9', rm: 9, zone: '' },
+    { id: 'r10', rm: 10, zone: '' },
+    { id: 'r12', rm: 12, zone: 'easy 4' },
+    { id: 'r13', rm: 13, zone: '' },
+    { id: 'r14', rm: 14, zone: '' },
+    { id: 'r16', rm: 16, zone: '' },
+    { id: 'r20', rm: 20, zone: '' },
+    { id: 'r22', rm: 22, zone: '' },
+    { id: 'r25', rm: 25, zone: '' },
+    { id: 'r30', rm: 30, zone: '' },
+    { id: 'r35', rm: 35, zone: '' },
+    { id: 'r40', rm: 40, zone: '' },
+    { id: 'r45', rm: 45, zone: '' },
+    { id: 'r50', rm: 50, zone: '' },
+    { id: 'r55', rm: 55, zone: '' },
+  ],
   benchmarks: structuredClone(DEFAULT_BENCHMARKS),
   group: { start: 30, step: 10, fixedTop: 45 },
   namedVars: structuredClone(DEFAULT_NAMED_VARS),
@@ -88,6 +115,9 @@ function loadState() {
       page: validPages.includes(rawPage) ? rawPage : 'calc',
       calcMode: validModes.includes(p.calcMode) ? p.calcMode : 'reptopia',
       group: { ...DEFAULT_STATE.group, ...(p.group || {}) },
+      ranges: { ...DEFAULT_STATE.ranges, ...(p.ranges || {}) },
+      intvParams: { ...DEFAULT_STATE.intvParams, ...(p.intvParams || {}) },
+      uniRows: Array.isArray(p.uniRows) && p.uniRows.length ? p.uniRows : structuredClone(DEFAULT_STATE.uniRows),
       benchmarks: Array.isArray(p.benchmarks) ? p.benchmarks : structuredClone(DEFAULT_BENCHMARKS),
       namedVars: Array.isArray(p.namedVars) ? p.namedVars : structuredClone(DEFAULT_NAMED_VARS),
       namedFunctions: savedFns,
@@ -187,18 +217,121 @@ function levelColors(lvl) {
   return { bg: '#fee2e2', fg: '#b91c1c' };
 }
 
+/* ==================== RANGE SOLVER ENGINE (3-WAY + ZERO BLOCKING) ==================== */
+let lastSolverErr = '';
+
+function pickRangeFn(rm) {
+  const rng = state.ranges || DEFAULT_STATE.ranges;
+  if (rm <= rng.heavyMax) return rng.heavyFn || 'XRMV3H';
+  if (rm <= rng.midMax) return rng.midFn || 'XRMV3';
+  return rng.highFn || 'XRM';
+}
+
+function solveWeightForRm(rm, intW, activeMax, rec20, env) {
+  const fn = pickRangeFn(rm);
+  const rmStr = Number.isInteger(rm) ? String(rm) : rm.toFixed(1);
+  if (fn === 'XRMV3H') {
+    return { val: env.XRMV3H(intW, activeMax, rm), fn: 'XRMV3H', call: `XRMV3H(intW, predMax, ${rmStr})`, vars: 'intW,predMax' };
+  }
+  if (fn === 'XRMV3') {
+    return { val: env.XRMV3(rm, intW, rec20), fn: 'XRMV3', call: `XRMV3(${rmStr}, intW, rec20)`, vars: 'intW,rec20' };
+  }
+  const w = env.floor(env.XRM(rm + state.ease, intW, activeMax, state.curve) + state.addition, state.interval);
+  return { val: w, fn: 'XRM', call: `XRM(${rmStr}+ease, intW, predMax, curve)`, vars: 'intW,predMax' };
+}
+
+function solveRepsForWeight(w, intW, activeMax, rec20, env) {
+  const rng = state.ranges || DEFAULT_STATE.ranges;
+  const rH = env.LOOKUP_REPS(w, intW, activeMax);
+  if (Number.isFinite(rH) && rH > 0 && rH <= rng.heavyMax) return rH;
+  const rM = env.REPSV3(w, intW, rec20);
+  if (Number.isFinite(rM) && rM > 0 && rM <= rng.midMax) return rM;
+  const rE = env.REPS(w, intW, state.ease, activeMax, state.curve);
+  if (Number.isFinite(rE) && rE > 0) return rE;
+  if (Number.isFinite(rM) && rM > 0) return rM;
+  if (Number.isFinite(rH) && rH > 0) return rH;
+  return NaN;
+}
+
+function solveMaxForLift(w, rm, intW, env) {
+  const rng = state.ranges || DEFAULT_STATE.ranges;
+  if (rm <= rng.heavyMax) return env.RECV3H(intW, rm, w);
+  if (rm <= rng.midMax) return env.RECV3(intW, w, rm);
+  return env.RECORD(w, intW, rm, state.curve);
+}
+
+function fmtRmLabel(rm) {
+  if (!Number.isFinite(rm)) return 'Err';
+  if (rm === 1 || rm >= 30 && rm % 1 === 0) return `${rm}-RM`;
+  return `${rm.toFixed(1)}-RM`;
+}
+
+function generateIntervalRows(mode) {
+  const p = state.intvParams || { start: 1, end: 30, step: 2, ratio: 1.4 };
+  if (mode === 'reptopia') return structuredClone(DEFAULT_STATE.uniRows);
+  if (mode === 'fib') {
+    return [1, 2, 3, 5, 8, 13, 21, 34, 55].map((rm, i) => ({ id: `f${i}`, rm, zone: rm === 1 ? 'super max' : '' }));
+  }
+  if (mode === 'heavy') {
+    return [1, 1.5, 1.8, 2, 3, 4, 5, 6, 8, 10, 12].map((rm, i) => ({
+      id: `h${i}`,
+      rm,
+      zone: rm === 1 ? 'super max' : rm === 1.8 ? 'eazy max' : '',
+    }));
+  }
+  const rows = [];
+  const start = Number(p.start);
+  const end = Number(p.end);
+  if (mode === 'linear') {
+    const step = Number(p.step);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(step) || step <= 0) {
+      lastSolverErr = 'Linear interval requires positive step';
+      return state.uniRows;
+    }
+    for (let r = start, n = 0; r <= end + 1e-6 && n < 40; r = +(r + step).toFixed(2), n++) {
+      rows.push({ id: `lin${n}`, rm: r, zone: r === 1 ? 'super max' : '' });
+    }
+  } else if (mode === 'geo') {
+    const ratio = Number(p.ratio);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(ratio) || ratio <= 1.01 || start <= 0) {
+      lastSolverErr = 'Geometric interval requires Start > 0 and Ratio > 1.01';
+      return state.uniRows;
+    }
+    for (let r = start, n = 0; r <= end + 1e-6 && n < 40; r = +(r * ratio).toFixed(1), n++) {
+      if (rows.length && Math.abs(rows[rows.length - 1].rm - r) < 0.05) r = +(r + 0.1).toFixed(1);
+      rows.push({ id: `geo${n}`, rm: r, zone: r === 1 ? 'super max' : '' });
+    }
+  }
+  return rows.length ? rows : state.uniRows;
+}
+
 /* ==================== RENDER CALCULATOR ==================== */
 function renderCalc(core) {
   const { env, intW, rec14, rec20, activeMax, hasCustom, lfw } = core;
+  const rng = state.ranges || DEFAULT_STATE.ranges;
 
-  document.getElementById('out-rec14').textContent = fmtKg(rec14);
-  document.getElementById('out-rec20').textContent = fmtKg(rec20);
-  const use14 = !hasCustom && state.reps <= 14 && Number.isFinite(rec14);
+  document.getElementById('out-rec14').textContent = Number.isFinite(rec14) ? fmtKg(rec14) : 'Err';
+  document.getElementById('out-rec20').textContent = Number.isFinite(rec20) ? fmtKg(rec20) : 'Err';
+  const use14 = !hasCustom && state.reps <= rng.heavyMax && Number.isFinite(rec14);
   const use20 = !hasCustom && !use14 && Number.isFinite(rec20);
-  document.getElementById('pred-col-14').classList.toggle('active', use14);
-  document.getElementById('pred-col-20').classList.toggle('active', use20);
-  document.getElementById('out-active-max').textContent = fmtKg(activeMax);
+  const p14 = document.getElementById('pred-col-14');
+  const p20 = document.getElementById('pred-col-20');
+  p14.classList.toggle('active', use14);
+  p20.classList.toggle('active', use20);
+  p14.classList.toggle('editable-max', true);
+  p20.classList.toggle('editable-max', true);
+  document.getElementById('out-active-max').textContent = Number.isFinite(activeMax) ? fmtKg(activeMax) : 'Err';
   document.getElementById('out-custom-row').classList.toggle('hidden', !hasCustom);
+
+  const errEl = document.getElementById('solverErrBanner');
+  if (errEl) {
+    let banner = lastSolverErr;
+    if (!banner && !Number.isFinite(activeMax)) {
+      banner = `Impossible 1RM for ${state.weight} kg × ${state.reps} reps (formula out of domain)`;
+    }
+    errEl.textContent = banner;
+    errEl.classList.toggle('hidden', !banner);
+  }
 
   document.getElementById('set-leanw').textContent = fmtKg(lfw);
   document.getElementById('set-intw').textContent = fmtKg(intW);
@@ -219,66 +352,59 @@ function renderCalc(core) {
     pinnedCard.classList.add('hidden');
   }
 
-  // Zones (vertical exact order)
-  const zones = [
-    { rm: 1, label: 'super max', rmTxt: '1-RM' },
-    { rm: 1.8, label: 'eazy max', rmTxt: '1.8-RM' },
-    { rm: 2.8, label: 'easy 2', rmTxt: '2.8-RM' },
-    { rm: 3.8, label: 'easy 3', rmTxt: '3.8-RM' },
-    { rm: 12, label: 'easy 4', rmTxt: '12.0-RM' },
-    { rm: 8, label: 'easy 5', rmTxt: '8.0-RM' },
-  ];
-  document.getElementById('out-zones').innerHTML = zones
-    .map(
-      (z) => `
-      <div class="rm-it">${z.rmTxt}</div>
-      <div class="zone-name">${z.label}</div>
-      <div class="kg-cell mono" data-fx-id="zone-${z.rm}" data-fx-fn="XRMV3H" data-fx-call="XRMV3H(intW, predMax, ${z.rm})" data-fx-vars="intW,predMax">${fmtKg(env.XRMV3H(intW, activeMax, z.rm))}</div>`
-    )
-    .join('');
+  // Single Unbroken RM Table (1-RM .. 55-RM, every RM & Weight editable with 3-way lock solver)
+  const uniEl = document.getElementById('out-unified');
+  if (uniEl) {
+    uniEl.innerHTML = state.uniRows
+      .map((row) => {
+        const solved = solveWeightForRm(row.rm, intW, activeMax, rec20, env);
+        const hasPinnedErr = row.err && Number.isFinite(row.pinnedW);
+        const displayW = hasPinnedErr ? row.pinnedW : solved.val;
+        const wOk = Number.isFinite(displayW);
+        const rmOk = !hasPinnedErr && Number.isFinite(row.rm);
+        const bp = wOk ? env.MAX_REPS_BP(displayW, intW, activeMax) : NaN;
+        const bpStr = row.rm >= 20 && Number.isFinite(bp) && bp > 0 && bp < 9999 ? String(Math.round(bp)) : '';
+        const rmHtml = rmOk
+          ? fmtRmLabel(row.rm)
+          : `<span class="cell-err" title="${row.err || 'Out of domain'}">Err</span>`;
+        const wHtml = wOk
+          ? fmtKg(displayW)
+          : `<span class="cell-err" title="Impossible value for ${solved.fn}">Err</span>`;
+        const delBtn = row.custom ? `<button type="button" class="uni-del" data-del-row="${row.id}" aria-label="Remove row">×</button>` : '';
+        return `
+          <div class="uni-row" data-row-id="${row.id}">
+            <div class="uni-rm uni-cell-edit" data-edit-cell="rm" data-row-id="${row.id}">${rmHtml}</div>
+            <div class="uni-zone"><span>${row.zone || ''}</span><span class="uni-fn-tag mono">${solved.fn}</span></div>
+            <div class="uni-w uni-cell-edit mono" data-edit-cell="w" data-row-id="${row.id}" data-fx-id="uni-${row.id}" data-fx-fn="${solved.fn}" data-fx-call="${solved.call}" data-fx-vars="${solved.vars}">${wHtml}</div>
+            <div class="uni-bp mono">${bpStr}${delBtn}</div>
+          </div>`;
+      })
+      .join('');
+  }
 
-  // Lookup & Drop-Set Ladder (uses editable LOOKUP_REPS & REPSV3 with no hardcoded cutoff)
-  const rA0 = env.LOOKUP_REPS(state.lk0, intW, activeMax);
-  const rV0 = env.REPSV3(state.lk0, intW, rec20);
-  document.getElementById('out-lk0-a').textContent = Number.isFinite(rA0) ? `${rA0.toFixed(1)}-RM` : '--';
-  document.getElementById('out-lk0-v').textContent = fmt(rV0, 1);
-
+  // Collapsible Drop-Set Ladder
   const rA1 = env.LOOKUP_REPS(state.lk1, intW, activeMax);
   const rV1 = env.REPSV3(state.lk1, intW, rec20);
-  document.getElementById('out-lk1-a').textContent = Number.isFinite(rA1) ? `${rA1.toFixed(1)}-RM` : '--';
-  document.getElementById('out-lk1-v').textContent = fmt(rV1, 1);
+  const lk1a = document.getElementById('out-lk1-a');
+  const lk1v = document.getElementById('out-lk1-v');
+  if (lk1a) lk1a.textContent = Number.isFinite(rA1) ? `${rA1.toFixed(1)}-RM` : '--';
+  if (lk1v) lk1v.textContent = fmt(rV1, 1);
 
-  const ladderRest = [1, 2, 3].map((i) => state.lk1 - i * state.lkStep);
-  document.getElementById('out-ladder-rows').innerHTML = ladderRest
-    .map((ld) => {
-      const rA = env.LOOKUP_REPS(ld, intW, activeMax);
-      const rV = env.REPSV3(ld, intW, rec20);
-      return `
-        <div class="${Number.isFinite(rA) ? 'lk-rm-dark' : 'lk-rm-dash'} mono" data-fx-id="lad-a-${ld}" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(${ld}, intW, predMax)" data-fx-vars="intW,predMax">${Number.isFinite(rA) ? rA.toFixed(1) + '-RM' : '--'}</div>
-        <div class="kg-cell mono">${fmtKg(ld)}</div>
-        <div></div>
-        <div class="lk-v3 mono" data-fx-id="lad-v-${ld}" data-fx-fn="REPSV3" data-fx-call="REPSV3(${ld}, intW, rec20)" data-fx-vars="intW,rec20">${fmt(rV, 1)}</div>`;
-    })
-    .join('');
-
-  // Mid-Range 6.0-RM .. 20.0-RM
-  const midRms = [6, 9, 10, 13, 14, 16, 20];
-  document.getElementById('out-midrm').innerHTML = midRms
-    .map((rm) => `<div class="rm-it">${rm}.0-RM</div><div class="kg-cell mono" data-fx-id="mid-${rm}" data-fx-fn="XRMV3" data-fx-call="XRMV3(${rm}, intW, rec20)" data-fx-vars="intW,rec20">${fmtKg(env.XRMV3(rm, intW, rec20))}</div>`)
-    .join('');
-
-  // High Reps 22.0-RM .. 55-RM
-  const highRms = [22, 25, 30, 35, 40, 45, 50, 55];
-  document.getElementById('out-highrm').innerHTML = highRms
-    .map((rm) => {
-      const w = env.floor(env.XRM(rm + state.ease, intW, activeMax, state.curve) + state.addition, state.interval);
-      const bp = env.MAX_REPS_BP(w, intW, activeMax);
-      return `
-        <div class="rm-it">${rm >= 30 ? rm + '-RM' : rm + '.0-RM'}</div>
-        <div class="kg-cell mono" data-fx-id="high-w-${rm}" data-fx-fn="XRM" data-fx-call="XRM(${rm}+ease, intW, predMax, curve)" data-fx-vars="intW,predMax">${fmtKg(w)}</div>
-        <div class="bp-val mono" data-fx-id="high-bp-${rm}" data-fx-fn="MAX_REPS_BP" data-fx-call="MAX_REPS_BP(w, intW, predMax)" data-fx-vars="intW,predMax">${Number.isFinite(bp) ? Math.round(bp) : '—'}</div>`;
-    })
-    .join('');
+  const ladderEl = document.getElementById('out-ladder-rows');
+  if (ladderEl) {
+    const ladderRest = [1, 2, 3].map((i) => state.lk1 - i * state.lkStep);
+    ladderEl.innerHTML = ladderRest
+      .map((ld) => {
+        const rA = env.LOOKUP_REPS(ld, intW, activeMax);
+        const rV = env.REPSV3(ld, intW, rec20);
+        return `
+          <div class="${Number.isFinite(rA) ? 'lk-rm-dark' : 'lk-rm-dash'} mono" data-fx-id="lad-a-${ld}" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(${ld}, intW, predMax)" data-fx-vars="intW,predMax">${Number.isFinite(rA) ? rA.toFixed(1) + '-RM' : '--'}</div>
+          <div class="kg-cell mono">${fmtKg(ld)}</div>
+          <div></div>
+          <div class="lk-v3 mono" data-fx-id="lad-v-${ld}" data-fx-fn="REPSV3" data-fx-call="REPSV3(${ld}, intW, rec20)" data-fx-vars="intW,rec20">${fmt(rV, 1)}</div>`;
+      })
+      .join('');
+  }
 
   renderMiniChart(env, intW, activeMax, rec20);
 
@@ -330,24 +456,41 @@ function renderCalc(core) {
     </tbody>`;
 }
 
-/* ==================== CHARTS ==================== */
+/* ==================== CHARTS (PLOTS ALL ACTIVE LIST POINTS WITH NUMBERS) ==================== */
 function renderMiniChart(env, intW, activeMax, rec20) {
   const svg = document.getElementById('miniChart');
-  const W = 400, H = 155, pad = { top: 12, right: 16, bottom: 24, left: 40 };
+  const W = 400, H = 172, pad = { top: 20, right: 18, bottom: 26, left: 40 };
   const pw = W - pad.left - pad.right, ph = H - pad.top - pad.bottom;
 
+  // Gather active list points with solved weights
+  const listPts = state.uniRows
+    .map((row) => {
+      const w = solveWeightForRm(row.rm, intW, activeMax, rec20, env).val;
+      return Number.isFinite(row.rm) && Number.isFinite(w) ? { r: row.rm, w } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.r - b.r);
+
+  if (!listPts.length) return;
+  const minR = Math.min(1, listPts[0].r);
+  const maxR = Math.max(minR + 5, listPts[listPts.length - 1].r);
+  const spanR = maxR - minR;
+
+  // Smooth curve backbone across [minR, maxR]
   const pts = [];
-  for (let r = 1; r <= 20; r += 0.5) {
-    const w = r <= 14 ? env.XRMV3H(intW, activeMax, r) : env.XRMV3(r, intW, rec20);
+  const steps = 60;
+  for (let i = 0; i <= steps; i++) {
+    const r = minR + (spanR * i) / steps;
+    const w = solveWeightForRm(r, intW, activeMax, rec20, env).val;
     if (Number.isFinite(w)) pts.push({ r, w });
   }
   if (!pts.length) return;
 
-  const ys = [...pts.map((p) => p.w), state.weight];
+  const ys = [...pts.map((p) => p.w), ...listPts.map((p) => p.w), state.weight].filter(Number.isFinite);
   const minY = Math.floor((Math.min(...ys) * 0.92) / 5) * 5;
-  const maxY = Math.ceil((Math.max(...ys) * 1.04) / 5) * 5;
+  const maxY = Math.ceil((Math.max(...ys) * 1.06) / 5) * 5;
   const spanY = Math.max(10, maxY - minY);
-  const sx = (r) => pad.left + ((r - 1) / 19) * pw;
+  const sx = (r) => pad.left + ((r - minR) / spanR) * pw;
   const sy = (w) => pad.top + (1 - (w - minY) / spanY) * ph;
 
   const lineD = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${sx(p.r).toFixed(1)},${sy(p.w).toFixed(1)}`).join(' ');
@@ -356,20 +499,36 @@ function renderMiniChart(env, intW, activeMax, rec20) {
   for (let i = 0; i <= 3; i++) {
     const val = minY + (spanY * i) / 3;
     const yy = sy(val);
-    grid += `<line x1="${pad.left}" y1="${yy}" x2="${W - pad.right}" y2="${yy}" stroke="#f0f1f4"/>`;
-    grid += `<text x="${pad.left - 6}" y="${yy + 3.5}" text-anchor="end" fill="#9aa0a6" font-size="10" font-family="JetBrains Mono">${Math.round(val)}</text>`;
+    grid += `<line x1="${pad.left}" y1="${yy}" x2="${W - pad.right}" y2="${yy}" stroke="var(--line)" opacity="0.6"/>`;
+    grid += `<text x="${pad.left - 6}" y="${yy + 3.5}" text-anchor="end" fill="#9aa0a6" font-size="9.5" font-family="JetBrains Mono">${Math.round(val)}</text>`;
   }
-  [1, 5, 10, 15, 20].forEach((r) => {
-    grid += `<text x="${sx(r)}" y="${H - 6}" text-anchor="middle" fill="#9aa0a6" font-size="10" font-family="JetBrains Mono">${r}RM</text>`;
+
+  // Plot every list point as a crisp dot + non-overlapping numeric label (weight)
+  let ptDots = '';
+  let lastLblX = -999;
+  listPts.forEach((p, idx) => {
+    const cx = sx(p.r);
+    const cy = sy(p.w);
+    ptDots += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.8" fill="var(--bg)" stroke="#b21f1f" stroke-width="1.6"/>`;
+    const isLast = idx === listPts.length - 1;
+    if (cx - lastLblX >= 28 || (isLast && cx - lastLblX >= 18)) {
+      const lbl = Math.round(p.w);
+      const rmTag = p.r % 1 === 0 ? `${p.r}` : p.r.toFixed(1);
+      ptDots += `<text x="${cx.toFixed(1)}" y="${(cy - 6).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="8.5" font-weight="600" font-family="JetBrains Mono">${lbl}</text>`;
+      grid += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#9aa0a6" font-size="8.5" font-family="JetBrains Mono">${rmTag}</text>`;
+      lastLblX = cx;
+    }
   });
 
-  const recX = sx(Math.max(1, Math.min(20, state.reps)));
+  const recX = sx(Math.max(minR, Math.min(maxR, state.reps)));
   const recY = sy(state.weight);
 
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.innerHTML = `
     ${grid}
-    <path d="${lineD}" fill="none" stroke="#b21f1f" stroke-width="2" stroke-linecap="round"/>
-    <circle cx="${recX}" cy="${recY}" r="4.5" fill="#b21f1f" stroke="#ffffff" stroke-width="2"/>
+    <path d="${lineD}" fill="none" stroke="#b21f1f" stroke-width="1.8" stroke-linecap="round"/>
+    ${ptDots}
+    <circle cx="${recX.toFixed(1)}" cy="${recY.toFixed(1)}" r="4.5" fill="#b21f1f" stroke="#ffffff" stroke-width="2"/>
     <line id="miniGuide" x1="0" y1="${pad.top}" x2="0" y2="${H - pad.bottom}" stroke="#9aa0a6" stroke-dasharray="3 3" opacity="0"/>
     <circle id="miniDot" cx="0" cy="0" r="4" fill="#222" stroke="#fff" stroke-width="1.5" opacity="0"/>
     <rect id="miniHit" x="${pad.left}" y="${pad.top}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair"/>
@@ -383,8 +542,16 @@ function renderMiniChart(env, intW, activeMax, rec20) {
   const update = (clientX) => {
     const rect = svg.getBoundingClientRect();
     const rx = ((clientX - rect.left) / rect.width) * W;
-    const r = Math.max(1, Math.min(20, Math.round(1 + ((rx - pad.left) / pw) * 19)));
-    const w = r <= 14 ? env.XRMV3H(intW, activeMax, r) : env.XRMV3(r, intW, rec20);
+    const rawR = Math.max(minR, Math.min(maxR, minR + ((rx - pad.left) / pw) * spanR));
+    // Snap hover to nearest list point if close, else rounded rep
+    let best = listPts[0];
+    let bestD = Infinity;
+    for (const p of listPts) {
+      const d = Math.abs(p.r - rawR);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    const r = bestD <= spanR * 0.03 ? best.r : Math.round(rawR * 2) / 2;
+    const w = solveWeightForRm(r, intW, activeMax, rec20, env).val;
     if (!Number.isFinite(w)) return;
     const gx = sx(r), gy = sy(w);
     guide.setAttribute('x1', gx);
@@ -393,7 +560,7 @@ function renderMiniChart(env, intW, activeMax, rec20) {
     dot.setAttribute('cx', gx);
     dot.setAttribute('cy', gy);
     dot.setAttribute('opacity', '1');
-    readout.textContent = `${r}-RM → ${fmtKg(w)}`;
+    readout.textContent = `${r % 1 === 0 ? r : r.toFixed(1)}-RM → ${fmtKg(w)}`;
   };
 
   hit.addEventListener('mousemove', (e) => update(e.clientX));
@@ -747,9 +914,36 @@ function syncUI() {
   document.getElementById('in-weight').value = state.weight;
   document.getElementById('in-reps').value = state.reps;
   document.getElementById('in-bwp').value = state.bwp;
-  document.getElementById('in-lk0').value = state.lk0;
   document.getElementById('in-lk1').value = state.lk1;
   document.getElementById('in-lkstep').value = state.lkStep;
+  const rng = state.ranges || DEFAULT_STATE.ranges;
+  const rH = document.getElementById('in-rng-heavy');
+  if (rH) rH.value = rng.heavyMax;
+  const rM = document.getElementById('in-rng-mid');
+  if (rM) rM.value = rng.midMax;
+  const fH = document.getElementById('in-fn-heavy');
+  if (fH) fH.value = rng.heavyFn;
+  const fM = document.getElementById('in-fn-mid');
+  if (fM) fM.value = rng.midFn;
+  const fHi = document.getElementById('in-fn-high');
+  if (fHi) fHi.value = rng.highFn;
+  document.querySelectorAll('#lockSeg .lock-btn').forEach((b) =>
+    b.classList.toggle('active', b.dataset.lock === (state.lockVar || 'max'))
+  );
+  const im = state.intvMode || 'reptopia';
+  document.querySelectorAll('#intvPills .intv-pill').forEach((b) =>
+    b.classList.toggle('active', b.dataset.intv === im)
+  );
+  const ipBox = document.getElementById('intvParams');
+  if (ipBox) {
+    const showP = im === 'linear' || im === 'geo';
+    ipBox.classList.toggle('hidden', !showP);
+    const ip = state.intvParams || DEFAULT_STATE.intvParams;
+    document.getElementById('in-intv-start').value = ip.start;
+    document.getElementById('in-intv-end').value = ip.end;
+    document.getElementById('intvStepLbl').textContent = im === 'geo' ? 'Ratio' : 'Step';
+    document.getElementById('in-intv-step').value = im === 'geo' ? ip.ratio : ip.step;
+  }
   document.getElementById('in-atlevel').value = state.atLevel;
   document.getElementById('in-benchxrm').value = state.benchXrm;
   document.getElementById('in-curve').value = state.curve;
@@ -828,9 +1022,11 @@ function renderAll(skipSync = false) {
 
 function bindNum(id, setter) {
   const el = document.getElementById(id);
+  if (!el) return;
   el.addEventListener('input', () => {
     const v = Number(el.value);
     if (!Number.isFinite(v)) return;
+    lastSolverErr = '';
     setter(v);
     save();
     renderAll(true);
@@ -841,9 +1037,233 @@ bindNum('in-bw', (v) => (state.bw = v));
 bindNum('in-weight', (v) => (state.weight = v));
 bindNum('in-reps', (v) => (state.reps = v));
 bindNum('in-bwp', (v) => { state.bwp = v; syncUI(); });
-bindNum('in-lk0', (v) => (state.lk0 = v));
 bindNum('in-lk1', (v) => (state.lk1 = v));
 bindNum('in-lkstep', (v) => (state.lkStep = v));
+bindNum('in-rng-heavy', (v) => { state.ranges.heavyMax = v; });
+bindNum('in-rng-mid', (v) => { state.ranges.midMax = v; });
+['in-fn-heavy', 'in-fn-mid', 'in-fn-high'].forEach((id) => {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  sel.addEventListener('change', (e) => {
+    if (id === 'in-fn-heavy') state.ranges.heavyFn = e.target.value;
+    if (id === 'in-fn-mid') state.ranges.midFn = e.target.value;
+    if (id === 'in-fn-high') state.ranges.highFn = e.target.value;
+    save();
+    renderAll(true);
+  });
+});
+
+// Lock Bar (3-Way Solver: 1RM | Weight | Reps)
+document.querySelectorAll('#lockSeg .lock-btn').forEach((btn) =>
+  btn.addEventListener('click', () => {
+    state.lockVar = btn.dataset.lock;
+    lastSolverErr = '';
+    save();
+    syncUI();
+  })
+);
+
+// Interval Presets / Linear / Geometric / Fibonacci
+document.querySelectorAll('#intvPills .intv-pill').forEach((btn) =>
+  btn.addEventListener('click', () => {
+    lastSolverErr = '';
+    state.intvMode = btn.dataset.intv;
+    state.uniRows = generateIntervalRows(state.intvMode);
+    save();
+    renderAll();
+  })
+);
+
+['in-intv-start', 'in-intv-end', 'in-intv-step'].forEach((id) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    const v = Number(el.value);
+    if (!Number.isFinite(v)) return;
+    lastSolverErr = '';
+    if (id === 'in-intv-start') state.intvParams.start = v;
+    if (id === 'in-intv-end') state.intvParams.end = v;
+    if (id === 'in-intv-step') {
+      if (state.intvMode === 'geo') state.intvParams.ratio = v;
+      else state.intvParams.step = v;
+    }
+    state.uniRows = generateIntervalRows(state.intvMode);
+    save();
+    renderAll(true);
+  });
+});
+
+// Add custom row to unified list
+document.getElementById('btn-add-row')?.addEventListener('click', () => {
+  const id = `c${Date.now().toString(36)}`;
+  state.uniRows.push({ id, rm: 7, zone: 'custom', custom: true });
+  state.uniRows.sort((a, b) => a.rm - b.rm);
+  save();
+  renderAll(true);
+});
+
+// Inline 3-Way Cell Editing in Unified List (RM or Weight kg)
+document.getElementById('out-unified')?.addEventListener('click', (e) => {
+  const del = e.target.closest('[data-del-row]');
+  if (del) {
+    state.uniRows = state.uniRows.filter((r) => r.id !== del.dataset.delRow);
+    save();
+    renderAll(true);
+    return;
+  }
+  if (fxMode) return; // in fx mode, clicks trace formulas instead of editing
+  const cell = e.target.closest('[data-edit-cell]');
+  if (!cell || cell.querySelector('input')) return;
+
+  const kind = cell.dataset.editCell; // 'rm' or 'w'
+  const rowId = cell.dataset.rowId;
+  const row = state.uniRows.find((r) => r.id === rowId);
+  if (!row) return;
+
+  const core = getCore();
+  const curSolvedW = solveWeightForRm(row.rm, core.intW, core.activeMax, core.rec20, core.env).val;
+  const initVal = kind === 'rm' ? row.rm : (Number.isFinite(row.pinnedW) ? row.pinnedW : (Number.isFinite(curSolvedW) ? +curSolvedW.toFixed(1) : ''));
+
+  const inp = document.createElement('input');
+  inp.type = 'number';
+  inp.step = kind === 'rm' ? '0.5' : '0.5';
+  inp.inputMode = 'decimal';
+  inp.className = 'uni-inline-in';
+  inp.value = initVal;
+  cell.textContent = '';
+  cell.appendChild(inp);
+  inp.focus();
+
+  let done = false;
+  const commit = (cancel = false) => {
+    if (done) return;
+    done = true;
+    if (cancel || inp.value.trim() === '') {
+      renderAll(true);
+      return;
+    }
+    const v = Number(inp.value);
+    if (!Number.isFinite(v)) {
+      renderAll(true);
+      return;
+    }
+    lastSolverErr = '';
+    const c = getCore();
+    const lock = state.lockVar || 'max';
+
+    if (kind === 'rm') {
+      row.rm = v;
+      row.pinnedW = null;
+      row.err = '';
+      if (lock === 'weight') {
+        // Weight stays fixed, RM changed -> solve new 1RM (shift curve)
+        const baseW = Number.isFinite(curSolvedW) ? curSolvedW : state.weight;
+        const nextMax = solveMaxForLift(baseW, v, c.intW, c.env);
+        state.weight = +baseW.toFixed(1);
+        state.reps = v;
+        state.customMax = '';
+        if (!Number.isFinite(nextMax)) {
+          lastSolverErr = `Impossible 1RM for ${state.weight} kg × ${v} reps`;
+        }
+      }
+    } else if (kind === 'w') {
+      if (lock === 'max') {
+        // 1RM locked, Weight changed -> solve RM for this row
+        const solvedRm = solveRepsForWeight(v, c.intW, c.activeMax, c.rec20, c.env);
+        if (Number.isFinite(solvedRm) && solvedRm > 0) {
+          row.rm = +solvedRm.toFixed(1);
+          row.pinnedW = null;
+          row.err = '';
+        } else {
+          row.pinnedW = v;
+          row.err = `Impossible weight (${v} kg) for ${fmtKg(c.activeMax)} 1RM`;
+          lastSolverErr = row.err;
+        }
+      } else {
+        // Reps (or Weight) locked, Weight changed -> solve new 1RM (shift curve)
+        const nextMax = solveMaxForLift(v, row.rm, c.intW, c.env);
+        state.weight = v;
+        state.reps = row.rm;
+        state.customMax = '';
+        row.pinnedW = null;
+        row.err = '';
+        if (!Number.isFinite(nextMax)) {
+          lastSolverErr = `Impossible 1RM for ${v} kg × ${row.rm} reps`;
+        }
+      }
+    }
+    save();
+    renderAll();
+  };
+
+  inp.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') { ev.preventDefault(); commit(false); }
+    if (ev.key === 'Escape') { ev.preventDefault(); commit(true); }
+  });
+  inp.addEventListener('blur', () => commit(false));
+});
+
+// Direct 1RM inline edit by clicking Predicted 1RM pill in 123 mode
+['pred-col-14', 'pred-col-20'].forEach((pid) => {
+  const pill = document.getElementById(pid);
+  if (!pill) return;
+  pill.addEventListener('click', () => {
+    if (fxMode || pill.querySelector('input')) return;
+    const core = getCore();
+    const valEl = pill.querySelector('.val-strong');
+    if (!valEl) return;
+    const initVal = Number.isFinite(core.activeMax) ? +core.activeMax.toFixed(1) : '';
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.step = '0.5';
+    inp.inputMode = 'decimal';
+    inp.className = 'uni-inline-in';
+    inp.value = initVal;
+    valEl.textContent = '';
+    valEl.appendChild(inp);
+    inp.focus();
+
+    let done = false;
+    const commit = (cancel = false) => {
+      if (done) return;
+      done = true;
+      if (cancel || inp.value.trim() === '') { renderAll(true); return; }
+      const newMax = Number(inp.value);
+      if (!Number.isFinite(newMax)) { renderAll(true); return; }
+      lastSolverErr = '';
+      const c = getCore();
+      const lock = state.lockVar || 'max';
+      if (lock === 'max') {
+        state.customMax = newMax;
+      } else if (lock === 'reps') {
+        const nextW = solveWeightForRm(state.reps, c.intW, newMax, newMax, c.env).val;
+        if (Number.isFinite(nextW)) {
+          state.weight = +nextW.toFixed(1);
+          state.customMax = '';
+        } else {
+          state.customMax = newMax;
+          lastSolverErr = `Impossible weight for ${newMax} kg 1RM at ${state.reps} reps`;
+        }
+      } else if (lock === 'weight') {
+        const nextR = solveRepsForWeight(state.weight, c.intW, newMax, newMax, c.env);
+        if (Number.isFinite(nextR) && nextR > 0) {
+          state.reps = +nextR.toFixed(1);
+          state.customMax = '';
+        } else {
+          state.customMax = newMax;
+          lastSolverErr = `Impossible reps for ${state.weight} kg at ${newMax} kg 1RM`;
+        }
+      }
+      save();
+      renderAll();
+    };
+    inp.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); commit(false); }
+      if (ev.key === 'Escape') { ev.preventDefault(); commit(true); }
+    });
+    inp.addEventListener('blur', () => commit(false));
+  });
+});
 bindNum('in-atlevel', (v) => (state.atLevel = v));
 bindNum('in-benchxrm', (v) => (state.benchXrm = v));
 bindNum('in-bf', (v) => (state.bf = v));
@@ -997,10 +1417,10 @@ const TUTORIALS = {
     voice: 'Predicted max compares two curves: one to fourteen reps for heavy sets, and five to twenty reps for endurance sets. Above fourteen reps, the calculator automatically switches to the five to twenty model.',
   },
   zones: {
-    page: 'calc', mode: 'reptopia', target: '#out-zones',
-    title: 'Strength Zones (Easy Maxes)',
-    text: 'Converts your predicted 1RM into practical heavy targets from peak single (super max) down to controlled working weights (easy 2–5).',
-    example: '<strong>super max</strong> 1-RM · <strong>eazy max</strong> 1.8-RM · <strong>easy 3</strong> 3.8-RM',
+    page: 'calc', mode: 'reptopia', target: '#out-unified',
+    title: 'Unified RM Solver List',
+    text: 'One unbroken list from 1-RM to 55-RM using the configured formula for each rep range. Tap any RM, Weight kg, or 1RM to edit — the locked variable stays fixed and the third recalculates.',
+    example: 'Lock <strong>1RM</strong> → edit any kg to solve RM · Lock <strong>Reps</strong> → edit kg to shift 1RM.',
     graphic: `<svg viewBox="0 0 320 52"><rect x="16" y="14" width="52" height="22" rx="4" fill="#b21f1f"/><text x="42" y="28" text-anchor="middle" fill="#fff" font-size="9" font-family="monospace">1-RM</text><rect x="76" y="14" width="52" height="22" rx="4" fill="#8f2424"/><text x="102" y="28" text-anchor="middle" fill="#fff" font-size="9" font-family="monospace">1.8-RM</text><rect x="136" y="14" width="52" height="22" rx="4" fill="#5e2a30"/><text x="162" y="28" text-anchor="middle" fill="#e2e8f0" font-size="9" font-family="monospace">2.8-RM</text><rect x="196" y="14" width="52" height="22" rx="4" fill="#3b2c35"/><text x="222" y="28" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="monospace">3.8-RM</text><rect x="256" y="14" width="48" height="22" rx="4" fill="#272c38"/><text x="280" y="28" text-anchor="middle" fill="#9aa3b2" font-size="9" font-family="monospace">8-RM</text></svg>`,
     voice: 'Strength zones turn your one rep max into practical working targets. Super max is your peak single, while easy max through easy five give repeatable heavy weights with controlled fatigue.',
   },
