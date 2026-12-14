@@ -9,30 +9,42 @@ import {
   compileFormulaEnv,
   evalExpression,
 } from './formulaEngine.js';
+import { createFormulaMath } from './mathDisplay.js';
+import { installTechnicalSettingExamples } from './settingsExamples.js';
 
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.40',
-  dial: 'v.dial.3.1',
+  app: 'v.app.1214.53',
+  settings: 'v.settings.1.3',
+  dial: 'v.dial.3.5',
   presets: 'v.presets.1.4',
-  table: 'v.table.2.5',
-  graph: 'v.graph.1.3',
-  formulas: 'v.formulas.2.6',
+  table: 'v.table.2.15',
+  graph: 'v.graph.1.6',
+  formulas: 'v.formulas.2.9',
   groups: 'v.groups.1.1',
   protocols: 'v.protocols.1.0',
   ladder: 'v.ladder.1.0',
   levels: 'v.levels.1.1',
-  tutorials: 'v.tut.2.10',
-  ergo: 'v.ergo.1.1',
-  experimental: 'v.experimental.1.0',
+  tutorials: 'v.tut.2.14',
+  ergo: 'v.ergo.1.3',
+  experimental: 'v.experimental.1.1',
 };
 
 const isDevHost = /^(localhost|127\.|10\.|192\.168\.|100\.)/.test(window.location.hostname);
 
+const spectrumBands = [1, 2, 3];
+const higherSpectrumBands = [4, 6, 8];
+const spectrumOffsets = [0, 0.25, 0.5, 0.75, 1];
+const spectrumNames = ['Theoretical', 'Possible', 'Pro', 'Trained', 'Easy'];
+const higherSpectrumNames = ['Possible', 'Pro', 'Trained', 'Trained', 'Easy'];
+
 const DEFAULT_STATE = {
+  rmSpectrumBand: 1,
+  rmSpectrumPositions: { 1: 1.5 },
+  higherSpectrumBand: 4,
+  higherSpectrumPositions: { 4: 4.5 },
   page: 'calc',
-  calcMode: 'reptopia',
   protoTab: 'upper',
   showTutorials: true,
   devMode: isDevHost,
@@ -43,8 +55,16 @@ const DEFAULT_STATE = {
   topDrop: 0,
   profile: { enabled: false, sex: null, age: null },
   bw: 74,
+  bwDisplay: 'pinned',
+  uiScale: 100,
+  settingPlacement: {},
+  calculatorVisibility: {},
+  calculatorUnpinned: {},
   weight: 100,
   reps: 5,
+  repMode: 'actual',
+  quickReach: false,
+  roundTableWeights: true,
   bwp: 0,
   curve: 'B50',
   bf: 0,
@@ -60,15 +80,8 @@ const DEFAULT_STATE = {
   lkStep: 5,
   ranges: { heavyMax: 14, heavyFn: 'XRMV3H', midMax: 20, midFn: 'XRMV3', highFn: 'XRM' },
   uniRows: [
-    { id: 'r18', rm: 1.8, zone: 'eazy max' },
-    { id: 'r28', rm: 2.8, zone: 'easy 2' },
-    { id: 'r38', rm: 3.8, zone: 'easy 3' },
-    { id: 'r6', rm: 6, zone: '' },
-    { id: 'r8', rm: 8, zone: 'easy 5' },
-    { id: 'r9', rm: 9, zone: '' },
     { id: 'r10', rm: 10, zone: '' },
     { id: 'r12', rm: 12, zone: 'easy 4' },
-    { id: 'r13', rm: 13, zone: '' },
     { id: 'r14', rm: 14, zone: '' },
     { id: 'r16', rm: 16, zone: '' },
     { id: 'r20', rm: 20, zone: '' },
@@ -87,25 +100,41 @@ const DEFAULT_STATE = {
   scratchExpr: 'RECV3H(intW, reps, weight)',
 };
 
+function loadSpectrumPositions(bands, selectedBand, savedPositions, previousRm) {
+  return Object.fromEntries(bands.map((band) => {
+    const saved = savedPositions?.[band] ?? (band === selectedBand ? previousRm : band);
+    return [band, Number.isFinite(saved) && saved >= band && saved <= band + 1 ? saved : band];
+  }));
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_STATE);
-    const { intvMode, intvParams, ...p } = JSON.parse(raw);
+    const { intvMode, intvParams, calcMode, rmSpectrumView, rmSpectrumIndex, rmSpectrumRm, higherSpectrumRm, ...p } = JSON.parse(raw);
     const savedRows = intvMode === 'reptopia' || intvMode === undefined ? p.uniRows : null;
     const savedById = new Map(Array.isArray(savedRows) ? savedRows.map((row) => [row?.id, row]) : []);
-    const validModes = ['reptopia', 'graph'];
+    const band = spectrumBands.includes(p.rmSpectrumBand) ? p.rmSpectrumBand : DEFAULT_STATE.rmSpectrumBand;
+    const higherBand = higherSpectrumBands.includes(p.higherSpectrumBand) ? p.higherSpectrumBand : DEFAULT_STATE.higherSpectrumBand;
+    const savedPosition = rmSpectrumRm ?? (Number.isInteger(rmSpectrumIndex) ? 1 + spectrumOffsets[rmSpectrumIndex] : band + 0.5);
     return {
       ...structuredClone(DEFAULT_STATE),
       ...p,
       page: 'calc',
+      rmSpectrumBand: band,
+      rmSpectrumPositions: loadSpectrumPositions(spectrumBands, band, p.rmSpectrumPositions, savedPosition),
+      higherSpectrumBand: higherBand,
+      higherSpectrumPositions: loadSpectrumPositions(higherSpectrumBands, higherBand, p.higherSpectrumPositions, higherSpectrumRm ?? higherBand + 0.5),
+      settingPlacement: { ...p.settingPlacement },
+      calculatorVisibility: { ...p.calculatorVisibility },
+      calculatorUnpinned: { ...p.calculatorUnpinned },
       profile: { ...DEFAULT_STATE.profile, ...p.profile },
-      calcMode: validModes.includes(p.calcMode) ? p.calcMode : 'reptopia',
       group: { ...DEFAULT_STATE.group, ...(p.group || {}) },
       ranges: { ...DEFAULT_STATE.ranges, ...(p.ranges || {}) },
       uniRows: DEFAULT_STATE.uniRows.map((row) => {
         const saved = savedById.get(row.id);
-        return Number.isFinite(saved?.rm) ? { ...row, rm: saved.rm, pinnedW: saved.pinnedW, err: saved.err } : { ...row };
+        return Number.isFinite(saved?.rm) && saved.rm > 4
+          ? { ...row, rm: saved.rm, pinnedW: saved.pinnedW, err: saved.err } : { ...row };
       }),
       benchmarks: Array.isArray(p.benchmarks) ? p.benchmarks : structuredClone(DEFAULT_BENCHMARKS),
       pinnedFormulas: Array.isArray(p.pinnedFormulas) ? p.pinnedFormulas : [],
@@ -133,15 +162,22 @@ let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredPrompt = e;
-  document.getElementById('btn-pwa-install').classList.remove('hidden');
 });
 
-document.getElementById('btn-pwa-install').addEventListener('click', async () => {
-  if (!deferredPrompt) return;
-  deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  document.getElementById('btn-pwa-install').classList.add('hidden');
+const installAppButton = document.getElementById('btn-pwa-install');
+installAppButton.addEventListener('click', async () => {
+  if (deferredPrompt) {
+    const prompt = deferredPrompt;
+    deferredPrompt = null;
+    try {
+      await prompt.prompt();
+      return;
+    } catch {
+      // The manual instructions work if the browser no longer offers the prompt.
+    }
+  }
+  const expanded = !document.getElementById('setupInstallHelp').classList.toggle('hidden');
+  installAppButton.setAttribute('aria-expanded', String(expanded));
 });
 
 // Fetch Wi-Fi LAN address for easy phone access
@@ -157,6 +193,14 @@ fetch('/api/network')
     }
   })
   .catch(() => {});
+
+function getRepEstimates(env, intW, weight, reps) {
+  const rec14 = env.RECV3H ? env.RECV3H(intW, reps, weight) : NaN;
+  const rec20 = env.RECV3 ? env.RECV3(intW, weight, reps) : NaN;
+  const autoMax = env.PRED_MAX ? env.PRED_MAX(rec14, rec20, reps) : NaN;
+  const hasCustom = state.customMax !== '' && Number.isFinite(Number(state.customMax));
+  return { rec14, rec20, activeMax: hasCustom ? Number(state.customMax) : autoMax, hasCustom };
+}
 
 function getCore() {
   const baseSysVars = {
@@ -181,12 +225,7 @@ function getCore() {
   env.lfw = lfw;
   env.tW = tW;
 
-  const rec14 = env.RECV3H ? env.RECV3H(intW, state.reps, state.weight) : NaN;
-  const rec20 = env.RECV3 ? env.RECV3(intW, state.weight, state.reps) : NaN;
-  const autoMax = env.PRED_MAX ? env.PRED_MAX(rec14, rec20, state.reps) : NaN;
-  const hasCustom = state.customMax !== '' && Number.isFinite(Number(state.customMax));
-  const activeMax = hasCustom ? Number(state.customMax) : autoMax;
-  const predSource = hasCustom ? 'active' : state.reps > 14 ? 'rec20' : 'rec14';
+  const { rec14, rec20, activeMax, hasCustom } = getRepEstimates(env, intW, state.weight, state.reps);
   const recType = env.RECORD ? env.RECORD(state.weight, intW, state.reps, state.curve) : NaN;
 
   env.rec14 = rec14;
@@ -195,7 +234,7 @@ function getCore() {
   env.recType = recType;
 
   const sysVars = { ...baseSysVars, intW, lfw, tW, rec14, rec20, predMax: activeMax };
-  return { env, sysVars, intW, rec14, rec20, activeMax, hasCustom, predSource, lfw, recType };
+  return { env, sysVars, intW, rec14, rec20, activeMax, hasCustom, lfw, recType };
 }
 
 function levelColors(lvl) {
@@ -227,6 +266,21 @@ function solveWeightForRm(rm, intW, activeMax, rec20, env) {
   return { val: w, fn: 'XRM', call: 'floor(XRM(targetReps + ease, intW, predMax, type) + addition, interval)' };
 }
 
+function estimateGoalReps(targetWeight, targetRm, { env, intW }) {
+  // Search valid Best Result input steps in order, including both sides of the PRED_MAX cutoff.
+  const requiredStep = Math.floor(state.reps * 4) + 1;
+  if (state.weight + intW <= 0 || !Number.isSafeInteger(requiredStep)) return NaN;
+
+  for (let quarter = Math.max(4, requiredStep); ; quarter++) {
+    const reps = quarter / 4;
+    const { rec20, activeMax } = getRepEstimates(env, intW, state.weight, reps);
+    // The mid-rep model crosses a pole at its high-end domain boundary.
+    if (!Number.isFinite(rec20) || rec20 + intW <= 0) return NaN;
+    const { val } = solveWeightForRm(targetRm, intW, activeMax, rec20, env);
+    if (Number.isFinite(val) && val + 1e-8 >= targetWeight) return reps;
+  }
+}
+
 function bisectTargetRm(target, weightAt, low, high, lowWeight) {
   for (let i = 0; i < 48; i++) {
     const mid = (low + high) / 2;
@@ -243,17 +297,19 @@ function bisectTargetRm(target, weightAt, low, high, lowWeight) {
   return (low + high) / 2;
 }
 
-function solveRepsForWeight(target, currentRm, { intW, activeMax, rec20, env }) {
+function solveRepsForWeight(target, currentRm, { intW, activeMax, rec20, env }, bounds) {
   const { heavyMax, midMax } = state.ranges || DEFAULT_STATE.ranges;
   const weightAt = (rm) => solveWeightForRm(rm, intW, activeMax, rec20, env).val;
-  const matches = (weight) => Number.isFinite(weight) && fmt(weight) === fmt(target);
+  const matches = (weight) => Number.isFinite(weight) && (bounds ? Math.abs(weight - target) < 1e-7 : fmt(weight) === fmt(target));
   if (matches(weightAt(currentRm))) return currentRm;
 
   // Search each configured range independently. Adjacent models need not meet at their cutoffs.
   const ranges = [[0, heavyMax], [heavyMax, midMax], [Math.max(heavyMax, midMax), Number.MAX_SAFE_INTEGER]];
   const candidates = [];
-  for (const [start, end] of ranges) {
-    let low = Math.max(1e-8, start + Math.max(1e-8, Math.abs(start) * Number.EPSILON));
+  for (const [start, rangeEnd] of ranges) {
+    const end = Math.min(rangeEnd, bounds?.max ?? Infinity);
+    let low = Math.max(bounds?.min ?? 1e-8, start + Math.max(1e-8, Math.abs(start) * Number.EPSILON));
+    if (low > end) continue;
     let lowWeight = weightAt(low);
     if (low <= end && matches(lowWeight)) candidates.push(low);
 
@@ -310,30 +366,477 @@ function solveRepsForWeight(target, currentRm, { intW, activeMax, rec20, env }) 
 
 function fmtRmLabel(rm) {
   if (!Number.isFinite(rm)) return 'Err';
-  if (rm === 1 || rm >= 30 && rm % 1 === 0) return `${rm}-RM`;
-  return `${rm.toFixed(1)}-RM`;
+  return `${Number(rm.toFixed(2))}-RM`;
 }
 
-const fixed1RmRow = { id: 'r1', rm: 1, zone: 'super max' };
-
-function getTableRows() {
-  return [fixed1RmRow, ...state.uniRows];
+function tableDisplayWeight(weight) {
+  return state.roundTableWeights && weight > 50 ? Math.round(weight / 2.5) * 2.5 : weight;
 }
+
+const spectrumRanges = [{ min: 1, max: 4 }];
+const higherSpectrumRanges = higherSpectrumBands.map((band) => ({ min: band, max: band + 1 }));
+const allSpectrumRanges = [...spectrumRanges, ...higherSpectrumRanges];
+
+function inRmSpectrum(rm) {
+  return allSpectrumRanges.some(({ min, max }) => rm >= min && rm <= max);
+}
+
+let openRmSpectrum = null;
+
+function createRmSpectrum({ id, bands, names, ranges, bandKey, positionsKey, fxPrefix, rangeLabel }) {
+  const card = document.getElementById(id);
+  const pointsElement = card.querySelector('.rm-spectrum-points');
+  const bandsElement = card.querySelector('.rm-spectrum-bands');
+  const stopValues = [...new Set(bands.flatMap((band) => spectrumOffsets.map((offset) => band + offset)))];
+  const indicator = document.createElement('div');
+  indicator.className = 'rm-spectrum-indicator';
+  indicator.tabIndex = 0;
+  indicator.setAttribute('role', 'slider');
+  indicator.setAttribute('aria-label', 'Reps');
+  let weightInput;
+  let rulerDrag;
+
+  const ruler = card.querySelector('.rm-spectrum-ruler');
+  const goal = card.querySelector('.rm-spectrum-goal');
+  const goalResult = goal.querySelector('.rm-spectrum-goal-result');
+  const goalDescription = goal.querySelector('.rm-spectrum-goal-description');
+  let goalWeight = null;
+
+  const bandRows = bands.map((band) => {
+    const row = document.createElement('div');
+    row.className = 'rm-spectrum-band-row';
+    const label = document.createElement('button');
+    label.type = 'button';
+    label.className = 'rm-spectrum-band';
+    label.dataset.spectrumBand = band;
+    const weight = document.createElement('button');
+    weight.type = 'button';
+    weight.className = 'rm-spectrum-weight mono';
+    weight.dataset.fxId = fxPrefix + '-weight-' + band;
+    label.setAttribute('aria-controls', ruler.id);
+    label.addEventListener('click', () => {
+      select(position(band), band);
+      openRuler();
+    });
+    weight.addEventListener('click', () => {
+      if (fxMode) {
+        if (band === state[bandKey]) openRuler();
+        return;
+      }
+      if (suppressDialClick) return;
+      if (band === state[bandKey]) {
+        openRuler();
+        editWeight(weight, band);
+      } else {
+        select(position(band), band);
+        openRuler();
+      }
+    });
+    row.append(label, weight);
+    bandsElement.append(row);
+    return { band, row, label, weight };
+  });
+
+  function positionRuler() {
+    if (!ruler.matches(':popover-open')) return;
+    const rect = card.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const gutter = 8;
+    const zoom = ruler.currentCSSZoom || 1;
+    const viewWidth = (viewport?.width ?? window.innerWidth) - gutter * 2;
+    const viewHeight = (viewport?.height ?? window.innerHeight) - gutter * 2;
+    const leftEdge = (viewport?.offsetLeft ?? 0) + gutter;
+    const topEdge = (viewport?.offsetTop ?? 0) + gutter;
+    const bottomEdge = topEdge + viewHeight;
+    const width = Math.min(rect.width, viewWidth);
+    const left = Math.max(leftEdge, Math.min(rect.left, leftEdge + viewWidth - width));
+
+    // Place the popup outside both cards when possible so their band controls remain clickable.
+    const inPopup = card.closest('[data-dock-content]')?.matches(':popover-open');
+    const cards = inPopup ? [card] : [...card.closest('.table-panel').querySelectorAll('.rm-spectrum')]
+      .filter((candidate) => candidate.getClientRects().length);
+    let upperAnchor = cards[0].getBoundingClientRect().top - gutter;
+    let lowerAnchor = cards[cards.length - 1].getBoundingClientRect().bottom + gutter;
+    const spaceAbove = () => Math.max(0, Math.min(bottomEdge, upperAnchor) - topEdge);
+    const spaceBelow = () => Math.max(0, bottomEdge - Math.max(topEdge, lowerAnchor));
+    if (Math.max(spaceAbove(), spaceBelow()) < 50) {
+      const row = card.querySelector('.rm-spectrum-band-row[data-active]').getBoundingClientRect();
+      upperAnchor = row.top - gutter;
+      lowerAnchor = row.bottom + gutter;
+    }
+
+    ruler.style.width = width / zoom + 'px';
+    ruler.style.left = left / zoom + 'px';
+    ruler.style.maxHeight = viewHeight / zoom + 'px';
+    const naturalHeight = ruler.getBoundingClientRect().height;
+    const placeBelow = spaceBelow() >= naturalHeight || spaceBelow() >= spaceAbove();
+    const height = Math.min(naturalHeight, placeBelow ? spaceBelow() : spaceAbove());
+    const top = placeBelow ? Math.max(topEdge, lowerAnchor) : Math.min(bottomEdge, upperAnchor) - height;
+    ruler.style.maxHeight = height / zoom + 'px';
+    ruler.style.top = top / zoom + 'px';
+  }
+
+  function syncExpansion() {
+    const open = ruler.matches(':popover-open');
+    for (const { band, label } of bandRows) {
+      label.setAttribute('aria-expanded', String(open && band === state[bandKey]));
+    }
+  }
+
+  function closeRuler(restoreFocus = false) {
+    if (ruler.matches(':popover-open')) ruler.hidePopover();
+    if (openRmSpectrum?.card === card) openRmSpectrum = null;
+    syncExpansion();
+    if (restoreFocus) bandRows.find(({ band }) => band === state[bandKey])?.label.focus();
+  }
+
+  function openRuler() {
+    if (openRmSpectrum?.card !== card) {
+      openRmSpectrum?.closeRuler();
+      ruler.showPopover();
+      openRmSpectrum = { card, closeRuler, positionRuler };
+    }
+    syncExpansion();
+    positionRuler();
+  }
+
+  function position(band = state[bandKey]) {
+    return state[positionsKey][band] ?? band;
+  }
+
+  function select(rm, band = state[bandKey], core = getCore(), persist = true) {
+    const hadError = Boolean(lastSolverErr);
+    lastSolverErr = '';
+    goalWeight = null;
+    state[bandKey] = band;
+    state[positionsKey][band] = rm;
+    if (persist) save();
+    if (hadError) renderAll(true);
+    else {
+      render(core);
+      refreshFxBar(core);
+    }
+  }
+
+  const pointButtons = spectrumOffsets.map((offset, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.fxId = `${fxPrefix}-point-${index}`;
+    const value = document.createElement('span');
+    const name = document.createElement('span');
+    name.className = 'rm-spectrum-tick-name';
+    name.textContent = names[index];
+    button.append(value, name);
+    button.addEventListener('click', () => select(state[bandKey] + offset));
+    return button;
+  });
+  pointsElement.replaceChildren(indicator, ...pointButtons);
+
+  indicator.addEventListener('pointerdown', (event) => {
+    if (!event.isPrimary || event.button !== 0 || fxMode || rulerDrag) return;
+    const left = pointButtons[0].getBoundingClientRect();
+    const right = pointButtons.at(-1).getBoundingClientRect();
+    const startX = left.x + left.width / 2;
+    const width = right.x + right.width / 2 - startX;
+    if (width <= 0) return;
+    const band = state[bandKey];
+    const grabOffset = event.clientX - startX - (position() - band) * width;
+    rulerDrag = {
+      pointerId: event.pointerId,
+      downX: event.clientX,
+      startX,
+      width,
+      grabOffset,
+      band,
+      active: false,
+    };
+    indicator.setPointerCapture(event.pointerId);
+  });
+
+  function moveIndicator(event) {
+    if (rulerDrag?.pointerId !== event.pointerId) return;
+    if (!rulerDrag.active && Math.abs(event.clientX - rulerDrag.downX) < 3) return;
+    rulerDrag.active = true;
+    indicator.setAttribute('data-dragging', '');
+    const offset = Math.max(0, Math.min(1, (event.clientX - rulerDrag.startX - rulerDrag.grabOffset) / rulerDrag.width));
+    select(rulerDrag.band + offset, rulerDrag.band, getCore(), false);
+  }
+  indicator.addEventListener('pointermove', moveIndicator);
+
+  function finishIndicator(event) {
+    if (rulerDrag?.pointerId !== event.pointerId) return;
+    if (event.type === 'pointerup') moveIndicator(event);
+    if (rulerDrag.active) save();
+    rulerDrag = null;
+    indicator.removeAttribute('data-dragging');
+  }
+  indicator.addEventListener('pointerup', finishIndicator);
+  indicator.addEventListener('pointercancel', finishIndicator);
+  indicator.addEventListener('lostpointercapture', finishIndicator);
+
+  indicator.addEventListener('keydown', (event) => {
+    if (fxMode) return;
+    const band = state[bandKey];
+    const current = position();
+    let next;
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        next = Math.max(band, Math.ceil(current * 4 - 1) / 4);
+        break;
+      case 'ArrowRight':
+      case 'ArrowUp':
+        next = Math.min(band + 1, Math.floor(current * 4 + 1) / 4);
+        break;
+      case 'Home':
+        next = band;
+        break;
+      case 'End':
+        next = band + 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    select(next, band);
+  });
+
+  function weightAt(rm, { env, intW, activeMax, rec20 }) {
+    return solveWeightForRm(rm, intW, activeMax, rec20, env);
+  }
+
+  function render(core) {
+    const current = position();
+    const band = state[bandKey];
+    const offset = current - band;
+    const title = `${names[Math.round(offset * 4)]} ${band}-RM`;
+    pointsElement.style.setProperty('--spectrum-position', offset);
+    indicator.toggleAttribute('data-between', !Number.isInteger(offset * 4));
+    indicator.setAttribute('aria-valuemin', String(band));
+    indicator.setAttribute('aria-valuemax', String(band + 1));
+    indicator.setAttribute('aria-valuenow', current.toFixed(2));
+    indicator.setAttribute('aria-valuetext', `${current.toFixed(2)} reps, ${title}`);
+    indicator.setAttribute('aria-disabled', String(fxMode));
+    indicator.tabIndex = fxMode ? -1 : 0;
+
+    for (const summary of bandRows) {
+      const rm = position(summary.band);
+      const active = summary.band === band;
+      const name = names[Math.round((rm - summary.band) * 4)] + ' ' + summary.band + '-RM';
+      summary.row.toggleAttribute('data-active', active);
+      summary.label.setAttribute('aria-pressed', String(active));
+      if (summary.label.textContent !== name) summary.label.textContent = name;
+      summary.label.setAttribute('aria-label', name + ', ' + Number(rm.toFixed(2)) + ' reps');
+      renderWeight(summary.weight, rm, active, core);
+    }
+    const mini = id === 'rmSpectrum' ? calculatorDocks.singleRm : calculatorDocks.higherRm;
+    mini.updatePreview(bandRows.map(({ band, weight }) => [`${band}-RM`, weight.textContent]));
+    pointButtons.forEach((button, i) => {
+      const rm = band + spectrumOffsets[i];
+      const caption = Number.isInteger(rm) ? rm.toFixed(1) : String(rm);
+      const label = `${names[i]} ${band}-RM`;
+      const { val } = weightAt(rm, core);
+      const value = Number.isFinite(val) ? fmtKg(tableDisplayWeight(val)) : 'Err';
+      const description = `${caption} ${label}, ${value}`;
+      button.dataset.spectrumRm = String(rm);
+      button.dataset.fxNumber = caption;
+      button.firstElementChild.textContent = caption;
+      button.setAttribute('aria-pressed', String(rm === current));
+      button.setAttribute('aria-label', description);
+      button.title = description;
+    });
+    syncExpansion();
+    renderGoal(core);
+  }
+
+  function renderWeight(weightButton, rm, active, core) {
+    const solved = weightAt(rm, core);
+    const displayWeight = tableDisplayWeight(solved.val);
+    const caption = Number(rm.toFixed(2));
+    const weightText = Number.isFinite(solved.val) ? fmtKg(displayWeight) : 'Err';
+    weightButton.textContent = weightText;
+    weightButton.setAttribute('aria-label', `${weightText}, difficulty ${caption}. ${fxMode ? 'Inspect formula' : active ? 'Edit weight' : 'Select band'}`);
+    const exact = Number.isFinite(solved.val) && displayWeight !== solved.val ? `Calculated weight: ${fmtKg(solved.val)}` : '';
+    weightButton.title = [fxMode ? '' : active ? 'Edit or drag to adjust weight' : 'Select this RM band', exact].filter(Boolean).join('. ');
+    weightButton.dataset.fxFn = solved.fn;
+    weightButton.dataset.fxCall = solved.call;
+  }
+
+  function peakAt(core) {
+    const { heavyMax, midMax } = state.ranges || DEFAULT_STATE.ranges;
+    // The maximum can also fall on a formula boundary between quarter stops.
+    const probes = [heavyMax, heavyMax + 1e-8, midMax, midMax + 1e-8]
+      .filter((rm) => ranges.some(({ min, max }) => rm >= min && rm <= max));
+    let peak = null;
+    for (const rm of [...stopValues, ...probes]) {
+      const solved = weightAt(rm, core);
+      if (Number.isFinite(solved.val) && (!peak || solved.val > peak.val)) peak = { ...solved, rm };
+    }
+    return peak;
+  }
+
+  function renderGoal(core, peak) {
+    if (goalWeight !== null && !peak) peak = peakAt(core);
+    const show = goalWeight !== null && peak && goalWeight > peak.val + 1e-7;
+    goal.classList.toggle('hidden', !show);
+    if (!show) {
+      goalWeight = null;
+      positionRuler();
+      return;
+    }
+    const blockedByOverride = core.hasCustom && peak.fn !== 'XRMV3';
+    const reps = blockedByOverride ? NaN : estimateGoalReps(goalWeight, peak.rm, core);
+    const result = Number.isFinite(reps)
+      ? Number(reps.toFixed(2)) + ' reps at ' + fmtKg(state.weight)
+      : 'No rep estimate';
+    const target = fmtKg(goalWeight, 2).replace(/(\.\d)0 kg$/, '$1 kg')
+      + ' at ' + fmtRmLabel(peak.rm);
+    const description = blockedByOverride
+      ? 'The custom max sets the weight for ' + target + '.'
+      : Number.isFinite(reps)
+        ? 'Estimated Best Result needed for ' + target + '.'
+        : 'No supported Best Result at this weight reaches ' + target + '.';
+    if (goalResult.textContent !== result) goalResult.textContent = result;
+    if (goalDescription.textContent !== description) goalDescription.textContent = description;
+    positionRuler();
+  }
+
+  function applyWeight(weight, core) {
+    const current = position();
+    const displayStops = [current, ...stopValues];
+    const displayed = weight === Number(fmt(weight))
+      ? displayStops.find((rm) => Number(fmt(weightAt(rm, core).val)) === weight)
+      : undefined;
+    const peak = peakAt(core);
+    if (displayed === undefined && peak && weight > peak.val + 1e-7) {
+      goalWeight = weight;
+      if (lastSolverErr) {
+        lastSolverErr = '';
+        renderAll(true);
+      } else {
+        renderGoal(core, peak);
+      }
+      return;
+    }
+    const solved = displayed ?? ranges
+      .map((bounds) => solveRepsForWeight(weight, Math.min(bounds.max, Math.max(bounds.min, current)), core, bounds))
+      .reduce((nearest, rm) => Math.abs(rm - current) < Math.abs(nearest - current) ? rm : nearest, Infinity);
+    if (Number.isFinite(solved)) {
+      const nearestInteger = Math.round(solved);
+      const rm = Math.abs(solved - nearestInteger) < 1e-7 ? nearestInteger : solved;
+      const band = bands.findLast((start) => rm >= start && rm <= start + 1);
+      if (band !== undefined) {
+        select(rm, band, core);
+        return;
+      }
+    }
+    const message = `Choose a weight that corresponds to ${rangeLabel}.`;
+    if (lastSolverErr !== message) {
+      lastSolverErr = message;
+      renderAll(true);
+    }
+  }
+
+  function editWeight(weightButton, band) {
+    if (weightInput) return;
+    const current = weightAt(position(band), getCore()).val;
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = 'any';
+    input.inputMode = 'decimal';
+    input.className = 'uni-inline-in';
+    input.setAttribute('aria-label', 'RM spectrum weight in kilograms');
+    input.value = Number.isFinite(current) ? fmt(current) : '';
+    weightButton.classList.add('hidden');
+    weightButton.after(input);
+    weightInput = input;
+    input.focus();
+    input.select();
+
+    function commit(cancel = false) {
+      if (weightInput !== input) return;
+      weightInput = null;
+      const value = input.valueAsNumber;
+      input.remove();
+      weightButton.classList.remove('hidden');
+      if (cancel || !Number.isFinite(value)) return;
+      if (value !== Number(fmt(current))) applyWeight(value, getCore());
+      else if (goalWeight !== null) {
+        goalWeight = null;
+        renderGoal(getCore());
+      }
+    }
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== 'Escape') return;
+      event.preventDefault();
+      commit(event.key === 'Escape');
+      bandRows.find(({ band }) => band === state[bandKey])?.weight.focus();
+    });
+    input.addEventListener('blur', () => commit());
+  }
+
+  function startDrag(event, weightButton) {
+    if (weightInput || !weightButton.closest('.rm-spectrum-band-row[data-active]')) return;
+    const core = getCore();
+    const current = weightAt(position(), core).val;
+    if (!Number.isFinite(current)) return;
+    openRuler();
+    const stops = stopValues.map((rm) => weightAt(rm, core).val).filter(Number.isFinite);
+    const minWeight = Math.min(current, ...stops);
+    const maxWeight = Math.max(current, ...stops);
+    const cfg = {
+      ...DRAG_CFG.weight,
+      snaps: [],
+      spanFn: () => Math.max(10, (maxWeight - minWeight) * 2),
+    };
+    startUniversalDial(event, {
+      targetEl: weightButton,
+      hudKey: 'weight',
+      startVal: current,
+      cfg,
+      stepLadder: [0.1],
+      horizontalFirst: true,
+      compact: true,
+      min: minWeight,
+      onChange: (value) => applyWeight(value, core),
+    });
+  }
+
+  return { card, stopValues, render, startDrag };
+}
+
+const rmSpectra = [
+  createRmSpectrum({
+    id: 'rmSpectrum', bands: spectrumBands, names: spectrumNames, ranges: spectrumRanges,
+    bandKey: 'rmSpectrumBand', positionsKey: 'rmSpectrumPositions', fxPrefix: 'spectrum', rangeLabel: '1 to 4 RM',
+  }),
+  createRmSpectrum({
+    id: 'higherRmSpectrum', bands: higherSpectrumBands, names: higherSpectrumNames, ranges: higherSpectrumRanges,
+    bandKey: 'higherSpectrumBand', positionsKey: 'higherSpectrumPositions', fxPrefix: 'higher-spectrum',
+    rangeLabel: '4 to 5, 6 to 7, or 8 to 9 RM',
+  }),
+];
+
+document.addEventListener('pointerdown', (event) => {
+  if (openRmSpectrum && !openRmSpectrum.card.contains(event.target)) openRmSpectrum.closeRuler();
+}, true);
+document.addEventListener('keydown', (event) => {
+  if (openRmSpectrum && !event.defaultPrevented && event.key === 'Escape') {
+    event.preventDefault();
+    openRmSpectrum.closeRuler(true);
+  }
+});
+const positionOpenRmSpectrum = () => openRmSpectrum?.positionRuler();
+window.addEventListener('resize', positionOpenRmSpectrum);
+window.addEventListener('scroll', positionOpenRmSpectrum, { capture: true, passive: true });
+window.visualViewport?.addEventListener('resize', positionOpenRmSpectrum);
+window.visualViewport?.addEventListener('scroll', positionOpenRmSpectrum);
 
 /* ==================== RENDER CALCULATOR ==================== */
 function renderCalc(core) {
-  const { env, intW, rec14, rec20, activeMax, hasCustom, predSource, lfw } = core;
+  const { env, intW, rec20, activeMax, hasCustom, lfw } = core;
+  calculatorDocks.bestResult.updatePreview(`${state.weight} kg × ${state.reps}`);
 
-  document.getElementById('out-rec14').textContent = Number.isFinite(rec14) ? fmtKg(rec14) : 'Err';
-  document.getElementById('out-rec20').textContent = Number.isFinite(rec20) ? fmtKg(rec20) : 'Err';
-  const use14 = predSource === 'rec14' && Number.isFinite(rec14);
-  const use20 = predSource === 'rec20' && Number.isFinite(rec20);
-  const p14 = document.getElementById('pred-col-14');
-  const p20 = document.getElementById('pred-col-20');
-  p14.classList.toggle('active', use14);
-  p20.classList.toggle('active', use20);
-  p14.classList.toggle('editable-max', true);
-  p20.classList.toggle('editable-max', true);
   document.getElementById('out-active-max').textContent = Number.isFinite(activeMax) ? fmtKg(activeMax) : 'Err';
   document.getElementById('out-custom-row').classList.toggle('hidden', !hasCustom);
 
@@ -367,46 +870,56 @@ function renderCalc(core) {
   }
 
   // Single RM table with editable RM and Weight cells
-  const uniEl = document.getElementById('out-unified');
-  if (uniEl) {
-    uniEl.innerHTML = getTableRows()
-      .map((row) => {
+  for (const spectrum of rmSpectra) spectrum.render(core);
+  const standardRmRows = document.getElementById('standardRmRows');
+  const enduranceRmRows = document.getElementById('enduranceRmRows');
+  if (standardRmRows && enduranceRmRows) {
+    const renderRows = (element, rows, dock) => {
+      const preview = [];
+      element.innerHTML = rows.map((row, index) => {
         const solved = solveWeightForRm(row.rm, intW, activeMax, rec20, env);
         const hasPinnedErr = row.err && Number.isFinite(row.pinnedW);
         const displayW = hasPinnedErr ? row.pinnedW : solved.val;
         const wOk = Number.isFinite(displayW);
         const rmOk = !hasPinnedErr && Number.isFinite(row.rm);
         const bp = wOk ? env.MAX_REPS_BP(displayW, intW, activeMax) : NaN;
-        const bpStr = row.rm >= 20 && Number.isFinite(bp) && bp > 0 && bp < 9999 ? String(Math.round(bp)) : '';
+        const enduranceMax = Math.round(bp);
+        const hasRange = rmOk && row.rm >= 20 && enduranceMax > row.rm && enduranceMax < 9999;
         const rmHtml = rmOk
-          ? fmtRmLabel(row.rm)
+          ? (hasRange ? String(Number(row.rm.toFixed(2))) : fmtRmLabel(row.rm))
           : `<span class="cell-err" title="${row.err || 'Out of domain'}">Err</span>`;
+        const roundedW = tableDisplayWeight(displayW);
+        const weightTitle = roundedW !== displayW && wOk ? ` title="Calculated weight: ${fmtKg(displayW)}"` : '';
         const wHtml = wOk
-          ? fmtKg(displayW)
+          ? fmtKg(roundedW)
           : `<span class="cell-err" title="Impossible value for ${solved.fn}">Err</span>`;
-        const bpAttrs = bpStr ? ` data-fx-id="bp-${row.id}" data-fx-fn="MAX_REPS_BP" data-fx-call="MAX_REPS_BP(rowWeight, intW, predMax)"` : '';
+        if (index === 0 || index === rows.length - 1) {
+          const label = hasRange ? `${rmHtml}–${enduranceMax} reps` : rmOk ? rmHtml : 'RM';
+          preview.push([label, wOk ? fmtKg(roundedW) : 'Err', hasPinnedErr]);
+        }
+        const bpAttrs = hasRange ? ` data-fx-id="bp-${row.id}" data-fx-fn="MAX_REPS_BP" data-fx-call="round(MAX_REPS_BP(rowWeight, intW, predMax))"` : '';
         const weightAttrs = hasPinnedErr
           ? ` data-fx-id="number-weight-${row.id}" data-fx-number="${displayW}"`
           : ` data-fx-id="uni-${row.id}" data-fx-fn="${solved.fn}" data-fx-call="${solved.call}"`;
-        const rmNumber = rmOk ? ` data-fx-id="number-rm-${row.id}" data-fx-number="${row.rm}"` : '';
-        const fixed = row === fixed1RmRow;
-        const editable = fixed ? '' : ' uni-cell-edit';
-        const rmEdit = fixed ? '' : ` data-edit-cell="rm" data-row-id="${row.id}"`;
-        const weightEdit = fixed ? '' : ` data-edit-cell="w" data-row-id="${row.id}"`;
-        return `
-          <div class="uni-row${fixed ? ' uni-row-fixed' : ''}" data-row-id="${row.id}">
+        const rmFx = getRmFxAttributes(row, solved, rmOk);
+        return `<div class="uni-row" data-row-id="${row.id}">
             <div class="uni-rm-cell">
-              <div class="uni-rm${editable}"${rmEdit}${rmNumber}>${rmHtml}</div>
+              <div class="uni-rep-range">
+                <div class="uni-rm uni-cell-edit" data-edit-cell="rm" data-row-id="${row.id}"${rmFx}${hasRange ? ' title="Baseline rep estimate"' : ''}>${rmHtml}</div>
+                ${hasRange ? `<span class="uni-range-separator" aria-label="to">&ndash;</span><span class="uni-bp mono" title="Endurance-trained rep estimate"${bpAttrs}>${enduranceMax}</span><span class="uni-range-unit">reps</span>` : ''}
+              </div>
               <div class="uni-zone">
                 ${row.zone ? `<span>${row.zone}</span>` : ''}
                 <span class="uni-fn-tag mono">${solved.fn}</span>
               </div>
             </div>
-            <div class="uni-w mono${editable}"${weightEdit}${weightAttrs}>${wHtml}</div>
-            <div class="uni-bp mono"${bpAttrs}>${bpStr}</div>
+            <div class="uni-w mono uni-cell-edit" data-edit-cell="w" data-row-id="${row.id}"${weightAttrs}${weightTitle}>${wHtml}</div>
           </div>`;
-      })
-      .join('');
+      }).join('');
+      dock.updatePreview(preview);
+    };
+    renderRows(standardRmRows, state.uniRows.filter((row) => row.rm < 20), calculatorDocks.standard);
+    renderRows(enduranceRmRows, state.uniRows.filter((row) => row.rm >= 20), calculatorDocks.endurance);
   }
 
   // Mode B (% Table removed — guarded if present)
@@ -528,10 +1041,10 @@ function renderActiveListChart(svg, { env, intW, activeMax, rec20 }) {
   const pw = W - pad.left - pad.right, ph = H - pad.top - pad.bottom;
 
   // Gather active list points with solved weights
-  const listPts = getTableRows()
-    .map((row) => {
-      const w = solveWeightForRm(row.rm, intW, activeMax, rec20, env).val;
-      return Number.isFinite(row.rm) && Number.isFinite(w) ? { r: row.rm, w } : null;
+  const listRms = new Set([...rmSpectra.flatMap(({ stopValues }) => stopValues), ...state.uniRows.map(({ rm }) => rm)]);
+  const listPts = [...listRms].map((rm) => {
+      const w = solveWeightForRm(rm, intW, activeMax, rec20, env).val;
+      return Number.isFinite(rm) && Number.isFinite(w) ? { r: rm, w } : null;
     })
     .filter(Boolean)
     .sort((a, b) => a.r - b.r);
@@ -893,34 +1406,41 @@ function renderFormulasPage(core) {
       </div>
     </div>`
   ).join('');
-  document.getElementById('out-named-fns').innerHTML = DEFAULT_NAMED_FUNCTIONS.map((fn) => `
-    <div class="fn-card">
-      <div class="fn-sig">${fn.name}(${fn.params.join(', ')})</div>
-      <div class="fn-desc">${fn.desc}</div>
-      <div class="formula-definition mono">${fn.expr}</div>
-    </div>`
-  ).join('');
+  const namedFunctions = document.getElementById('out-named-fns');
+  if (!namedFunctions.children.length) {
+    namedFunctions.innerHTML = DEFAULT_NAMED_FUNCTIONS.map((fn) => `
+      <div class="fn-card">
+        <div class="fn-sig"></div>
+        <div class="fn-desc">${fn.desc}</div>
+        <div class="formula-definition"></div>
+      </div>`
+    ).join('');
+    DEFAULT_NAMED_FUNCTIONS.forEach((fn, index) => {
+      const card = namedFunctions.children[index];
+      card.querySelector('.fn-sig').append(createFormulaMath(`${fn.name}(${fn.params.join(', ')})`));
+      card.querySelector('.formula-definition').append(createFormulaMath(fn.expr));
+    });
+  }
 }
 
 /* ==================== SYNC & EVENTS ==================== */
 const liftPresets = [...document.querySelectorAll('#liftPresets .lift-pill')];
-const bestLikeTag = document.getElementById('bestLikeTag');
 
 function syncLiftPreset() {
-  let label = `${Math.round(state.bwp * 100)}% BW`;
   liftPresets.forEach((button) => {
     const active = Math.abs(Number(button.dataset.bwp) - state.bwp) < 1e-6;
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
-    if (active) label = `${button.querySelector('.lift-name').textContent}-like`;
   });
-  if (bestLikeTag.textContent !== label) bestLikeTag.textContent = label;
 }
 
 function syncUI() {
   document.getElementById('in-bw').value = state.bw;
+  syncBodyWeightDisplay();
+  syncUiScale();
   document.getElementById('in-weight').value = state.weight;
   document.getElementById('in-reps').value = state.reps;
+  syncRepOptions();
   document.getElementById('in-bwp').value = state.bwp;
   document.getElementById('in-lk1').value = state.lk1;
   document.getElementById('in-lkstep').value = state.lkStep;
@@ -950,7 +1470,9 @@ function syncUI() {
   document.getElementById('in-g-step').value = state.group.step;
   document.getElementById('in-g-fixed').value = state.group.fixedTop;
   document.getElementById('in-scratch').value = state.scratchExpr;
-  document.getElementById('in-show-tuts').checked = Boolean(state.showTutorials);
+  document.getElementById('toggle-context-help').setAttribute('aria-pressed', String(state.showTutorials));
+  document.getElementById('toggle-quick-reach').setAttribute('aria-pressed', String(state.quickReach));
+  document.getElementById('in-round-table-weights').checked = state.roundTableWeights;
   document.getElementById('in-dev-mode').checked = Boolean(state.devMode);
   document.getElementById('in-tut-voice').value = state.tutVoice || 'teddy';
   document.documentElement.dataset.theme = state.theme || 'light';
@@ -959,9 +1481,7 @@ function syncUI() {
     const k = el.dataset.ver;
     if (COMPONENT_VERSIONS[k]) el.textContent = COMPONENT_VERSIONS[k];
   });
-  document.body.dataset.hand = state.handMode || 'center';
-  document.documentElement.style.setProperty('--app-width', `${state.screenWidth || 100}%`);
-  document.documentElement.style.setProperty('--top-drop', `${state.topDrop || 0}px`);
+  syncReachLayout();
 
   document.getElementById('in-screen-width').value = state.screenWidth || 100;
   document.getElementById('in-set-width').value = state.screenWidth || 100;
@@ -975,19 +1495,17 @@ function syncUI() {
 
   document.body.classList.toggle('hide-tutorials', !state.showTutorials);
   document.querySelectorAll('.v-pill').forEach((b) => b.classList.toggle('active', b.dataset.voice === state.tutVoice));
-  document.querySelectorAll('.theme-pill').forEach((b) => b.classList.toggle('active', b.dataset.theme === (state.theme || 'light')));
+  document.querySelectorAll('.theme-pill[data-theme]').forEach((b) => b.classList.toggle('active', b.dataset.theme === (state.theme || 'light')));
   document.querySelectorAll('.hand-pill').forEach((b) => b.classList.toggle('active', b.dataset.hand === (state.handMode || 'center')));
 
   syncLiftPreset();
   syncProfile();
+  syncCalculatorVisibility();
+  syncSettingPlacement();
 
-  const isStart = state.page === 'start';
   document.getElementById('tutorialFooter').classList.toggle('hidden', state.page !== 'calc');
-  document.getElementById('topSettingsDock').classList.toggle('hidden', isStart);
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${state.page}`));
 
-  document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.calcMode));
-  document.querySelectorAll('.mode-panel').forEach((p) => p.classList.toggle('active', p.id === `mode-${state.calcMode}`));
   document.querySelectorAll('.proto-pill').forEach((b) => b.classList.toggle('active', b.dataset.proto === state.protoTab));
 
   if (fxSelectedId && !getSelectedFxResult()) refreshFxBar();
@@ -1017,9 +1535,59 @@ function bindNum(id, setter) {
   });
 }
 
-bindNum('in-bw', (v) => (state.bw = v));
+bindNum('in-bw', (value) => {
+  state.bw = value;
+  syncMiniBodyWeight();
+});
 bindNum('in-weight', (v) => (state.weight = v));
-bindNum('in-reps', (v) => (state.reps = v));
+const repModeButtons = document.querySelectorAll('[data-rep-mode]');
+const repFractionButtons = document.querySelectorAll('[data-rep-fraction]');
+const repFractions = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
+
+function repFractionLabel(value) {
+  const fraction = Math.round((value - Math.floor(value)) * 100) / 100;
+  const label = repFractions[fraction];
+  return label ? `${label} ${state.repMode === 'estimated' ? 'left' : 'done'}` : '';
+}
+
+function syncRepOptions() {
+  const estimated = state.repMode === 'estimated';
+  document.getElementById('rep-mode-hint').textContent = estimated ? 'Total reps you think you could do' : 'Reps completed';
+  for (const button of repModeButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.repMode === state.repMode));
+  }
+  for (const button of repFractionButtons) {
+    const fraction = Number(button.dataset.repFraction);
+    button.textContent = `${String(fraction).slice(1)} ${repFractionLabel(fraction)}`;
+    button.setAttribute('aria-pressed', String(Math.abs(state.reps % 1 - fraction) < 1e-8));
+  }
+}
+
+repModeButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    state.repMode = button.dataset.repMode;
+    syncRepOptions();
+    save();
+  });
+});
+repFractionButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    const fraction = button.getAttribute('aria-pressed') === 'true' ? 0 : Number(button.dataset.repFraction);
+    state.reps = Math.floor(state.reps) + fraction;
+    save();
+    renderAll();
+  });
+});
+const repsInput = document.getElementById('in-reps');
+repsInput.addEventListener('input', () => {
+  if (!repsInput.validity.valid || !Number.isFinite(repsInput.valueAsNumber)) return;
+  lastSolverErr = '';
+  state.reps = repsInput.valueAsNumber;
+  syncRepOptions();
+  save();
+  renderAll(true);
+});
+repsInput.addEventListener('blur', () => { repsInput.value = state.reps; });
 bindNum('in-bwp', (v) => { state.bwp = v; syncLiftPreset(); });
 bindNum('in-lk1', (v) => (state.lk1 = v));
 bindNum('in-lkstep', (v) => (state.lkStep = v));
@@ -1054,7 +1622,7 @@ document.getElementById('out-unified')?.addEventListener('click', (e) => {
 
   const inp = document.createElement('input');
   inp.type = 'number';
-  inp.step = 'any';
+  inp.step = kind === 'rm' ? '0.25' : 'any';
   inp.inputMode = 'decimal';
   inp.className = 'uni-inline-in';
   inp.value = initVal;
@@ -1087,45 +1655,6 @@ document.getElementById('out-unified')?.addEventListener('click', (e) => {
   inp.addEventListener('blur', () => commit(false));
 });
 
-// Direct 1RM inline edit by clicking Predicted 1RM pill in 123 mode
-['pred-col-14', 'pred-col-20'].forEach((pid) => {
-  const pill = document.getElementById(pid);
-  if (!pill) return;
-  pill.addEventListener('click', () => {
-    if (fxMode || suppressDialClick || pill.querySelector('input')) return;
-    const core = getCore();
-    const valEl = pill.querySelector('.val-strong');
-    if (!valEl) return;
-    const initVal = Number.isFinite(core.activeMax) ? +core.activeMax.toFixed(1) : '';
-    const inp = document.createElement('input');
-    inp.type = 'number';
-    inp.step = '0.5';
-    inp.inputMode = 'decimal';
-    inp.className = 'uni-inline-in';
-    inp.value = initVal;
-    valEl.textContent = '';
-    valEl.appendChild(inp);
-    inp.focus();
-
-    let done = false;
-    const commit = (cancel = false) => {
-      if (done) return;
-      done = true;
-      if (cancel || inp.value.trim() === '') { renderAll(true); return; }
-      const newMax = Number(inp.value);
-      if (!Number.isFinite(newMax)) { renderAll(true); return; }
-      lastSolverErr = '';
-      state.customMax = newMax;
-      save();
-      renderAll();
-    };
-    inp.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter') { ev.preventDefault(); commit(false); }
-      if (ev.key === 'Escape') { ev.preventDefault(); commit(true); }
-    });
-    inp.addEventListener('blur', () => commit(false));
-  });
-});
 bindNum('in-atlevel', (v) => (state.atLevel = v));
 bindNum('in-benchxrm', (v) => (state.benchXrm = v));
 bindNum('in-bf', (v) => (state.bf = v));
@@ -1156,6 +1685,7 @@ document.getElementById('in-curve').addEventListener('change', (e) => {
 
 function openPage(page) {
   state.page = page;
+  if (page !== 'calc') closeCalculatorSection();
   syncUI();
   if (fxSelectedId) {
     fxSelectedId = null;
@@ -1165,21 +1695,553 @@ function openPage(page) {
   window.scrollTo(0, 0);
 }
 
-document.getElementById('btn-enter-app').addEventListener('click', () => openPage('calc'));
+const bwControl = document.getElementById('bwControl');
+const bwPinned = document.getElementById('bwPinned');
+const bwPopup = document.getElementById('bwPopup');
+const bwPopupControl = document.getElementById('bwPopupControl');
+const bwPopupButton = document.getElementById('openBwPopup');
+const bwPinButton = document.getElementById('toggleBwPin');
+const miniBwValue = document.getElementById('miniBwValue');
 
+function syncMiniBodyWeight() {
+  miniBwValue.textContent = `${state.bw} kg`;
+}
+
+function syncBodyWeightDisplay() {
+  syncMiniBodyWeight();
+  const popup = state.bwDisplay === 'popup' && !tourActive;
+  const container = popup ? bwPopupControl : bwPinned;
+  if (bwControl.parentElement !== container) container.append(bwControl);
+  bwPopupButton.classList.toggle('hidden', !popup);
+  const pinAction = popup ? 'Pin body weight' : 'Unpin body weight';
+  bwPinButton.setAttribute('aria-label', pinAction);
+  bwPinButton.title = pinAction;
+  bwPinButton.classList.toggle('active', !popup);
+}
+
+function setBodyWeightDisplay(display) {
+  state.bwDisplay = display;
+  save();
+  syncBodyWeightDisplay();
+  refreshFxBar(getCore());
+}
+
+bwPinButton.addEventListener('click', () => {
+  const pin = bwPopup.open;
+  if (pin) bwPopup.close();
+  setBodyWeightDisplay(pin ? 'pinned' : 'popup');
+  (pin ? bwPinButton : bwPopupButton).focus({ preventScroll: true });
+});
+function positionControlPopup(popup, trigger, beside = false, horizontalBounds) {
+  if ((!popup.open && !popup.matches(':popover-open')) || !trigger) return;
+  const zoom = popup.currentCSSZoom || 1;
+  const anchor = trigger.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const inset = 8;
+  const gap = 6;
+  const viewportLeft = viewport?.offsetLeft || 0;
+  const viewportRight = viewportLeft + (viewport?.width || document.documentElement.clientWidth);
+  const boundedLeft = Math.max(viewportLeft, horizontalBounds?.left ?? viewportLeft);
+  const boundedRight = Math.min(viewportRight, horizontalBounds?.right ?? viewportRight);
+  const withinBounds = boundedRight - boundedLeft > inset * 2;
+  const leftEdge = (withinBounds ? boundedLeft : viewportLeft) + inset;
+  const topEdge = (viewport?.offsetTop || 0) + inset;
+  const rightEdge = (withinBounds ? boundedRight : viewportRight) - inset;
+  const bottomEdge = topEdge + (viewport?.height || document.documentElement.clientHeight) - inset * 2;
+  popup.style.maxWidth = `${(rightEdge - leftEdge) / zoom}px`;
+  popup.style.maxHeight = `${(bottomEdge - topEdge) / zoom}px`;
+  const panel = popup.getBoundingClientRect();
+  let left = beside ? anchor.right + gap : anchor.left;
+  let top = beside ? anchor.top + (anchor.height - panel.height) / 2 : anchor.bottom + gap;
+  if (!beside && top + panel.height > bottomEdge && anchor.top - gap - panel.height >= topEdge) {
+    top = anchor.top - gap - panel.height;
+  }
+  if (beside && left + panel.width > rightEdge) {
+    left = anchor.left - panel.width - gap;
+    if (left < leftEdge) {
+      left = anchor.left + (anchor.width - panel.width) / 2;
+      top = anchor.bottom + gap;
+      if (top + panel.height > bottomEdge && anchor.top - gap - panel.height >= topEdge) {
+        top = anchor.top - gap - panel.height;
+      }
+    }
+  }
+  popup.style.left = `${Math.max(leftEdge, Math.min(left, rightEdge - panel.width)) / zoom}px`;
+  popup.style.top = `${Math.max(topEdge, Math.min(top, bottomEdge - panel.height)) / zoom}px`;
+}
+
+function positionSettingsPopups() {
+  positionControlPopup(bwPopup, bwPopupButton, true);
+  positionPinnedSetting();
+  positionCalculatorSection();
+}
+
+for (const event of ['resize', 'scroll']) {
+  window.addEventListener(event, positionSettingsPopups);
+  window.visualViewport?.addEventListener(event, positionSettingsPopups);
+}
+
+bwPopupButton.addEventListener('click', () => {
+  bwPopup.showModal();
+  bwPopupButton.setAttribute('aria-expanded', 'true');
+  positionControlPopup(bwPopup, bwPopupButton, true);
+  bwPopup.append(dragHud);
+});
+bwPopup.addEventListener('click', (event) => {
+  if (event.target !== bwPopup) return;
+  const panel = bwPopup.getBoundingClientRect();
+  if (event.clientX < panel.left || event.clientX > panel.right ||
+      event.clientY < panel.top || event.clientY > panel.bottom) bwPopup.close();
+});
+bwPopup.addEventListener('close', () => {
+  bwPopupButton.setAttribute('aria-expanded', 'false');
+  document.body.append(dragHud);
+  dragHud.classList.add('hidden');
+  if (fxSelectedId && !getSelectedFxResult()) refreshFxBar();
+});
+
+const uiScaleControl = document.getElementById('in-ui-scale');
+function syncUiScale() {
+  document.documentElement.style.setProperty('--ui-scale', state.uiScale / 100);
+  uiScaleControl.value = state.uiScale;
+  document.getElementById('uiScaleValue').textContent = `${state.uiScale}%`;
+}
+uiScaleControl.addEventListener('input', () => {
+  state.uiScale = uiScaleControl.valueAsNumber;
+  save();
+  syncUiScale();
+});
+
+const quickSetup = document.getElementById('quickSetup');
 document.getElementById('btn-show-install').addEventListener('click', () => {
   closeSettings();
-  openPage('start');
+  quickSetup.showModal();
 });
+quickSetup.addEventListener('close', () => document.getElementById('btn-open-settings').focus());
 
 // ==================== SETTINGS POPUP ====================
 const settingsModal = document.getElementById('settingsModal');
-const openSettings = () => settingsModal.classList.remove('hidden');
+const openSettings = () => {
+  closeCalculatorSection();
+  settingsModal.classList.remove('hidden');
+};
 const closeSettings = () => settingsModal.classList.add('hidden');
 
 document.getElementById('btn-open-settings').addEventListener('click', openSettings);
 document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
 settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
+
+﻿const pinnedSettings = document.getElementById('pinnedSettings');
+const pinnedSettingsDock = pinnedSettings.closest('.top-settings-dock');
+const pinnedSettingsContainer = pinnedSettings.closest('.app-body');
+const hiddenSettings = document.getElementById('hiddenSettings');
+const hiddenSettingsRows = document.getElementById('hiddenSettingsRows');
+const pinnedSettingPopup = document.getElementById('pinnedSettingPopup');
+const pinnedSettingControl = document.getElementById('pinnedSettingControl');
+const settingsFormulas = document.getElementById('settingsFormulasDrawer');
+const visibilityControls = [...settingsModal.querySelectorAll('[data-visibility]')];
+const sectionTargets = {
+  bodyWeight: '#bwControl, #openBwPopup',
+  bestResult: '#bestResultCard',
+  singleRm: '#rmSpectrum',
+  higherRm: '#higherRmSpectrum',
+  standard: '#standardRmRows',
+  endurance: '#enduranceRmSection',
+};
+const placementIcons = {
+  pin: '<path d="M16 9V4l1-1H7l1 1v5l-3 4v2h14v-2zM12 15v6"/>',
+  hide: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2"/>',
+  show: '<path d="M3 3l18 18M10.6 6.1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.1 3.2m-3 2.1a10 10 0 0 1-3.9.7c-6 0-10-6-10-6a18 18 0 0 1 4.2-4.1"/>',
+};
+let activePinnedSetting = null;
+const pinnedSettingsLayout = new ResizeObserver(([{ contentRect }]) => {
+  pinnedSettingsDock.classList.toggle('pinned-settings-wrap', contentRect.width < 225);
+  positionPinnedSetting();
+});
+pinnedSettingsLayout.observe(pinnedSettingsContainer);
+
+function positionPinnedSetting() {
+  if (!activePinnedSetting) return;
+  const appBounds = pinnedSettingsContainer.getBoundingClientRect();
+  positionControlPopup(pinnedSettingPopup, activePinnedSetting.shortcut, false, appBounds);
+}
+
+let openCalculatorDock = null;
+
+function positionCalculatorSection() {
+  if (openCalculatorDock) {
+    const { content, trigger, wrapper } = openCalculatorDock;
+    const zoom = content.currentCSSZoom || 1;
+    content.style.width = wrapper.getBoundingClientRect().width / zoom + 'px';
+    positionControlPopup(content, trigger);
+  }
+}
+
+function closeCalculatorSection(restoreFocus = false) {
+  if (!openCalculatorDock) return;
+  const { content, trigger } = openCalculatorDock;
+  if (openRmSpectrum && content.contains(openRmSpectrum.card)) openRmSpectrum.closeRuler();
+  openCalculatorDock = null;
+  content.hidePopover();
+  trigger.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) trigger.focus({ preventScroll: true });
+  refreshFxBar(getCore());
+}
+
+function openCalculatorSection(dock) {
+  if (openCalculatorDock === dock) {
+    closeCalculatorSection(true);
+    return;
+  }
+  closeCalculatorSection();
+  openCalculatorDock = dock;
+  dock.content.showPopover({ source: dock.trigger });
+  dock.trigger.setAttribute('aria-expanded', 'true');
+  positionCalculatorSection();
+  dock.pin.focus({ preventScroll: true });
+}
+
+function createCalculatorDock(key, label, compactLabel = label) {
+  const section = document.querySelector(sectionTargets[key]);
+  const wrapper = document.createElement('div');
+  wrapper.dataset.inlineSection = key;
+  section.before(wrapper);
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'calc-mini section-popup-trigger';
+  trigger.dataset.openSection = key;
+  trigger.hidden = true;
+  trigger.setAttribute('aria-controls', key + 'CalcDock');
+  trigger.setAttribute('aria-expanded', 'false');
+  const heading = document.createElement('span');
+  heading.className = 'calc-mini-label';
+  heading.textContent = compactLabel;
+  const preview = document.createElement('span');
+  const singleValue = key === 'bestResult';
+  preview.className = singleValue ? 'calc-mini-value calc-mini-number mono' : 'calc-mini-stats';
+  trigger.classList.toggle('calc-mini-multi', !singleValue);
+  trigger.append(heading);
+  if (!singleValue) {
+    const unit = document.createElement('span');
+    unit.className = 'calc-mini-unit';
+    unit.textContent = 'kg';
+    trigger.append(unit);
+  }
+  trigger.append(preview);
+
+  function updatePreview(values) {
+    if (singleValue) {
+      preview.textContent = values;
+      trigger.setAttribute('aria-label', `${compactLabel}, ${values} reps`);
+      return;
+    }
+    trigger.setAttribute('aria-label', [compactLabel, ...values.map(([caption, value]) => `${caption}, ${value}`)].join(', '));
+    preview.replaceChildren(...values.map(([caption, value, isNumber]) => {
+      const pair = document.createElement('span');
+      pair.className = 'calc-mini-stat';
+      const name = document.createElement('span');
+      name.className = 'calc-mini-caption';
+      name.textContent = caption;
+      const result = document.createElement('strong');
+      result.className = 'calc-mini-value mono';
+      result.classList.add(isNumber ? 'calc-mini-number' : 'calc-mini-function');
+      result.textContent = value.replace(/ kg$/, '');
+      pair.append(name, result);
+      return pair;
+    }));
+  }
+
+  const content = document.createElement('div');
+  content.id = key + 'CalcDock';
+  content.dataset.dockContent = key;
+  content.setAttribute('role', 'region');
+  content.setAttribute('aria-label', label);
+  content.append(section);
+  wrapper.append(trigger, content);
+
+  const pin = document.createElement('button');
+  pin.type = 'button';
+  pin.className = 'bw-pin-btn section-pin';
+  pin.dataset.toggleSectionPin = key;
+  pin.innerHTML = placementIcon('pin');
+  const spectrumLabel = section.querySelector('.rm-spectrum-band-row:first-child .rm-spectrum-band');
+  const header = section.querySelector('.best-card-hdr, .uni-section-heading');
+  if (spectrumLabel) spectrumLabel.after(pin);
+  else if (header) header.append(pin);
+  else content.prepend(pin);
+
+  function sync() {
+    const unpinned = !tourActive && state.calculatorUnpinned[key] === true;
+    const labelText = (unpinned ? 'Pin ' : 'Unpin ') + label;
+    pin.setAttribute('aria-label', labelText);
+    pin.title = labelText;
+    pin.classList.toggle('active', !unpinned);
+    trigger.hidden = !unpinned;
+    if (unpinned) {
+      if (!content.hasAttribute('popover')) content.setAttribute('popover', 'manual');
+    } else {
+      if (openCalculatorDock === dock) closeCalculatorSection();
+      content.removeAttribute('popover');
+    }
+    if (!isCalculatorSectionShown(key) && openCalculatorDock === dock) closeCalculatorSection();
+  }
+
+  const dock = { wrapper, trigger, content, pin, sync, updatePreview };
+  pin.addEventListener('click', () => {
+    const unpinned = state.calculatorUnpinned[key] === true;
+    if (unpinned) delete state.calculatorUnpinned[key];
+    else state.calculatorUnpinned[key] = true;
+    save();
+    sync();
+    (unpinned ? pin : trigger).focus({ preventScroll: true });
+    refreshFxBar(getCore());
+  });
+  trigger.addEventListener('click', () => openCalculatorSection(dock));
+  return dock;
+}
+
+const calculatorDocks = {
+  bestResult: createCalculatorDock('bestResult', 'Best result'),
+  singleRm: createCalculatorDock('singleRm', '1, 2, and 3 RM', 'RM difficulty'),
+  higherRm: createCalculatorDock('higherRm', '4, 6, and 8 RM', 'Higher-rep RM'),
+  standard: createCalculatorDock('standard', '10 to 16 RM', 'RM table'),
+  endurance: createCalculatorDock('endurance', 'Endurance spectrum'),
+};
+
+document.addEventListener('pointerdown', (event) => {
+  if (openCalculatorDock && !openCalculatorDock.wrapper.contains(event.target)) closeCalculatorSection();
+}, true);
+document.addEventListener('keydown', (event) => {
+  if (openCalculatorDock && !event.defaultPrevented && event.key === 'Escape') {
+    event.preventDefault();
+    closeCalculatorSection(true);
+  }
+});
+
+function isCalculatorSectionShown(key) {
+  return tourActive || state.calculatorVisibility[key] !== false;
+}
+
+function syncCalculatorVisibility() {
+  for (const input of visibilityControls) {
+    const key = input.dataset.visibility;
+    input.checked = state.calculatorVisibility[key] !== false;
+    document.body.classList.toggle('hide-calc-' + key, !isCalculatorSectionShown(key));
+    calculatorDocks[key]?.sync();
+  }
+}
+
+function updateCalculatorVisibility(key, shown) {
+  state.calculatorVisibility[key] = shown;
+  save();
+  syncCalculatorVisibility();
+  refreshFxBar(getCore());
+}
+
+function goToCalculatorSection(key) {
+  if (!isCalculatorSectionShown(key)) updateCalculatorVisibility(key, true);
+  openPage('calc');
+  const dock = calculatorDocks[key];
+  const target = dock?.wrapper ?? Array.from(document.querySelectorAll(sectionTargets[key]))
+    .find((element) => element.getClientRects().length);
+  target?.scrollIntoView({ block: 'center' });
+  if (dock && !dock.trigger.hidden) openCalculatorSection(dock);
+}
+
+for (const input of visibilityControls) {
+  input.addEventListener('change', () => updateCalculatorVisibility(input.dataset.visibility, input.checked));
+}
+
+function placementIcon(name) {
+  return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    placementIcons[name] + '</svg>';
+}
+
+function createPlacementButton(name, key) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'setting-icon-button';
+  button.setAttribute('data-setting-' + name, key);
+  button.innerHTML = placementIcon(name);
+  return button;
+}
+
+function syncPlacementButton(button, active, label) {
+  button.setAttribute('aria-pressed', String(active));
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+
+function changeSettingPlacement(entry, placement) {
+  if (placement) state.settingPlacement[entry.key] = placement;
+  else delete state.settingPlacement[entry.key];
+  save();
+  syncSettingPlacement();
+}
+
+function openPinnedSetting(entry) {
+  activePinnedSetting = entry;
+  pinnedSettingControl.append(entry.row);
+  pinnedSettingPopup.setAttribute('aria-label', entry.label);
+  entry.shortcut.setAttribute('aria-expanded', 'true');
+  pinnedSettingPopup.showModal();
+  positionPinnedSetting();
+}
+
+function setTheme(theme) {
+  state.theme = theme;
+  save();
+  syncUI();
+}
+
+function syncThemeShortcut(entry) {
+  const theme = state.theme === 'dark' ? 'dark' : 'light';
+  const shortcut = entry.shortcut;
+  if (shortcut.dataset.currentTheme === theme) return;
+  shortcut.dataset.currentTheme = theme;
+  shortcut.setAttribute('aria-pressed', String(theme === 'dark'));
+  shortcut.title = theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  shortcut.replaceChildren(entry.row.querySelector(`.theme-pill[data-theme="${theme}"] svg`).cloneNode(true));
+}
+
+function makeSettingEntry(key, label, row, action, onlyPin = false) {
+  const marker = document.createComment(key);
+  row.before(marker);
+  const pin = createPlacementButton('pin', key);
+  const actions = document.createElement('div');
+  actions.className = 'setting-placement-actions';
+  actions.append(pin);
+  row.classList.add('setting-placement-row');
+  row.append(actions);
+  const hide = onlyPin ? null : createPlacementButton('hide', key);
+  if (hide) actions.append(hide);
+  const shortcut = document.createElement('button');
+  shortcut.className = 'pinned-setting-shortcut';
+  shortcut.type = 'button';
+  if (key === 'theme') {
+    shortcut.classList.add('pinned-theme-toggle');
+    shortcut.setAttribute('aria-label', 'Dark theme');
+  } else {
+    shortcut.textContent = label;
+  }
+  if (!action && key !== 'theme') {
+    shortcut.setAttribute('aria-haspopup', 'dialog');
+    shortcut.setAttribute('aria-controls', 'pinnedSettingPopup');
+    shortcut.setAttribute('aria-expanded', 'false');
+  }
+
+  const entry = { key, label, row, marker, pin, hide, shortcut };
+  pin.addEventListener('click', () => {
+    changeSettingPlacement(entry, state.settingPlacement[key] === 'pinned' ? null : 'pinned');
+  });
+  hide?.addEventListener('click', () => {
+    const wasHidden = state.settingPlacement[key] === 'hidden';
+    changeSettingPlacement(entry, wasHidden ? null : 'hidden');
+    if (wasHidden) {
+      const drawer = row.closest('details');
+      if (drawer) drawer.open = true;
+      hide.focus();
+    } else {
+      (hiddenSettings.open ? hide : hiddenSettings.querySelector('summary')).focus();
+    }
+  });
+  const activate = key === 'theme' ? () => setTheme(state.theme === 'dark' ? 'light' : 'dark') : action;
+  shortcut.addEventListener('click', activate || (() => openPinnedSetting(entry)));
+  return entry;
+}
+
+const settingEntries = [
+  ['theme', 'Theme', '[data-theme="light"]'],
+  ['curve', 'Curve profile', '#in-curve'],
+  ['heavyRange', 'Heavy range', '#in-fn-heavy'],
+  ['midRange', 'Mid range', '#in-fn-mid'],
+  ['enduranceRange', 'Endurance range', '#in-fn-high'],
+  ['highRepRounding', 'High-rep rounding', '#in-interval'],
+  ['roundedWeights', 'Weight rounding', '#in-round-table-weights'],
+  ['scale', 'UI scale', '#in-ui-scale'],
+  ['hand', 'One-handed mode', '[data-hand="center"]'],
+  ['width', 'Screen width', '#in-set-width'],
+  ['topReach', 'Lower top reach', '#in-set-drop'],
+  ['versions', 'Dev version badges', '#in-dev-mode'],
+  ['voice', 'Tutorial voice', '#in-tut-voice'],
+  ['bodyFat', 'Body fat', '#in-bf'],
+  ['easeOffset', 'Ease offset', '#in-ease'],
+  ['weightAddition', 'Weight addition', '#in-addition'],
+  ['maxOverride', 'Custom 1RM override', '#in-custommax'],
+  ['benchmark', 'Custom benchmark', '#in-benchmark'],
+  ['profile', 'Profile details', '#in-profile-enabled'],
+  ['sex', 'Sex', '[data-profile-sex="F"]'],
+  ['age', 'Age', '#in-profile-age'],
+].map(([key, label, selector]) => makeSettingEntry(key, label, settingsModal.querySelector(selector).closest('.set-row')));
+
+for (const input of visibilityControls) {
+  const key = input.dataset.visibility;
+  const row = input.closest('.set-row');
+  const label = row.querySelector('strong').textContent;
+  settingEntries.push(makeSettingEntry('section-' + key, label, row, () => goToCalculatorSection(key), true));
+}
+
+for (const button of settingsModal.querySelectorAll('[data-open-experiment]')) {
+  const page = button.dataset.openExperiment;
+  const row = button.closest('.set-row');
+  settingEntries.push(makeSettingEntry('page-' + page, row.querySelector('strong').textContent, row, () => openPage(page)));
+}
+
+const formulasSettingsRow = settingsFormulas.querySelector('summary');
+const formulasEntry = makeSettingEntry('formulas', 'Formulas', formulasSettingsRow, () => {
+  openSettings();
+  settingsFormulas.open = true;
+  formulasSettingsRow.scrollIntoView({ block: 'nearest' });
+  formulasSettingsRow.focus();
+}, true);
+formulasEntry.pin.addEventListener('click', (event) => event.preventDefault());
+settingEntries.push(formulasEntry);
+
+function syncSettingPlacement() {
+  const isProfileField = (entry) => entry.key === 'sex' || entry.key === 'age';
+  for (const entry of settingEntries) {
+    const available = !isProfileField(entry) || state.profile.enabled;
+    const placement = state.settingPlacement[entry.key];
+    const pinned = placement === 'pinned';
+    const hidden = Boolean(entry.hide && placement === 'hidden');
+    syncPlacementButton(entry.pin, pinned, (pinned ? 'Unpin ' : 'Pin ') + entry.label);
+    if (entry.hide) {
+      syncPlacementButton(entry.hide, hidden, (hidden ? 'Show ' : 'Hide ') + entry.label + ' setting');
+      entry.hide.innerHTML = placementIcon(hidden ? 'show' : 'hide');
+    }
+    if (entry !== activePinnedSetting) {
+      if (hidden && available) {
+        if (entry.row.parentElement !== hiddenSettingsRows) hiddenSettingsRows.append(entry.row);
+      } else if (entry.marker.nextSibling !== entry.row) {
+        entry.marker.after(entry.row);
+      }
+    }
+    if (pinned && available) {
+      if (entry.key === 'theme') syncThemeShortcut(entry);
+      if (entry.shortcut.parentElement !== pinnedSettings) pinnedSettings.append(entry.shortcut);
+    } else {
+      entry.shortcut.remove();
+    }
+  }
+  hiddenSettings.classList.toggle('hidden', !hiddenSettingsRows.children.length);
+  pinnedSettings.classList.toggle('hidden', !pinnedSettings.children.length);
+}
+
+pinnedSettingPopup.querySelector('.pinned-setting-close').addEventListener('click', () => pinnedSettingPopup.close());
+pinnedSettingPopup.addEventListener('click', (event) => {
+  if (event.target !== pinnedSettingPopup) return;
+  const { left, right, top, bottom } = pinnedSettingPopup.getBoundingClientRect();
+  if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+    pinnedSettingPopup.close();
+  }
+});
+pinnedSettingPopup.addEventListener('close', () => {
+  activePinnedSetting.shortcut.setAttribute('aria-expanded', 'false');
+  activePinnedSetting = null;
+  syncSettingPlacement();
+});
 
 document.querySelectorAll('[data-open-experiment]').forEach((button) => {
   button.addEventListener('click', () => {
@@ -1205,6 +2267,7 @@ function syncProfile() {
 profileToggle.addEventListener('change', () => {
   state.profile.enabled = profileToggle.checked;
   syncProfile();
+  syncSettingPlacement();
   save();
 });
 
@@ -1249,10 +2312,30 @@ document.querySelectorAll('[data-back-calc]').forEach((button) => {
   button.addEventListener('click', () => openPage('calc'));
 });
 
-document.getElementById('in-show-tuts').addEventListener('change', (e) => {
-  state.showTutorials = e.target.checked;
+const tallPhone = window.matchMedia('(max-width: 600px) and (min-height: 700px) and (orientation: portrait)');
+
+function syncReachLayout() {
+  const quick = state.quickReach && tallPhone.matches;
+  document.body.dataset.hand = quick ? 'right' : state.handMode || 'center';
+  document.documentElement.style.setProperty('--app-width', `${quick ? Math.min(state.screenWidth, 90) : state.screenWidth || 100}%`);
+  document.documentElement.style.setProperty('--top-drop', `${quick ? Math.max(state.topDrop, 24) : state.topDrop || 0}px`);
+}
+
+tallPhone.addEventListener('change', syncReachLayout);
+document.getElementById('toggle-context-help').addEventListener('click', () => {
+  state.showTutorials = !state.showTutorials;
   save();
   syncUI();
+});
+document.getElementById('toggle-quick-reach').addEventListener('click', () => {
+  state.quickReach = !state.quickReach;
+  save();
+  syncUI();
+});
+document.getElementById('in-round-table-weights').addEventListener('change', (event) => {
+  state.roundTableWeights = event.target.checked;
+  save();
+  renderAll(true);
 });
 
 document.getElementById('in-dev-mode').addEventListener('change', (e) => {
@@ -1267,16 +2350,13 @@ document.getElementById('in-tut-voice').addEventListener('change', (e) => {
   syncUI();
 });
 
-document.querySelectorAll('.theme-pill').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    state.theme = btn.dataset.theme;
-    save();
-    syncUI();
-  });
+document.querySelectorAll('.theme-pill[data-theme]').forEach((btn) => {
+  btn.addEventListener('click', () => setTheme(btn.dataset.theme));
 });
 
 document.querySelectorAll('.hand-pill').forEach((btn) => {
   btn.addEventListener('click', () => {
+    state.quickReach = false;
     state.handMode = btn.dataset.hand;
     if (state.handMode !== 'center' && state.screenWidth === 100) {
       state.screenWidth = 86;
@@ -1287,6 +2367,7 @@ document.querySelectorAll('.hand-pill').forEach((btn) => {
 });
 
 const onWidthChange = (e) => {
+  state.quickReach = false;
   state.screenWidth = Number(e.target.value);
   save();
   syncUI();
@@ -1295,6 +2376,7 @@ document.getElementById('in-screen-width').addEventListener('input', onWidthChan
 document.getElementById('in-set-width').addEventListener('input', onWidthChange);
 
 const onDropChange = (e) => {
+  state.quickReach = false;
   state.topDrop = Number(e.target.value);
   save();
   syncUI();
@@ -1307,36 +2389,36 @@ const CALC_TOUR = ['overview', 'bw', 'inputs', 'halfreps', 'predmax', 'zones', '
 
 const TUTORIALS = {
   overview: {
-    page: 'calc', mode: 'reptopia', target: '.best-card',
+    page: 'calc', target: '.best-card',
     title: 'Start here: how REPTOPIA works',
-    hint: 'Enter your best set to estimate your 1RM and see the weights you could lift for other rep counts. Switch to Graph for the curves, tap fx to see the formulas, or open Settings to tune the calculator.',
+    hint: 'Enter your best set to estimate your 1RM and see the weights you could lift for other rep counts. Tap fx to see formulas and open Settings for options and experimental graphs.',
   },
   bw: {
-    page: 'calc', mode: 'reptopia', target: '.bw-val',
+    page: 'calc', target: '.bw-val',
     title: 'Body weight',
     hint: 'Set your body weight, then choose how much of it the lift moves.',
     voice: 'Body weight matters whenever you lift part of yourself. Set Internal W to zero for bench press, zero point six for squats, or zero point nine five for pull-ups so rep predictions stay accurate.',
   },
   inputs: {
-    page: 'calc', mode: 'reptopia', target: '[data-drag="weight"]',
+    page: 'calc', target: '[data-drag="weight"]',
     title: 'Adjust a value',
     hint: 'Drag sideways to change it. Move up or down for finer steps, or tap to type.',
     voice: 'Press and drag any red value left or right to pull the magnetic ruler under the needle and watch your estimated one rep max update live. Pull your finger away vertically to zoom in for finer precision, or tap once to type an exact number.',
   },
   halfreps: {
-    page: 'calc', mode: 'reptopia', target: '[data-drag="reps"]',
+    page: 'calc', target: '[data-drag="reps"]',
     title: 'Fractional reps',
-    hint: 'For a reserve estimate, 1.0 means a single at your limit. The margin you can judge depends on the lift and rep range.',
+    hint: 'Choose Actual for completed reps or Estimated for total capacity. Add .25, .5, or .75 for a quarter, half, or three quarters of a rep.',
     voice: 'Fractional reps let you log how much you had left in the tank, or a partial rep. One point five means one full rep plus half a rep left, or stopping halfway through rep two. One point eight is an easy heavy single with almost a full rep in reserve, and twenty point five means twenty clean reps with half a rep left.',
   },
   predmax: {
-    page: 'calc', mode: 'reptopia', target: '.pred-grid',
+    page: 'calc', target: '#rmSpectrum',
     title: 'Predicted 1RM',
     hint: 'The active model changes when your best set goes above 14 reps.',
     voice: 'Predicted max compares two curves: one to fourteen reps for heavy sets, and five to twenty reps for endurance sets. Above fourteen reps, the calculator automatically switches to the five to twenty model.',
   },
   zones: {
-    page: 'calc', mode: 'reptopia', target: '#out-unified .uni-row',
+    page: 'calc', target: '#out-unified .uni-row',
     title: 'Rep-max table',
     hint: 'Edit RM or Weight to calculate the other from your Best Result.',
     voice: 'Strength zones turn your one rep max into practical working targets. Super max is your peak single, while easy max through easy five give repeatable heavy weights with controlled fatigue.',
@@ -1348,9 +2430,9 @@ const TUTORIALS = {
     voice: 'Use Weight to Reps when you already have a weight on the bar and want to know your rep target. Set the drop start and step below to plan a four-step drop set ladder.',
   },
   highreps: {
-    page: 'calc', mode: 'reptopia', target: '[data-fx-id^="bp-"]', fallbackTarget: '#out-unified .uni-row',
+    page: 'calc', target: '[data-fx-id^="bp-"]', fallbackTarget: '#out-unified .uni-row',
     title: 'Endurance and max reps',
-    hint: 'RM is the baseline at that weight. Max Reps (BP) estimates what endurance training could make possible at the same weight.',
+    hint: 'The lower end is the baseline rep estimate. The upper end estimates what endurance training could make possible at the same weight.',
     voice: 'High reps estimates twenty-two to fifty-five rep weights based on your curve profile, and pairs each load with the power-law maximum endurance rep estimate.',
   },
   coach: {
@@ -1550,7 +2632,7 @@ function runLiveDemo(key) {
     const seq = [
       { delay: 600, r: 1.0 },
       { delay: 1900, r: 1.5 },
-      { delay: 3400, r: 1.8 },
+      { delay: 3400, r: 1.75 },
       { delay: 4900, r: 2.0 },
     ];
     seq.forEach((step) => {
@@ -1564,7 +2646,7 @@ function runLiveDemo(key) {
         tourGhost.classList.remove('hidden');
         state.reps = step.r;
         renderAll();
-        showDragHud('reps', step.r, step.r, 1.0, step.r, 0.5, 1.5, 4.0, pr);
+        showDragHud('reps', step.r, step.r, 1.0, step.r, 0.25, 0.65, 4.0, pr);
       }, step.delay));
     });
     demoTimers.push(setTimeout(() => {
@@ -1589,9 +2671,6 @@ function showTourStep(idx) {
   // Navigate to the right screen/drawer automatically
   if (t.page && state.page !== t.page) {
     state.page = t.page;
-  }
-  if (t.mode && state.calcMode !== t.mode) {
-    state.calcMode = t.mode;
   }
   syncUI();
   if (t.openFormulas) {
@@ -1626,15 +2705,17 @@ function showTourStep(idx) {
 }
 
 function openTutorial(key, order = CALC_TOUR.includes(key) ? CALC_TOUR : [key]) {
+  const returnFocus = bwPopup.open ? bwPopupButton : openCalculatorDock?.trigger ?? document.activeElement;
+  closeCalculatorSection();
+  if (bwPopup.open) bwPopup.close();
   if (!tourActive) {
-    tourReturnFocus = document.activeElement;
+    tourReturnFocus = returnFocus;
     tourApp.inert = true;
     settingsModal.inert = true;
     savedSnapshot = {
       settingsOpen: !settingsModal.classList.contains('hidden'),
       restoreFxMode: fxMode,
       page: state.page,
-      calcMode: state.calcMode,
       weight: state.weight,
       reps: state.reps,
       bwp: state.bwp,
@@ -1642,6 +2723,7 @@ function openTutorial(key, order = CALC_TOUR.includes(key) ? CALC_TOUR : [key]) 
     };
   }
   tourActive = true;
+  syncCalculatorVisibility();
   if (fxMode) setFxMode(false);
   tourOrder = order;
   const singleStep = tourOrder.length === 1;
@@ -1863,7 +2945,7 @@ document.querySelectorAll('[data-nudge]').forEach((btn) => {
     const delta = Number(btn.dataset.delta);
     if (key === 'bw') state.bw = +(state.bw + delta).toFixed(1);
     if (key === 'weight') state.weight = +(state.weight + delta).toFixed(1);
-    if (key === 'reps') state.reps = +(state.reps + delta).toFixed(1);
+    if (key === 'reps') state.reps = Math.max(1, Math.round(state.reps * 4) / 4 + delta);
     if (key === 'bwp') state.bwp = +(state.bwp + delta).toFixed(2);
     save();
     renderAll();
@@ -1888,7 +2970,7 @@ const DRAG_CFG = {
     id: 'in-reps', unit: '', step: 1, fine: 1, ultra: 0.5,
     spanFn: (v) => Math.max(6, Math.abs(v) * 1.8),
     baseWinFn: (span) => span * 0.55,
-    snaps: [1, 3, 5, 8, 10, 12, 15, 20, 25, 30], tol: 1.0,
+    snaps: [], tol: 0,
   },
   bwp: {
     id: 'in-bwp', unit: '', step: 0.1, fine: 0.05, ultra: 0.01,
@@ -1904,7 +2986,9 @@ const dragHud = document.getElementById('dragHud');
 function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, halfWin, zoom, rect, compact = false) {
   const cfg = DRAG_CFG[key];
   const hudW = compact ? 232 : 292;
-  const hudH = compact ? 64 : 78;
+  const repGuide = key === 'reps' && !compact;
+  const hudH = compact ? 64 : repGuide ? 88 : 78;
+  dragHud.classList.toggle('rep-guide', repGuide);
   const left = Math.max(10, Math.min(window.innerWidth - hudW - 10, rect.left + rect.width / 2 - hudW / 2));
   const top = Math.max(10, rect.top - hudH);
   dragHud.classList.toggle('compact', compact);
@@ -1913,7 +2997,7 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
   const LADDER = key === 'bwp'
     ? [0.01, 0.05, 0.1, 0.2, 0.25, 0.5]
     : key === 'reps'
-    ? [0.5, 1, 2, 5, 10, 20]
+    ? (repGuide ? [0.25, 0.5, 1, 2, 5, 10, 20] : [0.5, 1, 2, 5, 10, 20])
     : [0.5, 1, 2.5, 5, 10, 20, 40, 50, 100];
 
   let labelStep = LADDER[LADDER.length - 1];
@@ -1932,9 +3016,10 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
     const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
     if (pct < 2 || pct > 98) continue;
     labelVals.add(t);
-    const lbl = cfg.labels?.[t] ?? (key === 'bwp' ? t.toFixed(2) : (t % 1 === 0 ? String(t) : t.toFixed(1)));
+    const lbl = cfg.labels?.[t] ?? (repGuide ? String(Number(t.toFixed(2))) : key === 'bwp' ? t.toFixed(2) : (t % 1 === 0 ? String(t) : t.toFixed(1)));
+    const meaning = repGuide ? repFractionLabel(t) : '';
     const isLocked = Math.abs(t - displayVal) < 1e-4;
-    labelHtml.push(`<span class="mono" style="position:absolute;left:${pct}%;top:4px;transform:translateX(-50%);font-size:9.5px;line-height:1;color:${isLocked ? 'var(--red)' : '#888'};font-weight:${isLocked ? 700 : 500};">${lbl}</span>`);
+    labelHtml.push(`<span class="mono" style="position:absolute;left:${pct}%;top:4px;transform:translateX(-50%);font-size:9.5px;line-height:1;color:${isLocked ? 'var(--red)' : '#888'};font-weight:${isLocked ? 700 : 500};">${lbl}${meaning ? `<small class="hud-rep-meaning">${meaning}</small>` : ''}</span>`);
   }
 
   // Named preset labels (e.g. pull = 0.95) deterministically by zoom only
@@ -1979,7 +3064,7 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
 
   const ticks = labelHtml.join('');
 
-  const valStr = key === 'bwp' ? displayVal.toFixed(2) : (displayVal % 1 === 0 ? String(displayVal) : displayVal.toFixed(1));
+  const valStr = repGuide ? String(Number(displayVal.toFixed(2))) : key === 'bwp' ? displayVal.toFixed(2) : (displayVal % 1 === 0 ? String(displayVal) : displayVal.toFixed(1));
   const delta = +(displayVal - startVal).toFixed(2);
   const deltaStr = delta === 0 ? '0' : (delta > 0 ? `+${delta}` : `${delta}`);
   const statusBadge = snapped !== null
@@ -1991,7 +3076,7 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
   dragHud.style.left = `${left}px`;
   dragHud.style.top = `${top}px`;
   dragHud.innerHTML = `
-    <div class="hud-mini-val mono">${miniLabel}</div>
+    <div class="hud-mini-val mono">${miniLabel}${repGuide && repFractionLabel(displayVal) ? ' · ' + repFractionLabel(displayVal) : ''}</div>
     <div class="hud-ruler">
       ${minorTicks}
       ${ticks}
@@ -2007,8 +3092,8 @@ let suppressDialClick = false;
 function applyRowEdit(row, kind, value) {
   lastSolverErr = '';
   if (kind === 'rm') {
-    if (value <= 0) {
-      lastSolverErr = 'RM must be greater than zero';
+    if (value <= 4 || inRmSpectrum(value) || !Number.isInteger(value * 4)) {
+      lastSolverErr = 'Enter an RM above 4 in 0.25-rep steps, outside the ruler bands.';
       return;
     }
     row.rm = value;
@@ -2019,6 +3104,10 @@ function applyRowEdit(row, kind, value) {
 
   const core = getCore();
   const rm = solveRepsForWeight(value, row.rm, core);
+  if (Number.isFinite(rm) && (rm <= 4 || inRmSpectrum(rm))) {
+    lastSolverErr = 'That weight is in the RM spectrum.';
+    return;
+  }
   if (Number.isFinite(rm)) {
     row.rm = rm;
     row.pinnedW = null;
@@ -2079,6 +3168,8 @@ function startUniversalDial(e, opts) {
       nextVal = +(Math.round(rawVal / activeStep) * activeStep).toFixed(2);
     }
 
+    if (opts.min !== undefined) nextVal = Math.max(opts.min, nextVal);
+    if (opts.max !== undefined) nextVal = Math.min(opts.max, nextVal);
     onChange(nextVal);
     showDragHud(hudKey, nextVal, rawVal, startVal, snapped, activeStep, curHalfWin, zoom, initRect, Boolean(opts.compact));
   };
@@ -2111,13 +3202,14 @@ document.addEventListener('pointerdown', (e) => {
     const cfg = DRAG_CFG[key];
     const inp = document.getElementById(cfg.id);
     if (document.activeElement === inp) return;
-    const ladder = key === 'bwp' ? [0.01, 0.05, 0.1] : key === 'reps' ? [0.5, 1, 2] : [0.5, 1, 2.5, 5, 10];
+    const ladder = key === 'bwp' ? [0.01, 0.05, 0.1] : key === 'reps' ? [0.25] : [0.5, 1, 2.5, 5, 10];
     startUniversalDial(e, {
       targetEl: pill,
       hudKey: key,
       startVal: state[key],
       cfg,
       stepLadder: ladder,
+      min: key === 'reps' ? 1 : undefined,
       onChange: (nextVal) => {
         state[key] = nextVal;
         save();
@@ -2141,6 +3233,12 @@ document.addEventListener('pointerdown', (e) => {
     return;
   }
 
+  const spectrumButton = !fxMode && e.target.closest('.rm-spectrum-weight');
+  if (spectrumButton) {
+    rmSpectra.find(({ card }) => card.contains(spectrumButton))?.startDrag(e, spectrumButton);
+    return;
+  }
+
   // 2. Unified RM / Weight cells (in 123 mode)
   const uniCell = !fxMode ? e.target.closest('[data-edit-cell]') : null;
   if (uniCell && !uniCell.querySelector('input')) {
@@ -2153,7 +3251,7 @@ document.addEventListener('pointerdown', (e) => {
       ? (Number.isFinite(row.rm) ? row.rm : 5)
       : (Number.isFinite(row.pinnedW) ? row.pinnedW : (Number.isFinite(curSolvedW) ? +curSolvedW.toFixed(1) : state.weight));
     const hudKey = kind === 'rm' ? 'reps' : 'weight';
-    const ladder = kind === 'rm' ? [0.5, 1, 2] : [0.5, 1, 2.5, 5, 10];
+    const ladder = kind === 'rm' ? [0.25] : [0.5, 1, 2.5, 5, 10];
     startUniversalDial(e, {
       targetEl: uniCell,
       hudKey,
@@ -2171,29 +3269,7 @@ document.addEventListener('pointerdown', (e) => {
     return;
   }
 
-  // 3. Predicted 1RM pills (in 123 mode)
-  const predPill = !fxMode ? e.target.closest('#pred-col-14, #pred-col-20') : null;
-  if (predPill && !predPill.querySelector('input')) {
-    const core = getCore();
-    const startVal = Number.isFinite(core.activeMax) ? +core.activeMax.toFixed(1) : 100;
-    startUniversalDial(e, {
-      targetEl: predPill,
-      hudKey: 'weight',
-      startVal,
-      cfg: DRAG_CFG.weight,
-      stepLadder: [0.5, 1, 2.5, 5, 10],
-      horizontalFirst: true,
-      onChange: (nextVal) => {
-        lastSolverErr = '';
-        state.customMax = nextVal;
-        save();
-        renderAll();
-      },
-    });
-    return;
-  }
-
-  // 4. Any other numeric .red-in input (Intervals, Drop-Set, % Table, Groups, Settings, Levels)
+  // 3. Any other numeric .red-in input (Intervals, Drop-Set, % Table, Groups, Settings, Levels)
   const numIn = e.target.closest('input.red-in[type="number"]');
   if (numIn && document.activeElement !== numIn && !numIn.closest('[data-drag]')) {
     const stepAttr = Number(numIn.step) || 1;
@@ -2229,13 +3305,9 @@ document.addEventListener('pointerdown', (e) => {
   }
 });
 
-document.querySelectorAll('.mode-btn').forEach((btn) =>
-  btn.addEventListener('click', () => {
-    state.calcMode = btn.dataset.mode;
-    save();
-    syncUI();
-  })
-);
+document.querySelector('[data-open-table]').addEventListener('click', () => {
+  document.getElementById('mode-reptopia').scrollIntoView({ block: 'start' });
+});
 
 document.querySelectorAll('.proto-pill').forEach((btn) =>
   btn.addEventListener('click', () => {
@@ -2282,7 +3354,7 @@ const fxVariables = {
   intW: { selector: '#set-intw', inputs: ['bwp', 'bw'] },
   rec20: { inputs: liftInputs },
   predMax: {},
-  targetReps: { selector: '.uni-rm', row: true },
+  targetReps: { selector: '.uni-rm, .rm-spectrum-indicator[data-between], [data-spectrum-rm][aria-pressed="true"]', row: true },
   rowWeight: { selector: '.uni-w', row: true },
   lk1: { selector: '#in-lk1' },
   lkStep: { selector: '#in-lkstep' },
@@ -2297,7 +3369,7 @@ function getSelectedFxResult() {
   if (!fxSelectedId) return null;
   const result = document.querySelector(`[data-fx-id="${CSS.escape(fxSelectedId)}"]`)
     || document.getElementById(fxSelectedId);
-  return result?.closest('.page:not(.active), .mode-panel:not(.active), .modal-backdrop.hidden') ? null : result;
+  return result?.getClientRects().length ? result : null;
 }
 
 function clearFxTraces() {
@@ -2324,8 +3396,10 @@ function applyVarTraces(names, selected) {
     const variable = fxVariables[name];
     const selector = variable?.selector;
     if (!selector) continue;
-    const root = variable?.row ? selected.closest('.uni-row') : document;
-    const target = root?.querySelector(selector);
+    const root = variable?.row ? selected.closest('.uni-row, .rm-spectrum') : document;
+    const inactiveBand = selected.closest('.rm-spectrum-band-row:not([data-active])');
+    const target = name === 'targetReps' && inactiveBand
+      ? inactiveBand.querySelector('.rm-spectrum-band') : root?.querySelector(selector);
     if (target && target !== selected && !target.dataset.fxTrace) target.dataset.fxTrace = name;
   }
 }
@@ -2348,25 +3422,18 @@ function expandFxCall(call, definition) {
   return call.slice(0, start) + '(' + expression + ')' + call.slice(end + 1);
 }
 
-function renderFxExpression(element, expression, variables) {
-  const fragment = document.createDocumentFragment();
-  let end = 0;
-  for (const match of expression.matchAll(fxIdentifier)) {
-    const word = match[0];
-    if (!variables.includes(word)) continue;
-    fragment.append(expression.slice(end, match.index));
-    const label = document.createElement('span');
-    label.dataset.fxColor = word;
-    label.textContent = word;
-    fragment.append(label);
-    end = match.index + word.length;
-  }
-  fragment.append(expression.slice(end));
-  element.replaceChildren(fragment);
+function getRmFxAttributes(row, solved, valid) {
+  if (!valid) return '';
+  const variables = [...new Set(solved.call.match(fxIdentifier))]
+    .filter((name) => name !== 'targetReps' && Object.hasOwn(fxVariables, name));
+  const call = `SOLVE_RM(${['rowWeight', ...variables].join(', ')})`;
+  return ` data-fx-id="rm-${row.id}" data-fx-fn="SOLVE_RM" data-fx-call="${call}" data-fx-forward="${solved.call}" data-fx-forward-name="${solved.fn}"`;
 }
 
 function refreshFxBar(core) {
   clearFxTraces();
+  fxBarExpr.removeAttribute('tabindex');
+  fxDefinition.removeAttribute('tabindex');
   if (!fxMode) {
     fxBar.classList.add('hidden');
     fxDefinition.classList.add('hidden');
@@ -2397,11 +3464,31 @@ function refreshFxBar(core) {
   const fnName = el.dataset.fxFn;
   const callStr = el.dataset.fxCall;
   const { direct, names } = getFxVariables(callStr, core);
-  renderFxExpression(fxBarExpr, callStr, direct);
+  fxBarExpr.replaceChildren(createFormulaMath(callStr, direct));
 
-  const definition = DEFAULT_NAMED_FUNCTIONS.find((fn) => fn.name === fnName);
+  const definition = DEFAULT_NAMED_FUNCTIONS.find((fn) => fn.name === (el.dataset.fxForwardName || fnName));
   fxDefinition.classList.toggle('hidden', !definition);
-  if (definition) renderFxExpression(fxDefinition, expandFxCall(callStr, definition), direct);
+  if (definition) {
+    const forward = el.dataset.fxForward;
+    const expression = expandFxCall(forward || callStr, definition);
+    if (forward) {
+      const context = document.createElement('div');
+      context.className = 'fx-solver-context';
+      context.append('Solve for ', createFormulaMath('targetReps', ['targetReps']));
+      const equation = document.createElement('div');
+      equation.className = 'fx-equation';
+      const target = document.createElement('span');
+      target.className = 'fx-equation-target';
+      target.append('=', createFormulaMath('rowWeight', direct));
+      equation.append(createFormulaMath(expression, [...direct, 'targetReps']), target);
+      fxDefinition.replaceChildren(context, equation);
+    } else {
+      fxDefinition.replaceChildren(createFormulaMath(expression, direct));
+    }
+  }
+  for (const expression of [fxBarExpr, fxDefinition]) {
+    if (expression.scrollWidth > expression.clientWidth) expression.tabIndex = 0;
+  }
   applyVarTraces(names, el);
 }
 
@@ -2440,3 +3527,4 @@ document.addEventListener('click', (event) => {
 });
 
 renderAll();
+installTechnicalSettingExamples();

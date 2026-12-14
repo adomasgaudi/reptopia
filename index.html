@@ -29,6 +29,7 @@
             <button type="button" class="fx-sw-btn active" data-fx-mode="123">123</button>
             <button type="button" class="fx-sw-btn mono" data-fx-mode="fx">fx</button>
           </div>
+          <div id="pinnedSettings" class="pinned-settings hidden" role="group" aria-label="Pinned settings"></div>
           <div class="top-settings-inner">
             <button type="button" id="btn-open-settings" class="gear-btn" aria-label="Open Settings" title="Settings">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -36,118 +37,53 @@
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
               </svg>
             </button>
-            <span class="top-ver mono" data-ver="app">v.app.1214.40</span>
+            <span class="top-ver mono" data-ver="app">v.app.1214.53</span>
           </div>
         </header>
 
         <!-- Top Formula Bar (visible in fx mode — F1 + F4 Color-Coded Variable Tracing) -->
         <div id="fxBar" class="fx-bar hidden dev-anchor">
-          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.6</span>
+          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.9</span>
           <div class="fx-bar-top">
             <span class="fx-badge mono">fx</span>
             <div id="fxBarExpr" class="fx-bar-expr mono">Select a cell</div>
           </div>
           <p id="fxLegend" class="fx-legend"><span>Blue values are functions</span> and <span>red values are numbers.</span></p>
-          <div id="fxDefinition" class="fx-definition mono hidden"></div>
+          <div id="fxDefinition" class="fx-definition hidden"></div>
         </div>
       </div>
-
-      <!-- ==================== STARTING PAGE: ERGONOMIC SETUP & INSTALL ==================== -->
-      <main id="page-start" class="page">
-        <div class="start-wrap">
-          <div class="start-mark">R</div>
-          <h1 class="start-title">Quick Setup</h1>
-          <p class="start-sub">Tune the layout for fast, comfortable one-handed use on your phone.</p>
-
-          <!-- Ergonomic Controls -->
-          <div class="ergo-card">
-            <div class="ergo-group">
-              <div class="ergo-lbl">One-Handed Mode</div>
-              <div class="ergo-seg" role="group" aria-label="One-handed mode">
-                <button type="button" class="hand-pill" data-hand="left">Left Hand</button>
-                <button type="button" class="hand-pill active" data-hand="center">Center</button>
-                <button type="button" class="hand-pill" data-hand="right">Right Hand</button>
-              </div>
-            </div>
-
-            <div class="ergo-group">
-              <div class="ergo-row">
-                <span class="ergo-lbl">Screen Width</span>
-                <strong id="startWidthVal" class="mono">100%</strong>
-              </div>
-              <input id="in-screen-width" class="ergo-slider" type="range" min="70" max="100" step="2" value="100" />
-            </div>
-
-            <div class="ergo-group">
-              <div class="ergo-row">
-                <span class="ergo-lbl">Lower Top Reach</span>
-                <strong id="startDropVal" class="mono">0 px</strong>
-              </div>
-              <input id="in-top-drop" class="ergo-slider" type="range" min="0" max="160" step="10" value="0" />
-            </div>
-          </div>
-
-          <button id="btn-enter-app" class="enter-btn" type="button">Open Calculator</button>
-
-          <!-- Collapsible Install on Phone Guide -->
-          <details class="start-install-drawer">
-            <summary>Install as App on Phone</summary>
-            <div class="start-install-body">
-              <div id="wifiBox" class="wifi-box hidden">
-                <span class="micro-lbl">Open on your phone (same Wi-Fi)</span>
-                <div id="wifiUrl" class="wifi-url mono"></div>
-              </div>
-
-              <button id="btn-pwa-install" class="primary-btn full-btn hidden" type="button">Install App Now</button>
-
-              <div class="install-steps">
-                <div class="step-card">
-                  <div class="step-os">iPhone (Safari)</div>
-                  <ol>
-                    <li>Open this page in <strong>Safari</strong></li>
-                    <li>Tap the <strong>Share</strong> icon (square with arrow)</li>
-                    <li>Scroll down and tap <strong>Add to Home Screen</strong></li>
-                  </ol>
-                </div>
-
-                <div class="step-card">
-                  <div class="step-os">Android (Chrome)</div>
-                  <ol>
-                    <li>Open this page in <strong>Chrome</strong></li>
-                    <li>Tap the <strong>⋮ Menu</strong> in the top-right corner</li>
-                    <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong></li>
-                  </ol>
-                </div>
-              </div>
-            </div>
-          </details>
-
-          <div class="ver-tag mono" data-ver="app">v.app.1214.40</div>
-        </div>
-      </main>
 
       <!-- ==================== PAGE 1: MINIMALISTIC CALCULATOR ==================== -->
       <main id="page-calc" class="page active">
         <!-- Top Vertical Inputs -->
         <section class="top-block">
-          <div class="bw-hdr">
-            Body weight
-            <button type="button" class="tut-btn" data-tut="bw" aria-label="Body weight and Internal W tutorial">?</button>
-          </div>
-          <div class="bw-val">
-            <button type="button" class="step-btn" data-nudge="bw" data-delta="-1" aria-label="Decrease body weight">−</button>
-            <div class="drag-pill big" data-drag="bw">
-              <input id="in-bw" class="red-in big" type="number" step="0.5" inputmode="decimal" value="74" aria-label="Body weight kg" />
-              <span class="red-unit big">kg</span>
+          <div id="bwPinned">
+            <div id="bwControl">
+              <div class="bw-hdr">
+                Body weight
+                <button type="button" class="tut-btn" data-tut="bw" aria-label="Body weight and Internal W tutorial">?</button>
+                <button type="button" id="toggleBwPin" class="bw-pin-btn" aria-label="Unpin body weight" title="Unpin body weight">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 9V4l1-1H7l1 1v5l-3 4v2h14v-2zM12 15v6"/></svg>
+                </button>
+              </div>
+              <div class="bw-val">
+                <button type="button" class="step-btn" data-nudge="bw" data-delta="-1" aria-label="Decrease body weight">−</button>
+                <div class="drag-pill big" data-drag="bw">
+                  <input id="in-bw" class="red-in big" type="number" step="0.5" inputmode="decimal" value="74" aria-label="Body weight kg" />
+                  <span class="red-unit big">kg</span>
+                </div>
+                <button type="button" class="step-btn" data-nudge="bw" data-delta="1" aria-label="Increase body weight">+</button>
+              </div>
             </div>
-            <button type="button" class="step-btn" data-nudge="bw" data-delta="1" aria-label="Increase body weight">+</button>
           </div>
+          <button type="button" id="openBwPopup" class="calc-mini hidden" aria-haspopup="dialog" aria-controls="bwPopup" aria-expanded="false">
+            <span class="calc-mini-label">Body weight</span><strong id="miniBwValue" class="calc-mini-value calc-mini-number mono">74 kg</strong>
+          </button>
 
-          <div class="best-card dev-anchor" role="group" aria-labelledby="bestResultTitle">
-            <span class="dev-ver mono" data-ver="dial">v.dial.3.1</span>
+          <div class="best-card dev-anchor" id="bestResultCard" role="group" aria-labelledby="bestResultTitle">
+            <span class="dev-ver mono" data-ver="dial">v.dial.3.5</span>
             <div class="best-card-hdr">
-              <span id="bestResultTitle" class="best-card-title">Best result</span>
-              <span id="bestLikeTag" class="best-like-tag" aria-live="polite">Bench-like</span>
+              <h2 id="bestResultTitle" class="best-card-title">Best result</h2>
             </div>
 
             <div class="rec-rows">
@@ -168,9 +104,22 @@
                 <div class="ctrl-group">
                   <button type="button" class="step-btn" data-nudge="reps" data-delta="-1" aria-label="Decrease reps">−</button>
                   <div class="drag-pill" data-drag="reps">
-                    <input id="in-reps" class="red-in med" type="number" step="0.5" min="1" inputmode="decimal" value="5" />
+                    <input id="in-reps" class="red-in med" type="number" step="0.25" aria-describedby="rep-mode-hint" min="1" inputmode="decimal" value="5" />
                   </div>
                   <button type="button" class="step-btn" data-nudge="reps" data-delta="1" aria-label="Increase reps">+</button>
+                </div>
+              </div>
+
+              <div class="rep-options">
+                <div class="rep-mode" role="group" aria-label="Rep entry type">
+                  <button type="button" class="fn-mini-btn" data-rep-mode="actual" aria-pressed="true">Actual</button>
+                  <button type="button" class="fn-mini-btn" data-rep-mode="estimated" aria-pressed="false">Estimated</button>
+                </div>
+                <span id="rep-mode-hint" class="muted">Reps completed</span>
+                <div class="rep-fractions" role="group" aria-label="Partial reps">
+                  <button type="button" class="fn-mini-btn" data-rep-fraction="0.25"></button>
+                  <button type="button" class="fn-mini-btn" data-rep-fraction="0.5"></button>
+                  <button type="button" class="fn-mini-btn" data-rep-fraction="0.75"></button>
                 </div>
               </div>
 
@@ -197,21 +146,6 @@
             </div>
           </div>
 
-          <!-- Predicted 1RM (active rep-range formula highlighted) -->
-          <div class="pred-grid">
-            <div class="pred-lbl-col">
-              <div class="terra-lbl right">Predicted 1RM <button type="button" class="tut-btn" data-tut="predmax" aria-label="Predicted 1RM tutorial">?</button></div>
-              <div class="pred-sub">baseline · active formula</div>
-            </div>
-            <div id="pred-col-14" class="pred-pill active">
-              <div class="pred-pill-hdr">1–14RM <span class="pred-dot"></span></div>
-              <div id="out-rec14" class="val-strong mono">114.1 kg</div>
-            </div>
-            <div id="pred-col-20" class="pred-pill">
-              <div class="pred-pill-hdr">5–20RM <span class="pred-dot"></span></div>
-              <div id="out-rec20" class="val-strong mono">111.8 kg</div>
-            </div>
-          </div>
           <div id="out-custom-row" class="pred-custom hidden">
             <span >Custom 1RM override:</span>
             <strong id="out-active-max" class="mono">114.1 kg</strong>
@@ -224,35 +158,52 @@
           <div id="out-pinned" class="pinned-grid"></div>
         </section>
 
-        <!-- Minimal Mode Switcher: Table | Graph -->
-        <div class="mode-bar two-col" role="tablist" aria-label="View mode">
-          <button type="button" class="mode-btn active" data-mode="reptopia">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
-            Table
-          </button>
-          <button type="button" class="mode-btn" data-mode="graph">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-            Graph
-          </button>
-        </div>
-
         <!-- ===== MODE A: TABLE (SINGLE UNBROKEN SOLVER LIST) ===== -->
-        <div id="mode-reptopia" class="mode-panel active dev-anchor">
-          <span class="dev-ver mono" data-ver="table">v.table.2.5</span>
+        <div id="mode-reptopia" class="table-panel dev-anchor">
+          <span class="dev-ver mono" data-ver="table">v.table.2.15</span>
 
           <div id="solverErrBanner" class="solver-err hidden mono"></div>
 
-          <div class="uni-head">
-            <span class="uni-head-rm">RM <button type="button" class="tut-btn" data-tut="zones" aria-label="RM table tutorial">?</button></span>
-            <span class="right">Weight</span>
-            <span class="right" title="Estimated reps at this weight with endurance training">Max Reps (BP)</span>
+          <section class="rm-spectrum" id="rmSpectrum" aria-label="RM difficulty">
+            <div class="rm-spectrum-bands" role="group" aria-label="RM band"></div>
+            <div class="rm-spectrum-ruler" id="rmSpectrumRuler" popover="manual">
+              <span class="rm-spectrum-ruler-label">Reps:</span>
+              <div class="rm-spectrum-points" id="rmSpectrumPoints" role="group" aria-label="RM difficulty points"></div>
+              <div class="rm-spectrum-goal hidden" aria-live="polite">
+                <strong class="rm-spectrum-goal-result"></strong>
+                <span class="rm-spectrum-goal-description"></span>
+              </div>
+            </div>
+          </section>
+          <section class="rm-spectrum" id="higherRmSpectrum" aria-label="4, 6, and 8 RM difficulty">
+            <div class="rm-spectrum-bands" role="group" aria-label="4, 6, and 8 RM bands"></div>
+            <div class="rm-spectrum-ruler" id="higherRmSpectrumRuler" popover="manual">
+              <span class="rm-spectrum-ruler-label">Reps:</span>
+              <div class="rm-spectrum-points" id="higherRmSpectrumPoints" role="group" aria-label="4, 6, and 8 RM difficulty points"></div>
+              <div class="rm-spectrum-goal hidden" aria-live="polite">
+                <strong class="rm-spectrum-goal-result"></strong>
+                <span class="rm-spectrum-goal-description"></span>
+              </div>
+            </div>
+          </section>
+          <div id="out-unified">
+            <div class="uni-list" id="standardRmRows"></div>
+            <div id="enduranceRmSection">
+              <div class="uni-section-heading"><strong>Endurance spectrum</strong></div>
+              <div class="uni-list" id="enduranceRmRows"></div>
+            </div>
           </div>
-          <div class="uni-list" id="out-unified"></div>
         </div>
 
-        <!-- ===== MODE B: GRAPH (CURVE POINTS + DIAGRAMS) ===== -->
-        <div id="mode-graph" class="mode-panel dev-anchor">
-          <span class="dev-ver mono" data-ver="graph">v.graph.1.3</span>
+      </main>
+
+      <main id="page-graph" class="page">
+        <div class="sub-wrap">
+          <div class="sub-head-row">
+            <h2 class="sub-h2">Graph</h2>
+            <button type="button" class="fn-mini-btn" data-back-calc>&larr; Calc</button>
+          </div>
+          <span class="dev-ver mono" data-ver="graph">v.graph.1.6</span>
 
           <div class="graph-options" role="group" aria-label="Chart to display">
             <button type="button" class="graph-option" data-graph-view="list" aria-pressed="true" aria-controls="calcGraph">Active List</button>
@@ -359,139 +310,225 @@
       <!-- Settings is now a floating modal popup (see #settingsModal below) -->
     </div>
 
-    <footer id="tutorialFooter" class="tutorial-footer">
-      <button type="button" class="tutorial-launch" data-start-tour >Tutorials <span class="dev-ver mono" data-ver="tutorials">v.tut.2.10</span></button>
-    </footer>
+    <nav id="tutorialFooter" class="tutorial-footer" aria-label="Calculator navigation">
+      <div class="mode-bar">
+        <button type="button" class="mode-btn active" data-open-table aria-controls="mode-reptopia">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          Table
+        </button>
+      </div>
+      <button type="button" class="tutorial-launch" data-start-tour>Tutorials <span class="dev-ver mono" data-ver="tutorials">v.tut.2.14</span></button>
+      <button type="button" id="toggle-context-help" class="footer-tool" aria-label="Show contextual help" title="Show contextual help" aria-pressed="true">?</button>
+      <button type="button" id="toggle-quick-reach" class="footer-tool" aria-label="One-handed layout on tall phones" title="One-handed layout on tall phones" aria-pressed="false"><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M12 14h8m-3-3 3 3-3 3"/></svg></button>
+    </nav>
   </div>
+
+  <dialog id="pinnedSettingPopup" class="pinned-setting-popup" aria-label="Pinned setting">
+    <div id="pinnedSettingControl"></div>
+    <button type="button" class="setting-icon-button pinned-setting-close" aria-label="Close pinned setting">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </dialog>
 
   <!-- ==================== SETTINGS POPUP MODAL ==================== -->
   <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal-sheet">
       <div class="modal-head">
-        <h2 id="settingsModalTitle" class="sub-h2" style="margin:0;">Settings</h2>
+        <h2 id="settingsModalTitle" class="sub-h2"><svg class="settings-head-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>Settings <span class="settings-version dev-ver mono" data-ver="settings">v.settings.1.3</span></h2>
         <button type="button" id="btn-close-settings" class="modal-close" aria-label="Close settings">×</button>
       </div>
       <div class="modal-body">
         <div class="settings-list">
           <div class="set-row">
-            <div><strong>Theme</strong><span>Light or Dark interface</span></div>
+            <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>Theme</strong></div>
             <div class="tut-voice-switch" role="group" aria-label="Theme">
-              <button type="button" class="theme-pill active" data-theme="light">Light</button>
-              <button type="button" class="theme-pill" data-theme="dark">Dark</button>
+              <button type="button" class="theme-pill active" data-theme="light"><svg class="setting-icon choice-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>Light</button>
+              <button type="button" class="theme-pill" data-theme="dark"><svg class="setting-icon choice-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></svg>Dark</button>
             </div>
           </div>
           <div class="set-row">
-            <div><strong>One-Handed Mode</strong><span>Dock layout to left or right thumb</span></div>
-            <div class="tut-voice-switch" role="group" aria-label="One-handed mode">
-              <button type="button" class="hand-pill" data-hand="left">Left</button>
-              <button type="button" class="hand-pill active" data-hand="center">Center</button>
-              <button type="button" class="hand-pill" data-hand="right">Right</button>
-            </div>
-          </div>
-          <div class="set-row">
-            <div><strong>Screen Width (<span id="setWidthVal" class="mono">100%</span>)</strong><span>Shrink width for large phones</span></div>
-            <input id="in-set-width" class="ergo-slider sm" type="range" min="70" max="100" step="2" value="100" />
-          </div>
-          <div class="set-row">
-            <div><strong>Lower Top Reach (<span id="setDropVal" class="mono">0px</span>)</strong><span>Push inputs down toward thumb</span></div>
-            <input id="in-set-drop" class="ergo-slider sm" type="range" min="0" max="160" step="10" value="0" />
-          </div>
-          <div class="set-row">
-            <div><strong>Dev Version Badges</strong><span>Show component versions (e.g. v.dial.2.6)</span></div>
-            <label class="toggle-switch">
-              <input id="in-dev-mode" type="checkbox" checked />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
-          <div class="set-row">
-            <div><strong>Tutorial Buttons (?)</strong><span>Show contextual help &amp; voice examples across app</span></div>
-            <label class="toggle-switch">
-              <input id="in-show-tuts" type="checkbox" checked />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
-          <div class="set-row">
-            <div><strong>Tutorial Voice</strong><span>Choose voice style for spoken examples</span></div>
-            <select id="in-tut-voice" class="clean-select">
-              <option value="teddy">Teddy (Phonon 31M)</option>
-              <option value="delia">Delia (Phonon 31M)</option>
-            </select>
-          </div>
-          <div class="set-row">
-            <div><strong>Curve Profile</strong><span>Fatigue curve for high-rep &amp; record models</span></div>
-            <select id="in-curve" class="clean-select">
+            <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M6 7c1 6 5 10 14 11"/></svg>Curve Profile</strong></div>
+            <select id="in-curve" aria-label="Curve profile" class="clean-select">
               <option value="B50">B50 — Upper</option>
               <option value="L50">L50 — Lower</option>
               <option value="L00">L00 — Hybrid</option>
             </select>
           </div>
-          <div class="curve-explain">
-            <div><strong>B50</strong> — Upper body (bench, press, pull-up, row). Steeper drop-off as reps increase.</div>
-            <div><strong>L50</strong> — Lower body (squat, deadlift). Allows more reps at a given % of 1RM.</div>
-            <div><strong>L00</strong> — Hybrid curve between upper and lower body fatigue profiles.</div>
-          </div>
           <div class="set-row">
-            <div><strong>Heavy Range (≤ <input id="in-rng-heavy" class="red-in xs mono" type="number" step="1" value="14" aria-label="Heavy RM cutoff" /> RM)</strong><span>Formula used for low-rep heavy zone</span></div>
-            <select id="in-fn-heavy" class="clean-select">
+            <div><strong>Heavy Range (≤ <input id="in-rng-heavy" class="red-in xs mono" type="number" step="1" value="14" aria-label="Heavy RM cutoff" /> RM)</strong></div>
+            <select id="in-fn-heavy" aria-label="Heavy range formula" class="clean-select">
               <option value="XRMV3H">XRMV3H (Heavy)</option>
               <option value="XRMV3">XRMV3 (Mid)</option>
               <option value="XRM">XRM (Curve)</option>
             </select>
           </div>
           <div class="set-row">
-            <div><strong>Mid Range (≤ <input id="in-rng-mid" class="red-in xs mono" type="number" step="1" value="20" aria-label="Mid RM cutoff" /> RM)</strong><span>Formula used for mid-rep zone</span></div>
-            <select id="in-fn-mid" class="clean-select">
+            <div><strong>Mid Range (≤ <input id="in-rng-mid" class="red-in xs mono" type="number" step="1" value="20" aria-label="Mid RM cutoff" /> RM)</strong></div>
+            <select id="in-fn-mid" aria-label="Mid range formula" class="clean-select">
               <option value="XRMV3">XRMV3 (Mid)</option>
               <option value="XRMV3H">XRMV3H (Heavy)</option>
               <option value="XRM">XRM (Curve)</option>
             </select>
           </div>
           <div class="set-row">
-            <div><strong>Endurance (&gt; Mid RM)</strong><span>Formula used for high-rep zone</span></div>
-            <select id="in-fn-high" class="clean-select">
+            <div><strong>Endurance (&gt; Mid RM)</strong></div>
+            <select id="in-fn-high" aria-label="Endurance range formula" class="clean-select">
               <option value="XRM">XRM (Curve)</option>
               <option value="XRMV3">XRMV3 (Mid)</option>
               <option value="XRMV3H">XRMV3H (Heavy)</option>
             </select>
           </div>
           <div class="set-row">
-            <div><strong>Body Fat (%)</strong><span>15% lean-weight normalization</span></div>
-            <div class="set-in"><input id="in-bf" class="red-in sm box-sm" type="number" step="1" min="0" max="60" value="0" /><em>%</em></div>
+            <div><strong>High-rep rounding</strong></div>
+            <div class="set-in"><input id="in-interval" aria-label="High-rep rounding interval" class="red-in sm box-sm" type="number" step="0.1" min="0.05" value="0.1" /><em>kg</em></div>
           </div>
           <div class="set-row">
-            <div><strong>Rounding Interval</strong><span>Floor step for high reps</span></div>
-            <div class="set-in"><input id="in-interval" class="red-in sm box-sm" type="number" step="0.1" min="0.05" value="0.1" /><em>kg</em></div>
+            <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h12m-12 6h8m6-8v8m-3-3 3 3 3-3"/></svg>Round weights &gt; 50 kg to 2.5 kg</strong></div>
+            <label class="toggle-switch">
+              <input id="in-round-table-weights" type="checkbox" aria-label="Round displayed table weights above 50 kilograms">
+              <span class="toggle-track"></span>
+            </label>
           </div>
-          <div class="set-row">
-            <div><strong>Ease Offset</strong><span>Rep offset</span></div>
-            <div class="set-in"><input id="in-ease" class="red-in sm box-sm" type="number" step="0.5" value="0" /><em>reps</em></div>
-          </div>
-          <div class="set-row">
-            <div><strong>Weight Addition</strong><span>Fixed weight offset</span></div>
-            <div class="set-in"><input id="in-addition" class="red-in sm box-sm" type="number" step="0.5" value="0" /><em>kg</em></div>
-          </div>
-          <div class="set-row">
-            <div><strong>Custom 1RM Override</strong><span>Blank for auto</span></div>
-            <div class="set-in"><input id="in-custommax" class="red-in sm box-sm" type="number" step="0.5" placeholder="Auto" /><em>kg</em></div>
-          </div>
-          <div class="set-row">
-            <div><strong>Custom Benchmark (LVL 2)</strong><span>Active lift multiplier</span></div>
-            <div class="set-in"><input id="in-benchmark" class="red-in sm box-sm" type="number" step="0.05" value="2.2" /></div>
-          </div>
-
         </div>
 
-        <div class="hairline"></div>
-
-        <div class="kv-list">
-          <div><span>Lean Weight (15% BF)</span><strong id="set-leanw" class="mono">87.1 kg</strong></div>
-          <div><span>Internal Weight (Int W)</span><strong id="set-intw" class="mono">0.0 kg</strong></div>
-          <div><span>Total Weight (Tot W)</span><strong id="set-totw" class="mono">100.0 kg</strong></div>
-        </div>
-
-        <details class="clean-drawer settings-experiments">
-          <summary class="drawer-sum dev-anchor">Experimental <span class="dev-ver mono" data-ver="experimental">v.experimental.1.0</span></summary>
+        <details id="moreSettings" class="clean-drawer settings-experiments settings-secondary">
+          <summary class="drawer-sum"><span class="drawer-title"><svg class="drawer-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>UI settings</span></summary>
           <div class="drawer-body">
+            <div class="set-row">
+              <label for="in-ui-scale"><strong><svg class="setting-icon choice-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5M7 10h6m-3-3v6"/></svg>UI scale <span id="uiScaleValue" class="mono">100%</span></strong></label>
+              <input id="in-ui-scale" class="ergo-slider sm" type="range" min="85" max="125" step="5" value="100" />
+            </div>
+            <div class="set-row">
+              <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M12 14h8m-3-3 3 3-3 3"/></svg>One-Handed Mode</strong></div>
+              <div class="tut-voice-switch" role="group" aria-label="One-handed mode">
+                <button type="button" class="hand-pill" data-hand="left"><svg class="setting-icon choice-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14m14-7H8m4-4-4 4 4 4"/></svg>Left</button>
+                <button type="button" class="hand-pill active" data-hand="center"><svg class="setting-icon choice-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5v14m14-14v14m-7-10v6"/></svg>Center</button>
+                <button type="button" class="hand-pill" data-hand="right"><svg class="setting-icon choice-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5v14M5 12h11m-4-4 4 4-4 4"/></svg>Right</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 12h10M9 10l-2 2 2 2m6-4 2 2-2 2"/></svg>Screen Width (<span id="setWidthVal" class="mono">100%</span>)</strong></div>
+              <input id="in-set-width" aria-label="Screen width" class="ergo-slider sm" type="range" min="70" max="100" step="2" value="100" />
+            </div>
+            <div class="set-row">
+              <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14m-7 3v13m-4-4 4 4 4-4"/></svg>Lower Top Reach (<span id="setDropVal" class="mono">0px</span>)</strong></div>
+              <input id="in-set-drop" aria-label="Lower top reach" class="ergo-slider sm" type="range" min="0" max="160" step="10" value="0" />
+            </div>
+            <div class="set-row">
+              <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>Dev Version Badges</strong></div>
+              <label class="toggle-switch">
+                <input id="in-dev-mode" aria-label="Dev version badges" type="checkbox" checked />
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+            <div class="set-row">
+              <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l4 4V6l-4 4H4m11-2a6 6 0 0 1 0 8m2-11a10 10 0 0 1 0 14"/></svg>Tutorial Voice</strong></div>
+              <select id="in-tut-voice" aria-label="Tutorial voice" class="clean-select">
+                <option value="teddy">Teddy (Phonon 31M)</option>
+                <option value="delia">Delia (Phonon 31M)</option>
+              </select>
+            </div>
+
+            <h3 class="settings-section-title">Calculator visibility</h3>
+            <div class="set-row">
+              <strong>Body weight</strong>
+              <label class="toggle-switch">
+                <input type="checkbox" data-visibility="bodyWeight" aria-label="Show Body weight" checked>
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+            <div class="set-row">
+              <strong>Best result</strong>
+              <label class="toggle-switch">
+                <input type="checkbox" data-visibility="bestResult" aria-label="Show Best result" checked>
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+            <div class="set-row">
+              <strong>1, 2, and 3 RM</strong>
+              <label class="toggle-switch">
+                <input type="checkbox" data-visibility="singleRm" aria-label="Show 1, 2, and 3 RM" checked>
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+            <div class="set-row">
+              <strong>4, 6, and 8 RM</strong>
+              <label class="toggle-switch">
+                <input type="checkbox" data-visibility="higherRm" aria-label="Show 4, 6, and 8 RM" checked>
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+            <div class="set-row">
+              <strong>10 to 16 RM</strong>
+              <label class="toggle-switch">
+                <input type="checkbox" data-visibility="standard" aria-label="Show 10 to 16 RM" checked>
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+            <div class="set-row">
+              <strong>Endurance spectrum</strong>
+              <label class="toggle-switch">
+                <input type="checkbox" data-visibility="endurance" aria-label="Show Endurance spectrum" checked>
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+          <div class="io-row dev-anchor" style="margin-top: 14px;">
+            <span class="dev-ver mono" data-ver="tutorials">v.tut.2.14</span>
+            <button type="button" class="reset-btn" data-start-tour>Tutorials</button>
+            <button type="button" id="btn-show-install" class="reset-btn">Setup &amp; Install</button>
+          </div>
+          <div style="margin-top:8px;">
+            <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
+          </div>
+          </div>
+        </details>
+
+        <details id="advancedSettings" class="clean-drawer settings-experiments settings-secondary">
+          <summary class="drawer-sum"><span class="drawer-title"><svg class="drawer-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3m4 0h9M4 17h9m4 0h3"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Advanced calculations</span></summary>
+          <div class="drawer-body">
+            <div class="set-row">
+              <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>Body Fat (%)</strong></div>
+              <div class="set-in"><input id="in-bf" class="red-in sm box-sm" type="number" step="1" min="0" max="60" value="0" /><em>%</em></div>
+            </div>
+            <div class="set-row">
+              <div><strong>Ease Offset</strong></div>
+              <div class="set-in"><input id="in-ease" class="red-in sm box-sm" type="number" step="0.5" value="0" /><em>reps</em></div>
+            </div>
+            <div class="set-row">
+              <div><strong>Weight Addition</strong></div>
+              <div class="set-in"><input id="in-addition" class="red-in sm box-sm" type="number" step="0.5" value="0" /><em>kg</em></div>
+            </div>
+            <div class="set-row">
+              <div><strong>Custom 1RM Override</strong></div>
+              <div class="set-in"><input id="in-custommax" class="red-in sm box-sm" type="number" step="0.5" placeholder="Auto" /><em>kg</em></div>
+            </div>
+            <div class="set-row">
+              <div><strong>Custom Benchmark (LVL 2)</strong></div>
+              <div class="set-in"><input id="in-benchmark" class="red-in sm box-sm" type="number" step="0.05" value="2.2" /></div>
+            </div>
+          <div class="kv-list">
+            <div><span>Lean Weight (15% BF)</span><strong id="set-leanw" class="mono">87.1 kg</strong></div>
+            <div><span>Internal Weight (Int W)</span><strong id="set-intw" class="mono">0.0 kg</strong></div>
+            <div><span>Total Weight (Tot W)</span><strong id="set-totw" class="mono">100.0 kg</strong></div>
+          </div>
+          </div>
+        </details>
+
+        <details id="hiddenSettings" class="clean-drawer settings-experiments settings-secondary hidden">
+          <summary class="drawer-sum"><span class="drawer-title"><svg class="drawer-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.1 3.2m-3 2.1a10 10 0 0 1-3.9.7c-6 0-10-6-10-6a18 18 0 0 1 4.2-4.1"/></svg>Hidden settings</span></summary>
+          <div id="hiddenSettingsRows" class="drawer-body"></div>
+        </details>
+
+        <details id="experimentalSettings" class="clean-drawer settings-experiments">
+          <summary class="drawer-sum dev-anchor"><span class="drawer-title"><svg class="drawer-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6m-5 0v7l-6 9a1.2 1.2 0 0 0 1 2h14a1.2 1.2 0 0 0 1-2l-6-9V3M7 15h10"/></svg>Experimental</span> <span class="dev-ver mono" data-ver="experimental">v.experimental.1.1</span></summary>
+          <div class="drawer-body">
+            <div class="set-row">
+              <strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M6 15l4-5 4 2 6-7"/></svg>Graph</strong>
+              <button type="button" class="mini-action-btn" data-open-experiment="graph" aria-label="Open Graph">Open</button>
+            </div>
             <div class="set-row">
               <strong>Drop-Set Ladder</strong>
               <div class="experiment-actions">
@@ -521,7 +558,7 @@
               </div>
             </div>
             <div class="set-row">
-              <div><strong id="profileLabel">Profile details</strong><span>Optional F/M and age, stored on this device.</span></div>
+              <div><strong id="profileLabel">Profile details</strong></div>
               <label class="toggle-switch">
                 <input id="in-profile-enabled" type="checkbox" aria-labelledby="profileLabel" aria-controls="profileFields">
                 <span class="toggle-track"></span>
@@ -552,7 +589,7 @@
 
         <!-- Formulas & Named Variables (inside Settings) -->
         <details id="settingsFormulasDrawer" class="clean-drawer" style="margin-top:14px;">
-          <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.6</span></summary>
+          <summary class="drawer-sum dev-anchor"><span class="drawer-title"><span class="drawer-fx mono" aria-hidden="true">fx</span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.9</span></summary>
           <div class="drawer-body">
             <div class="sub-block">
               <h2 class="sub-h2">Formula Scratchpad</h2>
@@ -593,18 +630,84 @@
           </div>
         </details>
 
-        <div class="io-row dev-anchor" style="margin-top: 14px;">
-          <span class="dev-ver mono" data-ver="tutorials">v.tut.2.10</span>
-          <button type="button" class="reset-btn" data-start-tour>Tutorials</button>
-          <button type="button" id="btn-show-install" class="reset-btn">Setup &amp; Install</button>
-        </div>
-        <div style="margin-top:8px;">
-          <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
-        </div>
-        <div class="ver-tag mono" data-ver="app">v.app.1214.40</div>
+        <div class="ver-tag mono" data-ver="app">v.app.1214.53</div>
       </div>
     </div>
   </div>
+
+  <dialog id="bwPopup" class="bw-popup" aria-label="Body weight">
+    <div id="bwPopupControl"></div>
+    <form method="dialog"><button class="fn-mini-btn" autofocus>Done</button></form>
+  </dialog>
+
+  <dialog id="quickSetup" class="setup-sheet" aria-labelledby="quickSetupTitle">
+    <div class="setup-header">
+      <div>
+        <h2 id="quickSetupTitle">Quick Setup</h2>
+        <span class="setup-version dev-ver mono" data-ver="ergo">v.ergo.1.3</span>
+      </div>
+      <form method="dialog"><button class="fn-mini-btn" autofocus>Done</button></form>
+    </div>
+    <div class="setup-body">
+      <p class="setup-hint">Preview your layout as you adjust it.</p>
+    <div class="ergo-card">
+      <div class="ergo-group">
+        <div class="ergo-lbl">One-Handed Mode</div>
+        <div class="ergo-seg" role="group" aria-label="One-handed mode">
+          <button type="button" class="hand-pill" data-hand="left">Left Hand</button>
+          <button type="button" class="hand-pill active" data-hand="center">Center</button>
+          <button type="button" class="hand-pill" data-hand="right">Right Hand</button>
+        </div>
+      </div>
+
+      <div class="ergo-group">
+        <div class="ergo-row">
+          <span class="ergo-lbl">Screen Width</span>
+          <strong id="startWidthVal" class="mono">100%</strong>
+        </div>
+        <input id="in-screen-width" class="ergo-slider" type="range" min="70" max="100" step="2" value="100" />
+      </div>
+
+      <div class="ergo-group">
+        <div class="ergo-row">
+          <span class="ergo-lbl">Lower Top Reach</span>
+          <strong id="startDropVal" class="mono">0 px</strong>
+        </div>
+        <input id="in-top-drop" class="ergo-slider" type="range" min="0" max="160" step="10" value="0" />
+      </div>
+    </div>
+      <button id="btn-pwa-install" class="setup-install" type="button" aria-controls="setupInstallHelp" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 6v8m-3-3 3 3 3-3m-4 4h2"/></svg>
+        Install as app
+      </button>
+      <div id="setupInstallHelp" class="hidden">
+      <div id="wifiBox" class="wifi-box hidden">
+        <span class="micro-lbl">Open on your phone (same Wi-Fi)</span>
+        <div id="wifiUrl" class="wifi-url mono"></div>
+      </div>
+
+      <div class="install-steps">
+        <div class="step-card">
+          <div class="step-os">iPhone (Safari)</div>
+          <ol>
+            <li>Open this page in <strong>Safari</strong></li>
+            <li>Tap the <strong>Share</strong> icon (square with arrow)</li>
+            <li>Scroll down and tap <strong>Add to Home Screen</strong></li>
+          </ol>
+        </div>
+
+        <div class="step-card">
+          <div class="step-os">Android (Chrome)</div>
+          <ol>
+            <li>Open this page in <strong>Chrome</strong></li>
+            <li>Tap the <strong>⋮ Menu</strong> in the top-right corner</li>
+            <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong></li>
+          </ol>
+        </div>
+      </div>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="experimentPreview" class="tutorial-index experiment-preview" aria-labelledby="experimentPreviewTitle">
     <header class="sub-head-row">
