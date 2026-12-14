@@ -13,17 +13,17 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.38',
+  app: 'v.app.1214.39',
   dial: 'v.dial.3.1',
   presets: 'v.presets.1.4',
-  table: 'v.table.2.3',
+  table: 'v.table.2.4',
   graph: 'v.graph.1.3',
   formulas: 'v.formulas.2.5',
   groups: 'v.groups.1.1',
   protocols: 'v.protocols.1.0',
   ladder: 'v.ladder.1.0',
   levels: 'v.levels.1.1',
-  tutorials: 'v.tut.2.8',
+  tutorials: 'v.tut.2.9',
   ergo: 'v.ergo.1.1',
   experimental: 'v.experimental.1.0',
 };
@@ -1347,7 +1347,7 @@ const TUTORIALS = {
   highreps: {
     page: 'calc', mode: 'reptopia', target: '[data-fx-id^="bp-"]', fallbackTarget: '#out-unified .uni-row',
     title: 'Endurance and max reps',
-    hint: 'High-rep rows pair endurance loads with a max-reps estimate.',
+    hint: 'RM is the baseline at that weight. Max Reps (BP) estimates what endurance training could make possible at the same weight.',
     voice: 'High reps estimates twenty-two to fifty-five rep weights based on your curve profile, and pairs each load with the power-law maximum endurance rep estimate.',
   },
   coach: {

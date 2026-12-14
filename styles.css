@@ -1013,7 +1013,7 @@ body.fx-mode :is(.pred-grid, .pred-custom) {
 
 .uni-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(86px, 30%) 42px;
+  grid-template-columns: minmax(0, 1fr) minmax(86px, 30%) 74px;
   column-gap: 6px;
   padding: 0 4px 6px;
   border-bottom: 1px solid var(--line);
@@ -1039,7 +1039,7 @@ body.fx-mode :is(.pred-grid, .pred-custom) {
 
 .uni-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(86px, 30%) 42px;
+  grid-template-columns: minmax(0, 1fr) minmax(86px, 30%) 74px;
   column-gap: 6px;
   align-items: center;
   min-height: 30px;
