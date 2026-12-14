@@ -1213,44 +1213,59 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
   const left = Math.max(10, Math.min(window.innerWidth - 286, rect.left + rect.width / 2 - 138));
   const top = Math.max(10, rect.top - 102);
 
-  // Build visible labeled ticks: always include major snaps + activeStep ticks when zoomed in (with anti-overlap spacing)
-  const tickMap = new Map();
+  // Build candidate ticks, always prioritizing the current value first, with strict anti-overlap (>=15% spacing)
+  const candidates = [];
+  const valLabel = key === 'bwp' ? displayVal.toFixed(2) : (displayVal % 1 === 0 ? String(displayVal) : displayVal.toFixed(1));
+  const curPct = 50 + ((displayVal - gridVal) / (halfWin * 2)) * 100;
+  if (curPct >= 4 && curPct <= 96) {
+    candidates.push({ val: displayVal, pct: curPct, label: cfg.labels?.[displayVal] ?? valLabel, locked: true, prio: 0 });
+  }
+
   for (const s of cfg.snaps) {
     const pct = 50 + ((s - gridVal) / (halfWin * 2)) * 100;
-    if (pct >= 4 && pct <= 96) {
-      tickMap.set(s, { val: s, pct, label: cfg.labels?.[s] ?? String(s), isMajor: true });
+    if (pct >= 5 && pct <= 95 && Math.abs(s - displayVal) >= 1e-6) {
+      candidates.push({ val: s, pct, label: cfg.labels?.[s] ?? String(s), locked: false, prio: 1 });
     }
   }
 
-  // Add dynamic step ticks (e.g. 11, 10.5, 82.5) whenever they have clean room on the ruler
+  // Dynamic step ticks when zoomed in
   const stepWidthPct = (activeStep / (halfWin * 2)) * 100;
-  let minorTicks = '';
-  const tStart = Math.ceil((gridVal - halfWin) / activeStep) * activeStep;
-  for (let t = tStart; t <= gridVal + halfWin; t = +(t + activeStep).toFixed(3)) {
-    const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
-    if (pct < 2 || pct > 98) continue;
-    const isCurrent = Math.abs(t - displayVal) < 1e-6;
-    if (!tickMap.has(t) && (stepWidthPct >= 14 || isCurrent)) {
-      // Avoid colliding with an already-placed major snap label unless this IS the current active value
-      let collides = false;
-      for (const existing of tickMap.values()) {
-        if (Math.abs(existing.pct - pct) < 11) { collides = true; break; }
-      }
-      if (!collides || isCurrent) {
+  if (stepWidthPct >= 14) {
+    const tStart = Math.ceil((gridVal - halfWin) / activeStep) * activeStep;
+    for (let t = tStart; t <= gridVal + halfWin; t = +(t + activeStep).toFixed(3)) {
+      const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
+      if (pct >= 5 && pct <= 95 && Math.abs(t - displayVal) >= 1e-6) {
         const lbl = key === 'bwp' ? t.toFixed(2) : (t % 1 === 0 ? String(t) : t.toFixed(1));
-        tickMap.set(t, { val: t, pct, label: lbl, isMajor: false });
+        candidates.push({ val: t, pct, label: lbl, locked: false, prio: 2 });
       }
     }
-    minorTicks += `<div style="position:absolute;left:${pct}%;bottom:0;width:1px;height:${isCurrent ? 8 : 5}px;background:${isCurrent ? 'var(--red)' : '#e0e2e7'};"></div>`;
   }
 
-  const ticks = [...tickMap.values()]
-    .map((item) => {
-      const locked = Math.abs(item.val - displayVal) < 1e-6;
-      return `<div class="hud-tick ${locked ? 'locked' : ''}" style="left:${item.pct}%">
+  // Greedily place labels with >= 16% horizontal separation so text NEVER overlaps at any zoom/weight
+  const placed = [];
+  candidates.sort((a, b) => a.prio - b.prio || Math.abs(a.pct - 50) - Math.abs(b.pct - 50));
+  for (const c of candidates) {
+    if (placed.every((p) => Math.abs(p.pct - c.pct) >= 16)) {
+      placed.push(c);
+    }
+  }
+
+  // Clean minor tick marks (minimum 3.5% spacing so they never blur together)
+  let minorStep = activeStep;
+  while ((minorStep / (halfWin * 2)) * 100 < 3.5) minorStep *= 2;
+  let minorTicks = '';
+  const mStart = Math.ceil((gridVal - halfWin) / minorStep) * minorStep;
+  for (let t = mStart; t <= gridVal + halfWin; t = +(t + minorStep).toFixed(3)) {
+    const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
+    if (pct >= 2 && pct <= 98) {
+      minorTicks += `<div style="position:absolute;left:${pct}%;bottom:0;width:1px;height:5px;background:#e0e2e7;"></div>`;
+    }
+  }
+
+  const ticks = placed
+    .map((item) => `<div class="hud-tick ${item.locked ? 'locked' : ''}" style="left:${item.pct}%">
         <span class="mono">${item.label}</span><i></i>
-      </div>`;
-    })
+      </div>`)
     .join('');
 
   const valStr = key === 'bwp' ? displayVal.toFixed(2) : (displayVal % 1 === 0 ? String(displayVal) : displayVal.toFixed(1));
