@@ -13,27 +13,25 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.28',
-  dial: 'v.dial.3.0',
-  presets: 'v.presets.1.2',
-  calc: 'v.calc.2.0',
-  diagrams: 'v.diagrams.1.0',
-  formulas: 'v.formulas.2.2',
-  groups: 'v.groups.1.0',
-  levels: 'v.levels.1.0',
-  tutorials: 'v.tut.2.0',
-  ergo: 'v.ergo.1.0',
+  app: 'v.app.1214.36',
+  dial: 'v.dial.3.1',
+  presets: 'v.presets.1.4',
+  table: 'v.table.2.2',
+  graph: 'v.graph.1.2',
+  formulas: 'v.formulas.2.4',
+  groups: 'v.groups.1.1',
+  protocols: 'v.protocols.1.0',
+  ladder: 'v.ladder.1.0',
+  levels: 'v.levels.1.1',
+  tutorials: 'v.tut.2.7',
+  ergo: 'v.ergo.1.1',
+  experimental: 'v.experimental.1.0',
 };
 
 const isDevHost = /^(localhost|127\.|10\.|192\.168\.|100\.)/.test(window.location.hostname);
 
-const isStandalone =
-  window.matchMedia('(display-mode: standalone)').matches ||
-  window.navigator.standalone === true;
-
 const DEFAULT_STATE = {
-  seenStart: isStandalone,
-  page: isStandalone ? 'calc' : 'start',
+  page: 'calc',
   calcMode: 'reptopia',
   protoTab: 'upper',
   showTutorials: true,
@@ -43,6 +41,7 @@ const DEFAULT_STATE = {
   handMode: 'center',
   screenWidth: 100,
   topDrop: 0,
+  profile: { enabled: false, sex: null, age: null },
   bw: 74,
   weight: 100,
   reps: 5,
@@ -59,7 +58,6 @@ const DEFAULT_STATE = {
   lk0: 72,
   lk1: 32,
   lkStep: 5,
-  lockVar: 'max',
   intvMode: 'reptopia',
   intvParams: { start: 1, end: 30, step: 2, ratio: 1.4 },
   ranges: { heavyMax: 14, heavyFn: 'XRMV3H', midMax: 20, midFn: 'XRMV3', highFn: 'XRM' },
@@ -88,8 +86,6 @@ const DEFAULT_STATE = {
   ],
   benchmarks: structuredClone(DEFAULT_BENCHMARKS),
   group: { start: 30, step: 10, fixedTop: 45 },
-  namedVars: structuredClone(DEFAULT_NAMED_VARS),
-  namedFunctions: structuredClone(DEFAULT_NAMED_FUNCTIONS),
   pinnedFormulas: [],
   scratchExpr: 'RECV3H(intW, reps, weight)',
 };
@@ -99,28 +95,18 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_STATE);
     const p = JSON.parse(raw);
-    const seen = isStandalone || Boolean(p.seenStart);
-    const validPages = ['start', 'calc', 'group', 'benchmarks'];
-    const rawPage = seen && p.page === 'start' ? 'calc' : (p.page || (seen ? 'calc' : 'start'));
     const validModes = ['reptopia', 'graph'];
-    const savedFns = Array.isArray(p.namedFunctions) ? p.namedFunctions : structuredClone(DEFAULT_NAMED_FUNCTIONS);
-    // Ensure any newly added built-in named functions appear automatically
-    for (const def of DEFAULT_NAMED_FUNCTIONS) {
-      if (!savedFns.some((f) => f.name === def.name)) savedFns.push(structuredClone(def));
-    }
     return {
       ...structuredClone(DEFAULT_STATE),
       ...p,
-      seenStart: seen,
-      page: validPages.includes(rawPage) ? rawPage : 'calc',
+      page: 'calc',
+      profile: { ...DEFAULT_STATE.profile, ...p.profile },
       calcMode: validModes.includes(p.calcMode) ? p.calcMode : 'reptopia',
       group: { ...DEFAULT_STATE.group, ...(p.group || {}) },
       ranges: { ...DEFAULT_STATE.ranges, ...(p.ranges || {}) },
       intvParams: { ...DEFAULT_STATE.intvParams, ...(p.intvParams || {}) },
       uniRows: Array.isArray(p.uniRows) && p.uniRows.length ? p.uniRows : structuredClone(DEFAULT_STATE.uniRows),
       benchmarks: Array.isArray(p.benchmarks) ? p.benchmarks : structuredClone(DEFAULT_BENCHMARKS),
-      namedVars: Array.isArray(p.namedVars) ? p.namedVars : structuredClone(DEFAULT_NAMED_VARS),
-      namedFunctions: savedFns,
       pinnedFormulas: Array.isArray(p.pinnedFormulas) ? p.pinnedFormulas : [],
     };
   } catch {
@@ -184,7 +170,7 @@ function getCore() {
     addition: state.addition,
   };
 
-  const compiled = compileFormulaEnv(state.namedVars, state.namedFunctions, baseSysVars);
+  const compiled = compileFormulaEnv(DEFAULT_NAMED_VARS, DEFAULT_NAMED_FUNCTIONS, baseSysVars);
   const env = compiled.env;
 
   const intW = env.INT_W ? env.INT_W(state.bwp, state.bw) : state.bwp * state.bw;
@@ -199,6 +185,7 @@ function getCore() {
   const autoMax = env.PRED_MAX ? env.PRED_MAX(rec14, rec20, state.reps) : NaN;
   const hasCustom = state.customMax !== '' && Number.isFinite(Number(state.customMax));
   const activeMax = hasCustom ? Number(state.customMax) : autoMax;
+  const predSource = hasCustom ? 'active' : state.reps > 14 ? 'rec20' : 'rec14';
   const recType = env.RECORD ? env.RECORD(state.weight, intW, state.reps, state.curve) : NaN;
 
   env.rec14 = rec14;
@@ -207,7 +194,7 @@ function getCore() {
   env.recType = recType;
 
   const sysVars = { ...baseSysVars, intW, lfw, tW, rec14, rec20, predMax: activeMax };
-  return { env, errors: compiled.errors, sysVars, intW, rec14, rec20, activeMax, hasCustom, lfw, recType };
+  return { env, sysVars, intW, rec14, rec20, activeMax, hasCustom, predSource, lfw, recType };
 }
 
 function levelColors(lvl) {
@@ -217,7 +204,7 @@ function levelColors(lvl) {
   return { bg: '#fee2e2', fg: '#b91c1c' };
 }
 
-/* ==================== RANGE SOLVER ENGINE (3-WAY + ZERO BLOCKING) ==================== */
+/* ==================== RM / WEIGHT SOLVER ==================== */
 let lastSolverErr = '';
 
 function pickRangeFn(rm) {
@@ -229,35 +216,95 @@ function pickRangeFn(rm) {
 
 function solveWeightForRm(rm, intW, activeMax, rec20, env) {
   const fn = pickRangeFn(rm);
-  const rmStr = Number.isInteger(rm) ? String(rm) : rm.toFixed(1);
   if (fn === 'XRMV3H') {
-    return { val: env.XRMV3H(intW, activeMax, rm), fn: 'XRMV3H', call: `XRMV3H(intW, predMax, ${rmStr})`, vars: 'intW,predMax' };
+    return { val: env.XRMV3H(intW, activeMax, rm), fn: 'XRMV3H', call: 'XRMV3H(intW, predMax, targetReps)' };
   }
   if (fn === 'XRMV3') {
-    return { val: env.XRMV3(rm, intW, rec20), fn: 'XRMV3', call: `XRMV3(${rmStr}, intW, rec20)`, vars: 'intW,rec20' };
+    return { val: env.XRMV3(rm, intW, rec20), fn: 'XRMV3', call: 'XRMV3(targetReps, intW, rec20)' };
   }
   const w = env.floor(env.XRM(rm + state.ease, intW, activeMax, state.curve) + state.addition, state.interval);
-  return { val: w, fn: 'XRM', call: `XRM(${rmStr}+ease, intW, predMax, curve)`, vars: 'intW,predMax' };
+  return { val: w, fn: 'XRM', call: 'floor(XRM(targetReps + ease, intW, predMax, type) + addition, interval)' };
 }
 
-function solveRepsForWeight(w, intW, activeMax, rec20, env) {
-  const rng = state.ranges || DEFAULT_STATE.ranges;
-  const rH = env.LOOKUP_REPS(w, intW, activeMax);
-  if (Number.isFinite(rH) && rH > 0 && rH <= rng.heavyMax) return rH;
-  const rM = env.REPSV3(w, intW, rec20);
-  if (Number.isFinite(rM) && rM > 0 && rM <= rng.midMax) return rM;
-  const rE = env.REPS(w, intW, state.ease, activeMax, state.curve);
-  if (Number.isFinite(rE) && rE > 0) return rE;
-  if (Number.isFinite(rM) && rM > 0) return rM;
-  if (Number.isFinite(rH) && rH > 0) return rH;
-  return NaN;
+function bisectTargetRm(target, weightAt, low, high, lowWeight) {
+  for (let i = 0; i < 48; i++) {
+    const mid = (low + high) / 2;
+    const weight = weightAt(mid);
+    if (!Number.isFinite(weight)) return NaN;
+    if (Math.abs(weight - target) < 1e-8) return mid;
+    if ((weight - target) * (lowWeight - target) > 0) {
+      low = mid;
+      lowWeight = weight;
+    } else {
+      high = mid;
+    }
+  }
+  return (low + high) / 2;
 }
 
-function solveMaxForLift(w, rm, intW, env) {
-  const rng = state.ranges || DEFAULT_STATE.ranges;
-  if (rm <= rng.heavyMax) return env.RECV3H(intW, rm, w);
-  if (rm <= rng.midMax) return env.RECV3(intW, w, rm);
-  return env.RECORD(w, intW, rm, state.curve);
+function solveRepsForWeight(target, currentRm, { intW, activeMax, rec20, env }) {
+  const { heavyMax, midMax } = state.ranges || DEFAULT_STATE.ranges;
+  const weightAt = (rm) => solveWeightForRm(rm, intW, activeMax, rec20, env).val;
+  const matches = (weight) => Number.isFinite(weight) && fmt(weight) === fmt(target);
+  if (matches(weightAt(currentRm))) return currentRm;
+
+  // Search each configured range independently. Adjacent models need not meet at their cutoffs.
+  const ranges = [[0, heavyMax], [heavyMax, midMax], [Math.max(heavyMax, midMax), Number.MAX_SAFE_INTEGER]];
+  const candidates = [];
+  for (const [start, end] of ranges) {
+    let low = Math.max(1e-8, start + Math.max(1e-8, Math.abs(start) * Number.EPSILON));
+    let lowWeight = weightAt(low);
+    if (low <= end && matches(lowWeight)) candidates.push(low);
+
+    while (low < end) {
+      const high = Math.min(end, low + Math.max(0.25, low / 4));
+      const highWeight = weightAt(high);
+      if (matches(highWeight)) candidates.push(high);
+
+      let a = low;
+      let b = high;
+      let wa = lowWeight;
+      let wb = highWeight;
+      // Recover the finite edge when a model's domain ends inside this interval.
+      if (Number.isFinite(wa) !== Number.isFinite(wb)) {
+        for (let i = 0; i < 36; i++) {
+          const mid = (a + b) / 2;
+          const weight = weightAt(mid);
+          if (Number.isFinite(weight) === Number.isFinite(wa)) {
+            a = mid;
+            wa = weight;
+          } else {
+            b = mid;
+            wb = weight;
+          }
+        }
+        if (matches(wa)) candidates.push(a);
+        if (matches(wb)) candidates.push(b);
+        if (Number.isFinite(wa)) {
+          b = a;
+          wb = wa;
+          a = low;
+          wa = lowWeight;
+        } else {
+          a = b;
+          wa = wb;
+          b = high;
+          wb = highWeight;
+        }
+      }
+
+      if (Number.isFinite(wa) && Number.isFinite(wb) && (wa - target) * (wb - target) < 0) {
+        const rm = bisectTargetRm(target, weightAt, a, b, wa);
+        if (matches(weightAt(rm))) candidates.push(rm);
+      }
+      low = high;
+      lowWeight = highWeight;
+    }
+  }
+
+  return candidates.reduce((nearest, rm) => {
+    return Math.abs(rm - currentRm) < Math.abs(nearest - currentRm) ? rm : nearest;
+  }, Infinity);
 }
 
 function fmtRmLabel(rm) {
@@ -307,13 +354,12 @@ function generateIntervalRows(mode) {
 
 /* ==================== RENDER CALCULATOR ==================== */
 function renderCalc(core) {
-  const { env, intW, rec14, rec20, activeMax, hasCustom, lfw } = core;
-  const rng = state.ranges || DEFAULT_STATE.ranges;
+  const { env, intW, rec14, rec20, activeMax, hasCustom, predSource, lfw } = core;
 
   document.getElementById('out-rec14').textContent = Number.isFinite(rec14) ? fmtKg(rec14) : 'Err';
   document.getElementById('out-rec20').textContent = Number.isFinite(rec20) ? fmtKg(rec20) : 'Err';
-  const use14 = !hasCustom && state.reps <= rng.heavyMax && Number.isFinite(rec14);
-  const use20 = !hasCustom && !use14 && Number.isFinite(rec20);
+  const use14 = predSource === 'rec14' && Number.isFinite(rec14);
+  const use20 = predSource === 'rec20' && Number.isFinite(rec20);
   const p14 = document.getElementById('pred-col-14');
   const p20 = document.getElementById('pred-col-20');
   p14.classList.toggle('active', use14);
@@ -321,7 +367,8 @@ function renderCalc(core) {
   p14.classList.toggle('editable-max', true);
   p20.classList.toggle('editable-max', true);
   document.getElementById('out-active-max').textContent = Number.isFinite(activeMax) ? fmtKg(activeMax) : 'Err';
-  document.getElementById('out-custom-row').classList.toggle('hidden', !hasCustom);
+  document.getElementById('out-active-max-label').textContent = hasCustom ? 'Custom 1RM override:' : 'Active predicted 1RM:';
+  document.getElementById('out-custom-row').classList.toggle('hidden', !hasCustom && (!fxMode || predSource !== 'active'));
 
   const errEl = document.getElementById('solverErrBanner');
   if (errEl) {
@@ -352,7 +399,7 @@ function renderCalc(core) {
     pinnedCard.classList.add('hidden');
   }
 
-  // Single Unbroken RM Table (1-RM .. 55-RM, every RM & Weight editable with 3-way lock solver)
+  // Single RM table with editable RM and Weight cells
   const uniEl = document.getElementById('out-unified');
   if (uniEl) {
     uniEl.innerHTML = state.uniRows
@@ -371,43 +418,18 @@ function renderCalc(core) {
           ? fmtKg(displayW)
           : `<span class="cell-err" title="Impossible value for ${solved.fn}">Err</span>`;
         const delBtn = row.custom ? `<button type="button" class="uni-del" data-del-row="${row.id}" aria-label="Remove row">×</button>` : '';
-        const bpAttrs = bpStr ? ` data-fx-id="bp-${row.id}" data-fx-fn="MAX_REPS_BP" data-fx-call="MAX_REPS_BP(w, intW, predMax)" data-fx-vars="intW,predMax"` : '';
+        const bpAttrs = bpStr ? ` data-fx-id="bp-${row.id}" data-fx-fn="MAX_REPS_BP" data-fx-call="MAX_REPS_BP(rowWeight, intW, predMax)" data-fx-row-weight="${displayW}"` : '';
+        const weightAttrs = hasPinnedErr ? '' : ` data-fx-id="uni-${row.id}" data-fx-fn="${solved.fn}" data-fx-call="${solved.call}" data-fx-target-reps="${row.rm}"`;
         return `
           <div class="uni-row" data-row-id="${row.id}">
             <div class="uni-rm uni-cell-edit" data-edit-cell="rm" data-row-id="${row.id}">${rmHtml}</div>
             <div class="uni-zone"><span>${row.zone || ''}</span><span class="uni-fn-tag mono">${solved.fn}</span></div>
-            <div class="uni-w uni-cell-edit mono" data-edit-cell="w" data-row-id="${row.id}" data-fx-id="uni-${row.id}" data-fx-fn="${solved.fn}" data-fx-call="${solved.call}" data-fx-vars="${solved.vars}">${wHtml}</div>
+            <div class="uni-w uni-cell-edit mono" data-edit-cell="w" data-row-id="${row.id}"${weightAttrs}>${wHtml}</div>
             <div class="uni-bp mono"${bpAttrs}>${bpStr}${delBtn}</div>
           </div>`;
       })
       .join('');
   }
-
-  // Collapsible Drop-Set Ladder
-  const rA1 = env.LOOKUP_REPS(state.lk1, intW, activeMax);
-  const rV1 = env.REPSV3(state.lk1, intW, rec20);
-  const lk1a = document.getElementById('out-lk1-a');
-  const lk1v = document.getElementById('out-lk1-v');
-  if (lk1a) lk1a.textContent = Number.isFinite(rA1) ? `${rA1.toFixed(1)}-RM` : '--';
-  if (lk1v) lk1v.textContent = fmt(rV1, 1);
-
-  const ladderEl = document.getElementById('out-ladder-rows');
-  if (ladderEl) {
-    const ladderRest = [1, 2, 3].map((i) => state.lk1 - i * state.lkStep);
-    ladderEl.innerHTML = ladderRest
-      .map((ld) => {
-        const rA = env.LOOKUP_REPS(ld, intW, activeMax);
-        const rV = env.REPSV3(ld, intW, rec20);
-        return `
-          <div class="${Number.isFinite(rA) ? 'lk-rm-dark' : 'lk-rm-dash'} mono" data-fx-id="lad-a-${ld}" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(${ld}, intW, predMax)" data-fx-vars="intW,predMax">${Number.isFinite(rA) ? rA.toFixed(1) + '-RM' : '--'}</div>
-          <div class="kg-cell mono">${fmtKg(ld)}</div>
-          <div></div>
-          <div class="lk-v3 mono" data-fx-id="lad-v-${ld}" data-fx-fn="REPSV3" data-fx-call="REPSV3(${ld}, intW, rec20)" data-fx-vars="intW,rec20">${fmt(rV, 1)}</div>`;
-      })
-      .join('');
-  }
-
-  renderMiniChart(env, intW, activeMax, rec20);
 
   // Mode B (% Table removed — guarded if present)
   const pctTbl = document.getElementById('out-pct-table');
@@ -419,14 +441,13 @@ function renderCalc(core) {
           const kg = env.PCT_WEIGHT(r.pct, intW, activeMax);
           return `<tr>
             <td class="mono muted">${r.pct}</td>
-            <td class="num mono" data-fx-id="pct-${r.pct}" data-fx-fn="PCT_WEIGHT" data-fx-call="PCT_WEIGHT(${r.pct}, intW, predMax)" data-fx-vars="intW,predMax"><strong>${fmtKg(kg, 0)}</strong></td>
+            <td class="num mono" data-fx-id="pct-${r.pct}" data-fx-fn="PCT_WEIGHT" data-fx-call="PCT_WEIGHT(${r.pct}, intW, predMax)"><strong>${fmtKg(kg, 0)}</strong></td>
             <td class="num mono">${r.bpReps < 10 ? r.bpReps.toFixed(1) : Math.round(r.bpReps)}</td>
             <td class="num mono muted">${r.bpReps95 === null ? '—' : r.bpReps95 < 10 ? r.bpReps95.toFixed(1) : Math.round(r.bpReps95)}</td>
           </tr>`;
         }).join('')}
       </tbody>`;
   }
-  renderBpChart('bpChartInline', env, intW, activeMax);
 
   // Mode C: Group Reps
   const g = state.group;
@@ -460,10 +481,72 @@ function renderCalc(core) {
     </tbody>`;
 }
 
-/* ==================== CHARTS (PLOTS ALL ACTIVE LIST POINTS WITH NUMBERS) ==================== */
-function renderMiniChart(env, intW, activeMax, rec20) {
-  const svg = document.getElementById('miniChart');
-  const W = 400, H = 172, pad = { top: 20, right: 18, bottom: 26, left: 40 };
+function renderDropSetLadder(core) {
+  const { env, intW, activeMax, rec20 } = core;
+  const rA1 = env.LOOKUP_REPS(state.lk1, intW, activeMax);
+  const rV1 = env.REPSV3(state.lk1, intW, rec20);
+  const lk1a = document.getElementById('out-lk1-a');
+  const lk1v = document.getElementById('out-lk1-v');
+  if (lk1a) lk1a.textContent = Number.isFinite(rA1) ? `${rA1.toFixed(1)}-RM` : '--';
+  if (lk1v) lk1v.textContent = fmt(rV1, 1);
+
+  const ladderEl = document.getElementById('out-ladder-rows');
+  if (ladderEl) {
+    const ladderRest = [1, 2, 3].map((i) => state.lk1 - i * state.lkStep);
+    ladderEl.innerHTML = ladderRest
+      .map((ld, index) => {
+        const drop = index + 1;
+        const rA = env.LOOKUP_REPS(ld, intW, activeMax);
+        const rV = env.REPSV3(ld, intW, rec20);
+        return `
+          <div class="${Number.isFinite(rA) ? 'lk-rm-dark' : 'lk-rm-dash'} mono" data-fx-id="lad-a-${drop}" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(lk1 - ${drop} * lkStep, intW, predMax)">${Number.isFinite(rA) ? rA.toFixed(1) + '-RM' : '--'}</div>
+          <div class="kg-cell mono">${fmtKg(ld)}</div>
+          <div></div>
+          <div class="lk-v3 mono" data-fx-id="lad-v-${drop}" data-fx-fn="REPSV3" data-fx-call="REPSV3(lk1 - ${drop} * lkStep, intW, rec20)">${fmt(rV, 1)}</div>`;
+      })
+      .join('');
+  }
+}
+
+/* ==================== CALC GRAPH ==================== */
+const graphViews = {
+  list: { label: 'Active list, weight in kilograms by RM', render: renderActiveListChart },
+  models: { label: 'Strength models, weight in kilograms by RM', render: renderStrengthModelsChart },
+  'max-reps': { label: 'Maximum reps by weight in kilograms', render: renderMaxRepsChart },
+};
+const graphButtons = document.querySelectorAll('[data-graph-view]');
+const graphKeys = document.querySelectorAll('[data-graph-key]');
+const graphSvg = document.getElementById('calcGraph');
+const graphReadout = document.getElementById('graphReadout');
+const graphTip = document.getElementById('calcGraphTip');
+const graphWrap = document.getElementById('calcGraphWrap');
+const graphEmpty = document.getElementById('calcGraphEmpty');
+
+graphButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    state.graphView = button.dataset.graphView;
+    save();
+    renderCalcGraph(getCore());
+  });
+});
+
+function renderCalcGraph(core) {
+  const view = Object.hasOwn(graphViews, state.graphView) ? state.graphView : 'list';
+  const chart = graphViews[view];
+  graphButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.graphView === view)));
+  graphKeys.forEach((key) => key.classList.toggle('hidden', key.dataset.graphKey !== view));
+  graphTip.classList.add('hidden');
+  graphReadout.textContent = 'Tap or hover';
+  graphSvg.replaceChildren();
+  graphSvg.setAttribute('aria-label', chart.label);
+  chart.render(graphSvg, core);
+  const empty = !graphSvg.hasChildNodes();
+  graphSvg.classList.toggle('hidden', empty);
+  graphEmpty.classList.toggle('hidden', !empty);
+}
+
+function renderActiveListChart(svg, { env, intW, activeMax, rec20 }) {
+  const W = 420, H = 205, pad = { top: 20, right: 18, bottom: 26, left: 40 };
   const pw = W - pad.left - pad.right, ph = H - pad.top - pad.bottom;
 
   // Gather active list points with solved weights
@@ -513,7 +596,7 @@ function renderMiniChart(env, intW, activeMax, rec20) {
   listPts.forEach((p, idx) => {
     const cx = sx(p.r);
     const cy = sy(p.w);
-    ptDots += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.8" fill="var(--bg)" stroke="#b21f1f" stroke-width="1.6"/>`;
+    ptDots += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="2.8" fill="var(--bg)" stroke="var(--red)" stroke-width="1.6"/>`;
     const isLast = idx === listPts.length - 1;
     if (cx - lastLblX >= 28 || (isLast && cx - lastLblX >= 18)) {
       const lbl = Math.round(p.w);
@@ -530,9 +613,9 @@ function renderMiniChart(env, intW, activeMax, rec20) {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.innerHTML = `
     ${grid}
-    <path d="${lineD}" fill="none" stroke="#b21f1f" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="${lineD}" fill="none" stroke="var(--red)" stroke-width="1.8" stroke-linecap="round"/>
     ${ptDots}
-    <circle cx="${recX.toFixed(1)}" cy="${recY.toFixed(1)}" r="4.5" fill="#b21f1f" stroke="#ffffff" stroke-width="2"/>
+    <circle cx="${recX.toFixed(1)}" cy="${recY.toFixed(1)}" r="4.5" fill="var(--red)" stroke="#ffffff" stroke-width="2"/>
     <line id="miniGuide" x1="0" y1="${pad.top}" x2="0" y2="${H - pad.bottom}" stroke="#9aa0a6" stroke-dasharray="3 3" opacity="0"/>
     <circle id="miniDot" cx="0" cy="0" r="4" fill="#222" stroke="#fff" stroke-width="1.5" opacity="0"/>
     <rect id="miniHit" x="${pad.left}" y="${pad.top}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair"/>
@@ -541,7 +624,6 @@ function renderMiniChart(env, intW, activeMax, rec20) {
   const hit = svg.querySelector('#miniHit');
   const guide = svg.querySelector('#miniGuide');
   const dot = svg.querySelector('#miniDot');
-  const readout = document.getElementById('miniHoverReadout');
 
   const update = (clientX) => {
     const rect = svg.getBoundingClientRect();
@@ -564,26 +646,25 @@ function renderMiniChart(env, intW, activeMax, rec20) {
     dot.setAttribute('cx', gx);
     dot.setAttribute('cy', gy);
     dot.setAttribute('opacity', '1');
-    readout.textContent = `${r % 1 === 0 ? r : r.toFixed(1)}-RM → ${fmtKg(w)}`;
+    graphReadout.textContent = `${r % 1 === 0 ? r : r.toFixed(1)}-RM → ${fmtKg(w)}`;
   };
 
-  hit.addEventListener('mousemove', (e) => update(e.clientX));
-  hit.addEventListener('touchmove', (e) => { if (e.touches[0]) update(e.touches[0].clientX); }, { passive: true });
-  hit.addEventListener('mouseleave', () => {
+  hit.addEventListener('pointermove', (e) => update(e.clientX));
+  hit.addEventListener('pointerdown', (e) => update(e.clientX));
+  hit.addEventListener('pointerleave', () => {
     guide.setAttribute('opacity', '0');
     dot.setAttribute('opacity', '0');
-    readout.textContent = 'Tap or hover';
+    graphReadout.textContent = 'Tap or hover';
   });
 }
 
-function renderBpChart(svgId, env, intW, activeMax) {
-  const bpSvg = document.getElementById(svgId);
-  if (!bpSvg) return;
+function renderMaxRepsChart(svg, { env, intW, activeMax }) {
   const bW = 420, bH = 205, bp = { top: 14, right: 20, bottom: 26, left: 40 };
   const bpw = bW - bp.left - bp.right, bph = bH - bp.top - bp.bottom;
   const s1 = [], s2 = [];
   PERCENTAGE_TABLE_ROWS.forEach((row) => {
     const kg = env.PCT_WEIGHT(row.pct, intW, activeMax);
+    if (!Number.isFinite(kg)) return;
     if (row.bpReps <= 80) s1.push({ x: kg, y: row.bpReps });
     if (row.bpReps95 !== null && row.bpReps95 <= 80) s2.push({ x: kg, y: row.bpReps95 });
   });
@@ -598,7 +679,7 @@ function renderBpChart(svgId, env, intW, activeMax) {
   let bGrid = '';
   [0, 20, 40, 60, 80].forEach((y) => {
     const yy = bsy(y);
-    bGrid += `<line x1="${bp.left}" y1="${yy}" x2="${bW - bp.right}" y2="${yy}" stroke="#f0f1f4"/>`;
+    bGrid += `<line x1="${bp.left}" y1="${yy}" x2="${bW - bp.right}" y2="${yy}" stroke="var(--line)"/>`;
     bGrid += `<text x="${bp.left - 6}" y="${yy + 3.5}" text-anchor="end" fill="#9aa0a6" font-size="10" font-family="JetBrains Mono">${y}</text>`;
   });
   for (let i = 0; i <= 4; i++) {
@@ -610,15 +691,13 @@ function renderBpChart(svgId, env, intW, activeMax) {
     const dots = arr.map((p) => `<circle cx="${bsx(p.x).toFixed(1)}" cy="${bsy(p.y).toFixed(1)}" r="2.8" fill="${color}"/>`).join('');
     return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2"/>${dots}`;
   };
-  bpSvg.innerHTML = bGrid + drawBp(s1, '#c87a28') + drawBp(s2, '#17697a');
+  svg.setAttribute('viewBox', `0 0 ${bW} ${bH}`);
+  svg.innerHTML = bGrid + drawBp(s1, 'var(--amber)') + drawBp(s2, 'var(--teal)');
 }
 
-function renderDiagramsPage(core) {
-  const { env, intW, activeMax, rec20, recType } = core;
+function renderStrengthModelsChart(svg, { env, intW, activeMax, rec20 }) {
   document.getElementById('diagCurveName').textContent = state.curve;
-
-  const svg = document.getElementById('fullChart');
-  const W = 420, H = 225, pad = { top: 14, right: 18, bottom: 26, left: 44 };
+  const W = 420, H = 205, pad = { top: 14, right: 18, bottom: 26, left: 44 };
   const pw = W - pad.left - pad.right, ph = H - pad.top - pad.bottom;
 
   const pH = [], pV = [], pE = [];
@@ -639,26 +718,26 @@ function renderDiagramsPage(core) {
   for (let i = 0; i <= 4; i++) {
     const val = minY + (spanY * i) / 4;
     const yy = sy(val);
-    grid += `<line x1="${pad.left}" y1="${yy}" x2="${W - pad.right}" y2="${yy}" stroke="#f0f1f4"/>`;
+    grid += `<line x1="${pad.left}" y1="${yy}" x2="${W - pad.right}" y2="${yy}" stroke="var(--line)"/>`;
     grid += `<text x="${pad.left - 6}" y="${yy + 3.5}" text-anchor="end" fill="#9aa0a6" font-size="10" font-family="JetBrains Mono">${Math.round(val)}</text>`;
   }
   [1, 10, 20, 30, 40, 55].forEach((r) => {
     grid += `<text x="${sx(r)}" y="${H - 6}" text-anchor="middle" fill="#9aa0a6" font-size="10" font-family="JetBrains Mono">${r}RM</text>`;
   });
 
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.innerHTML = `
     ${grid}
-    <path d="${toD(pE)}" fill="none" stroke="#c87a28" stroke-width="1.8" stroke-dasharray="4 3"/>
-    <path d="${toD(pV)}" fill="none" stroke="#2563eb" stroke-width="2.2"/>
-    <path d="${toD(pH)}" fill="none" stroke="#b21f1f" stroke-width="2.4"/>
+    <path d="${toD(pE)}" fill="none" stroke="var(--amber)" stroke-width="1.8" stroke-dasharray="4 3"/>
+    <path d="${toD(pV)}" fill="none" stroke="var(--blue)" stroke-width="2.2"/>
+    <path d="${toD(pH)}" fill="none" stroke="var(--red)" stroke-width="2.4"/>
     <line id="fGuide" x1="0" y1="${pad.top}" x2="0" y2="${H - pad.bottom}" stroke="#6b7280" stroke-dasharray="3 3" opacity="0"/>
     <rect id="fHit" x="${pad.left}" y="${pad.top}" width="${pw}" height="${ph}" fill="transparent" style="cursor:crosshair"/>
   `;
 
-  const tip = document.getElementById('fullChartTip');
-  const wrap = document.getElementById('fullChartWrap');
+  const hit = svg.querySelector('#fHit');
   const guide = svg.querySelector('#fGuide');
-  svg.querySelector('#fHit').addEventListener('mousemove', (e) => {
+  const update = (e) => {
     const rect = svg.getBoundingClientRect();
     const rx = ((e.clientX - rect.left) / rect.width) * W;
     const r = Math.max(1, Math.min(55, Math.round(1 + ((rx - pad.left) / pw) * 54)));
@@ -668,22 +747,27 @@ function renderDiagramsPage(core) {
     const wH = r <= 14 ? env.XRMV3H(intW, activeMax, r) : NaN;
     const wV = r >= 5 && r <= 24 ? env.XRMV3(r, intW, rec20) : NaN;
     const wE = env.XRM(r, intW, activeMax, state.curve);
-    tip.innerHTML = `<strong>${r}-RM</strong><br>` +
+    graphTip.innerHTML = `<strong>${r}-RM</strong><br>` +
       (Number.isFinite(wH) ? `1–14RM: ${fmtKg(wH)}<br>` : '') +
       (Number.isFinite(wV) ? `5–20RM: ${fmtKg(wV)}<br>` : '') +
       `${state.curve}: ${fmtKg(wE)}`;
-    tip.classList.remove('hidden');
-    const wr = wrap.getBoundingClientRect();
-    tip.style.left = `${Math.min(e.clientX - wr.left + 10, wr.width - 135)}px`;
-    tip.style.top = `${Math.max(6, e.clientY - wr.top - 10)}px`;
-  });
-  svg.querySelector('#fHit').addEventListener('mouseleave', () => {
+    graphTip.classList.remove('hidden');
+    const bounds = graphWrap.getBoundingClientRect();
+    const left = Math.max(0, Math.min(e.clientX - bounds.left + 10, bounds.width - graphTip.offsetWidth));
+    graphTip.style.left = `${left}px`;
+    graphTip.style.top = `${Math.max(6, e.clientY - bounds.top - 10)}px`;
+  };
+  hit.addEventListener('pointermove', update);
+  hit.addEventListener('pointerdown', update);
+  hit.addEventListener('pointerleave', () => {
     guide.setAttribute('opacity', '0');
-    tip.classList.add('hidden');
+    graphTip.classList.add('hidden');
   });
+}
 
-  renderBpChart('bpChart', env, intW, activeMax);
-
+function renderDiagramsPage(core) {
+  renderCalcGraph(core);
+  const { env, intW, activeMax, recType } = core;
   const protos = {
     upper: [
       { rm: 4, reps: 3, drop: 0 },
@@ -795,7 +879,7 @@ function renderBenchmarks(core) {
 
 /* ==================== FORMULAS PAGE ==================== */
 function renderFormulasPage(core) {
-  const { env, errors, sysVars } = core;
+  const { env, sysVars } = core;
 
   const scratchRes = evalExpression(state.scratchExpr, env);
   const scratchEl = document.getElementById('out-scratch');
@@ -823,96 +907,38 @@ function renderFormulasPage(core) {
     .map(([k, v]) => `<div class="sysvar-chip"><strong>${k}</strong><span>${typeof v === 'number' ? fmt(v, 1) : `"${v}"`}</span></div>`)
     .join('');
 
-  const varsEl = document.getElementById('out-named-vars');
-  varsEl.innerHTML = state.namedVars
-    .map((v, idx) => {
-      const err = errors[`var:${v.name}`];
-      const liveVal = env[v.name];
-      return `<div class="var-row">
-        <div class="var-left">
-          <div class="var-name">${v.name} <span class="muted" style="font-weight:500;font-size:11px;">= ${typeof liveVal === 'number' ? fmt(liveVal, 3) : liveVal}</span></div>
-          <div class="var-desc">${err ? `<span style="color:var(--red)">${err}</span>` : (v.desc || 'Custom variable')}</div>
-        </div>
-        <div class="var-right">
-          <div class="edit-box sm"><input class="v-edit mono" data-idx="${idx}" type="text" value="${v.value}" /></div>
-          ${!v.builtin ? `<button type="button" class="fn-mini-btn v-del" data-idx="${idx}">Del</button>` : ''}
-        </div>
-      </div>`;
-    })
-    .join('');
-
-  varsEl.querySelectorAll('.v-edit').forEach((inp) =>
-    inp.addEventListener('change', (e) => {
-      state.namedVars[Number(e.target.dataset.idx)].value = e.target.value;
-      save();
-      renderAll(true);
-    })
-  );
-  varsEl.querySelectorAll('.v-del').forEach((btn) =>
-    btn.addEventListener('click', (e) => {
-      state.namedVars.splice(Number(e.target.dataset.idx), 1);
-      save();
-      renderAll(true);
-    })
-  );
-
-  const fnsEl = document.getElementById('out-named-fns');
-  fnsEl.innerHTML = state.namedFunctions
-    .map((f, idx) => {
-      const err = errors[`fn:${f.name}`];
-      const def = DEFAULT_NAMED_FUNCTIONS.find((d) => d.name === f.name);
-      const isMod = def && (def.expr !== f.expr || def.params.join(',') !== f.params.join(','));
-      return `<div class="fn-card ${err ? 'has-error' : ''}">
-        <div class="fn-head">
-          <span class="fn-sig">${f.name}(${f.params.join(', ')})</span>
-          <div style="display:flex;gap:4px;">
-            ${isMod ? `<button type="button" class="fn-mini-btn fn-reset" data-idx="${idx}">Reset</button>` : ''}
-            ${!f.builtin ? `<button type="button" class="fn-mini-btn fn-del" data-idx="${idx}">Delete</button>` : ''}
-          </div>
-        </div>
-        ${f.desc ? `<div class="fn-desc">${f.desc}</div>` : ''}
-        <div class="edit-box full"><textarea class="fn-expr mono" data-idx="${idx}" rows="2">${f.expr}</textarea></div>
-        <div class="fn-meta-row">
-          <span class="fn-status ${err ? 'err' : 'ok'}">${err ? `Err: ${err}` : 'OK'}</span>
-          <span class="muted">params: <input class="fn-params mono" data-idx="${idx}" value="${f.params.join(', ')}" style="width:110px;border:none;background:transparent;color:var(--red);font-weight:600;font-size:11px;outline:none;"/></span>
-        </div>
-      </div>`;
-    })
-    .join('');
-
-  fnsEl.querySelectorAll('.fn-expr').forEach((ta) =>
-    ta.addEventListener('change', (e) => {
-      state.namedFunctions[Number(e.target.dataset.idx)].expr = e.target.value;
-      save();
-      renderAll(true);
-    })
-  );
-  fnsEl.querySelectorAll('.fn-params').forEach((inp) =>
-    inp.addEventListener('change', (e) => {
-      state.namedFunctions[Number(e.target.dataset.idx)].params = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
-      save();
-      renderAll(true);
-    })
-  );
-  fnsEl.querySelectorAll('.fn-reset').forEach((btn) =>
-    btn.addEventListener('click', (e) => {
-      const i = Number(e.target.dataset.idx);
-      const def = DEFAULT_NAMED_FUNCTIONS.find((d) => d.name === state.namedFunctions[i].name);
-      if (def) state.namedFunctions[i] = structuredClone(def);
-      save();
-      renderAll(true);
-    })
-  );
-  fnsEl.querySelectorAll('.fn-del').forEach((btn) =>
-    btn.addEventListener('click', (e) => {
-      state.namedFunctions.splice(Number(e.target.dataset.idx), 1);
-      save();
-      renderAll(true);
-    })
-  );
+  document.getElementById('out-named-vars').innerHTML = DEFAULT_NAMED_VARS.map((variable) => `
+    <div class="var-row">
+      <div class="var-left">
+        <div class="var-name">${variable.name} = ${env[variable.name]}</div>
+        <div class="var-desc">${variable.desc}</div>
+      </div>
+    </div>`
+  ).join('');
+  document.getElementById('out-named-fns').innerHTML = DEFAULT_NAMED_FUNCTIONS.map((fn) => `
+    <div class="fn-card">
+      <div class="fn-sig">${fn.name}(${fn.params.join(', ')})</div>
+      <div class="fn-desc">${fn.desc}</div>
+      <div class="formula-definition mono">${fn.expr}</div>
+    </div>`
+  ).join('');
 }
 
 /* ==================== SYNC & EVENTS ==================== */
+const liftPresets = [...document.querySelectorAll('#liftPresets .lift-pill')];
+const bestLikeTag = document.getElementById('bestLikeTag');
+
+function syncLiftPreset() {
+  let label = `${Math.round(state.bwp * 100)}% BW`;
+  liftPresets.forEach((button) => {
+    const active = Math.abs(Number(button.dataset.bwp) - state.bwp) < 1e-6;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+    if (active) label = `${button.querySelector('.lift-name').textContent}-like`;
+  });
+  if (bestLikeTag.textContent !== label) bestLikeTag.textContent = label;
+}
+
 function syncUI() {
   document.getElementById('in-bw').value = state.bw;
   document.getElementById('in-weight').value = state.weight;
@@ -931,9 +957,6 @@ function syncUI() {
   if (fM) fM.value = rng.midFn;
   const fHi = document.getElementById('in-fn-high');
   if (fHi) fHi.value = rng.highFn;
-  document.querySelectorAll('#lockSeg .lock-btn').forEach((b) =>
-    b.classList.toggle('active', b.dataset.lock === (state.lockVar || 'max'))
-  );
   const im = state.intvMode || 'reptopia';
   document.querySelectorAll('#intvPills .intv-pill').forEach((b) =>
     b.classList.toggle('active', b.dataset.intv === im)
@@ -991,34 +1014,26 @@ function syncUI() {
   document.querySelectorAll('.theme-pill').forEach((b) => b.classList.toggle('active', b.dataset.theme === (state.theme || 'light')));
   document.querySelectorAll('.hand-pill').forEach((b) => b.classList.toggle('active', b.dataset.hand === (state.handMode || 'center')));
 
-  const bwpNames = { 0: 'barbell', 0.2: 'deadlift', 0.6: 'squat', 0.95: 'pull-up', 1: 'bodywt' };
-  const hintEl = document.getElementById('bwpHint');
-  if (hintEl) hintEl.textContent = bwpNames[state.bwp] || `${Math.round(state.bwp * 100)}% BW`;
-
-  document.querySelectorAll('#liftPresets .lift-pill').forEach((c) => {
-    c.classList.toggle('active', Math.abs(Number(c.dataset.bwp) - state.bwp) < 1e-6);
-  });
+  syncLiftPreset();
+  syncProfile();
 
   const isStart = state.page === 'start';
-  document.getElementById('tabbar').classList.toggle('hidden', isStart);
+  document.getElementById('tutorialFooter').classList.toggle('hidden', state.page !== 'calc');
   document.getElementById('topSettingsDock').classList.toggle('hidden', isStart);
-
-  document.querySelectorAll('.tab-item').forEach((b) => {
-    const a = b.dataset.page === state.page;
-    b.classList.toggle('active', a);
-    b.setAttribute('aria-selected', String(a));
-  });
   document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${state.page}`));
 
   document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.calcMode));
   document.querySelectorAll('.mode-panel').forEach((p) => p.classList.toggle('active', p.id === `mode-${state.calcMode}`));
   document.querySelectorAll('.proto-pill').forEach((b) => b.classList.toggle('active', b.dataset.proto === state.protoTab));
+
+  if (fxSelectedId && !getSelectedFxResult()) refreshFxBar();
 }
 
 function renderAll(skipSync = false) {
   if (!skipSync) syncUI();
   const core = getCore();
   renderCalc(core);
+  renderDropSetLadder(core);
   renderDiagramsPage(core);
   renderBenchmarks(core);
   renderFormulasPage(core);
@@ -1041,7 +1056,7 @@ function bindNum(id, setter) {
 bindNum('in-bw', (v) => (state.bw = v));
 bindNum('in-weight', (v) => (state.weight = v));
 bindNum('in-reps', (v) => (state.reps = v));
-bindNum('in-bwp', (v) => { state.bwp = v; syncUI(); });
+bindNum('in-bwp', (v) => { state.bwp = v; syncLiftPreset(); });
 bindNum('in-lk1', (v) => (state.lk1 = v));
 bindNum('in-lkstep', (v) => (state.lkStep = v));
 bindNum('in-rng-heavy', (v) => { state.ranges.heavyMax = v; });
@@ -1057,16 +1072,6 @@ bindNum('in-rng-mid', (v) => { state.ranges.midMax = v; });
     renderAll(true);
   });
 });
-
-// Lock Bar (3-Way Solver: 1RM | Weight | Reps)
-document.querySelectorAll('#lockSeg .lock-btn').forEach((btn) =>
-  btn.addEventListener('click', () => {
-    state.lockVar = btn.dataset.lock;
-    lastSolverErr = '';
-    save();
-    syncUI();
-  })
-);
 
 // Interval Presets / Linear / Geometric / Fibonacci
 document.querySelectorAll('#intvPills .intv-pill').forEach((btn) =>
@@ -1107,7 +1112,7 @@ document.getElementById('btn-add-row')?.addEventListener('click', () => {
   renderAll(true);
 });
 
-// Inline 3-Way Cell Editing in Unified List (RM or Weight kg)
+// Inline RM or Weight editing
 document.getElementById('out-unified')?.addEventListener('click', (e) => {
   const del = e.target.closest('[data-del-row]');
   if (del) {
@@ -1131,7 +1136,7 @@ document.getElementById('out-unified')?.addEventListener('click', (e) => {
 
   const inp = document.createElement('input');
   inp.type = 'number';
-  inp.step = kind === 'rm' ? '0.5' : '0.5';
+  inp.step = 'any';
   inp.inputMode = 'decimal';
   inp.className = 'uni-inline-in';
   inp.value = initVal;
@@ -1152,51 +1157,7 @@ document.getElementById('out-unified')?.addEventListener('click', (e) => {
       renderAll(true);
       return;
     }
-    lastSolverErr = '';
-    const c = getCore();
-    const lock = state.lockVar || 'max';
-
-    if (kind === 'rm') {
-      row.rm = v;
-      row.pinnedW = null;
-      row.err = '';
-      if (lock === 'weight') {
-        // Weight stays fixed, RM changed -> solve new 1RM (shift curve)
-        const baseW = Number.isFinite(curSolvedW) ? curSolvedW : state.weight;
-        const nextMax = solveMaxForLift(baseW, v, c.intW, c.env);
-        state.weight = +baseW.toFixed(1);
-        state.reps = v;
-        state.customMax = '';
-        if (!Number.isFinite(nextMax)) {
-          lastSolverErr = `Impossible 1RM for ${state.weight} kg × ${v} reps`;
-        }
-      }
-    } else if (kind === 'w') {
-      if (lock === 'max') {
-        // 1RM locked, Weight changed -> solve RM for this row
-        const solvedRm = solveRepsForWeight(v, c.intW, c.activeMax, c.rec20, c.env);
-        if (Number.isFinite(solvedRm) && solvedRm > 0) {
-          row.rm = +solvedRm.toFixed(1);
-          row.pinnedW = null;
-          row.err = '';
-        } else {
-          row.pinnedW = v;
-          row.err = `Impossible weight (${v} kg) for ${fmtKg(c.activeMax)} 1RM`;
-          lastSolverErr = row.err;
-        }
-      } else {
-        // Reps (or Weight) locked, Weight changed -> solve new 1RM (shift curve)
-        const nextMax = solveMaxForLift(v, row.rm, c.intW, c.env);
-        state.weight = v;
-        state.reps = row.rm;
-        state.customMax = '';
-        row.pinnedW = null;
-        row.err = '';
-        if (!Number.isFinite(nextMax)) {
-          lastSolverErr = `Impossible 1RM for ${v} kg × ${row.rm} reps`;
-        }
-      }
-    }
+    applyRowEdit(row, kind, v);
     save();
     renderAll();
   };
@@ -1236,29 +1197,7 @@ document.getElementById('out-unified')?.addEventListener('click', (e) => {
       const newMax = Number(inp.value);
       if (!Number.isFinite(newMax)) { renderAll(true); return; }
       lastSolverErr = '';
-      const c = getCore();
-      const lock = state.lockVar || 'max';
-      if (lock === 'max') {
-        state.customMax = newMax;
-      } else if (lock === 'reps') {
-        const nextW = solveWeightForRm(state.reps, c.intW, newMax, newMax, c.env).val;
-        if (Number.isFinite(nextW)) {
-          state.weight = +nextW.toFixed(1);
-          state.customMax = '';
-        } else {
-          state.customMax = newMax;
-          lastSolverErr = `Impossible weight for ${newMax} kg 1RM at ${state.reps} reps`;
-        }
-      } else if (lock === 'weight') {
-        const nextR = solveRepsForWeight(state.weight, c.intW, newMax, newMax, c.env);
-        if (Number.isFinite(nextR) && nextR > 0) {
-          state.reps = +nextR.toFixed(1);
-          state.customMax = '';
-        } else {
-          state.customMax = newMax;
-          lastSolverErr = `Impossible reps for ${state.weight} kg at ${newMax} kg 1RM`;
-        }
-      }
+      state.customMax = newMax;
       save();
       renderAll();
     };
@@ -1297,18 +1236,22 @@ document.getElementById('in-curve').addEventListener('change', (e) => {
   renderAll(true);
 });
 
-document.getElementById('btn-enter-app').addEventListener('click', () => {
-  state.seenStart = true;
-  state.page = 'calc';
-  save();
+function openPage(page) {
+  state.page = page;
   syncUI();
-});
+  if (fxSelectedId) {
+    fxSelectedId = null;
+    closeFxDefinition();
+    refreshFxBar(getCore());
+  }
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('btn-enter-app').addEventListener('click', () => openPage('calc'));
 
 document.getElementById('btn-show-install').addEventListener('click', () => {
   closeSettings();
-  state.page = 'start';
-  save();
-  syncUI();
+  openPage('start');
 });
 
 // ==================== SETTINGS POPUP ====================
@@ -1320,17 +1263,72 @@ document.getElementById('btn-open-settings').addEventListener('click', openSetti
 document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
 settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
 
-document.getElementById('btn-open-levels').addEventListener('click', () => {
-  closeSettings();
-  state.page = 'benchmarks';
-  save();
-  syncUI();
+document.querySelectorAll('[data-open-experiment]').forEach((button) => {
+  button.addEventListener('click', () => {
+    closeSettings();
+    openPage(button.dataset.openExperiment);
+  });
 });
 
-document.getElementById('btn-back-calc').addEventListener('click', () => {
-  state.page = 'calc';
+const profileToggle = document.getElementById('in-profile-enabled');
+const profileFields = document.getElementById('profileFields');
+const profileAge = document.getElementById('in-profile-age');
+const profileSexButtons = document.querySelectorAll('[data-profile-sex]');
+
+function syncProfile() {
+  profileToggle.checked = state.profile.enabled;
+  profileFields.classList.toggle('hidden', !state.profile.enabled);
+  profileAge.value = state.profile.age ?? '';
+  for (const button of profileSexButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.profileSex === state.profile.sex));
+  }
+}
+
+profileToggle.addEventListener('change', () => {
+  state.profile.enabled = profileToggle.checked;
+  syncProfile();
   save();
-  syncUI();
+});
+
+profileSexButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    const sex = button.dataset.profileSex;
+    state.profile.sex = state.profile.sex === sex ? null : sex;
+    syncProfile();
+    save();
+  });
+});
+
+profileAge.addEventListener('input', () => {
+  if (!profileAge.validity.valid) return;
+  state.profile.age = Number.isFinite(profileAge.valueAsNumber) ? profileAge.valueAsNumber : null;
+  save();
+});
+
+const experimentPreview = document.getElementById('experimentPreview');
+const experimentVideo = document.getElementById('experimentVideo');
+const experimentTitles = {
+  ladder: 'Drop-Set Ladder', group: 'Groups', protocols: 'Training Protocols',
+  benchmarks: 'Strength Levels', sex: 'F/M selection', age: 'Age entry',
+};
+
+document.querySelectorAll('[data-preview]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const key = button.dataset.preview;
+    document.getElementById('experimentPreviewTitle').textContent = experimentTitles[key];
+    experimentVideo.src = `previews/${key}.mp4`;
+    experimentPreview.showModal();
+  });
+});
+
+experimentPreview.addEventListener('close', () => {
+  experimentVideo.pause();
+  experimentVideo.removeAttribute('src');
+  experimentVideo.load();
+});
+
+document.querySelectorAll('[data-back-calc]').forEach((button) => {
+  button.addEventListener('click', () => openPage('calc'));
 });
 
 document.getElementById('in-show-tuts').addEventListener('change', (e) => {
@@ -1386,101 +1384,97 @@ const onDropChange = (e) => {
 document.getElementById('in-top-drop').addEventListener('input', onDropChange);
 document.getElementById('in-set-drop').addEventListener('input', onDropChange);
 
-// ==================== INTERACTIVE SPOTLIGHT WALKTHROUGH + PLAYLIST (v.tut.2.0) ====================
-const TOUR_ORDER = ['bw', 'inputs', 'halfreps', 'predmax', 'zones', 'lookup', 'highreps', 'coach', 'levels', 'formulas'];
+// ==================== INTERACTIVE SPOTLIGHT WALKTHROUGH + PLAYLIST ====================
+const CALC_TOUR = ['overview', 'bw', 'inputs', 'halfreps', 'predmax', 'zones', 'highreps', 'formulas'];
 
 const TUTORIALS = {
+  overview: {
+    page: 'calc', mode: 'reptopia', target: '.best-card',
+    title: 'Start here: how REPTOPIA works',
+    hint: 'Enter your best set to estimate your 1RM and see the weights you could lift for other rep counts. Switch to Graph for the curves, tap fx to see the formulas, or open Settings to tune the calculator.',
+  },
   bw: {
     page: 'calc', mode: 'reptopia', target: '.bw-val',
-    title: 'Body Weight & Internal Weight',
-    text: 'Body weight matters whenever a lift moves part of your body. Internal W sets what fraction counts as load.',
-    example: '<strong>Bench</strong> 0.00 · <strong>Squat</strong> 0.60 · <strong>Pull-up</strong> 0.95 · <strong>Dip</strong> 1.00',
-    graphic: `<svg viewBox="0 0 320 52"><rect x="10" y="18" width="300" height="12" rx="6" fill="#232836"/><rect x="10" y="18" width="180" height="12" rx="6" fill="#f26464"/><text x="10" y="12" fill="#9aa3b2" font-size="9" font-family="monospace">0.00 bar</text><text x="190" y="12" text-anchor="middle" fill="#f26464" font-size="9.5" font-weight="700" font-family="monospace">0.60 squat (44.4kg)</text><text x="310" y="12" text-anchor="end" fill="#9aa3b2" font-size="9" font-family="monospace">1.00 bw</text><text x="160" y="45" text-anchor="middle" fill="#d4d9e3" font-size="9" font-family="monospace">Total Load = Weight + (BodyWeight × Internal W)</text></svg>`,
+    title: 'Body weight',
+    hint: 'Set your body weight, then choose how much of it the lift moves.',
     voice: 'Body weight matters whenever you lift part of yourself. Set Internal W to zero for bench press, zero point six for squats, or zero point nine five for pull-ups so rep predictions stay accurate.',
   },
   inputs: {
     page: 'calc', mode: 'reptopia', target: '[data-drag="weight"]',
-    title: 'Drag-to-Aim Scale Dial & Zoom',
-    text: 'Drag any red pill left/right to slide the scale dial 1:1 with your finger. Pull away vertically to zoom in smoothly for finer steps, or tap once to type.',
-    example: 'Watch the live demo sweeping <strong>100 → 120 → 80 kg</strong> on the scale dial.',
-    graphic: `<svg viewBox="0 0 320 54"><line x1="36" y1="24" x2="284" y2="24" stroke="#363e52" stroke-width="2"/><line x1="160" y1="8" x2="160" y2="38" stroke="#f26464" stroke-width="2"/><circle cx="90" cy="24" r="3" fill="#6b7485"/><circle cx="160" cy="24" r="5" fill="#f26464"/><circle cx="230" cy="24" r="3" fill="#6b7485"/><text x="85" y="48" text-anchor="middle" fill="#9aa3b2" font-size="9" font-family="monospace">← Drag ↔</text><text x="235" y="48" text-anchor="middle" fill="#f26464" font-size="9" font-family="monospace">↓ Pull away = Zoom</text></svg>`,
+    title: 'Adjust a value',
+    hint: 'Drag sideways to change it. Move up or down for finer steps, or tap to type.',
     voice: 'Press and drag any red value left or right to pull the magnetic ruler under the needle and watch your estimated one rep max update live. Pull your finger away vertically to zoom in for finer precision, or tap once to type an exact number.',
   },
   halfreps: {
     page: 'calc', mode: 'reptopia', target: '[data-drag="reps"]',
-    title: 'Fractional & Half Reps (1.5 / 1.8)',
-    text: 'Decimals express reps in reserve (RIR) or a partial rep. 1.5 means 1 clean rep with half a rep left (or a stalled 2nd rep); 1.8-RM is a crisp heavy single with ~0.8 rep left in the tank.',
-    example: '<strong>1.0</strong> true max · <strong>1.5</strong> +½ rep left · <strong>1.8</strong> eazy max · <strong>20.5</strong> 20 clean + ½ left',
-    graphic: `<svg viewBox="0 0 320 56"><line x1="24" y1="24" x2="296" y2="24" stroke="#363e52" stroke-width="2"/><circle cx="32" cy="24" r="5" fill="#b21f1f"/><text x="32" y="13" text-anchor="middle" fill="#f26464" font-size="9.5" font-weight="700" font-family="monospace">1.0</text><text x="32" y="44" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">true max</text><circle cx="132" cy="24" r="5" fill="#f26464"/><text x="132" y="13" text-anchor="middle" fill="#f26464" font-size="9.5" font-weight="700" font-family="monospace">1.5</text><text x="132" y="44" text-anchor="middle" fill="#d4d9e3" font-size="8.5" font-family="monospace">+½ rep left</text><circle cx="212" cy="24" r="5" fill="#60a5fa"/><text x="212" y="13" text-anchor="middle" fill="#60a5fa" font-size="9.5" font-weight="700" font-family="monospace">1.8</text><text x="212" y="44" text-anchor="middle" fill="#60a5fa" font-size="8.5" font-family="monospace">eazy max</text><circle cx="288" cy="24" r="4" fill="#6b7485"/><text x="288" y="13" text-anchor="middle" fill="#9aa3b2" font-size="9.5" font-family="monospace">2.0</text><text x="288" y="44" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">2 full</text></svg>`,
+    title: 'Fractional reps',
+    hint: 'For a reserve estimate, 1.0 means a single at your limit. The margin you can judge depends on the lift and rep range.',
     voice: 'Fractional reps let you log how much you had left in the tank, or a partial rep. One point five means one full rep plus half a rep left, or stopping halfway through rep two. One point eight is an easy heavy single with almost a full rep in reserve, and twenty point five means twenty clean reps with half a rep left.',
   },
   predmax: {
     page: 'calc', mode: 'reptopia', target: '.pred-grid',
-    title: 'Predicted 1RM (1–14RM vs 5–20RM)',
-    text: 'Baseline 1RM estimated by the active rep-range formula (red dot): 1–14RM (RECV3H) for heavy sets, or 5–20RM (RECV3) above 14 reps. Below, 1-RM super max is your peak grinder and 1.8-RM eazy max is a crisp single.',
-    example: '<strong>100 kg × 5</strong> → <strong>114.1 kg</strong> baseline 1RM · <strong>118.9 kg</strong> 1-RM super max · <strong>112.5 kg</strong> 1.8-RM eazy max',
-    graphic: `<svg viewBox="0 0 320 52"><path d="M 20 12 Q 90 16, 175 28" fill="none" stroke="#f26464" stroke-width="2.5"/><path d="M 85 18 Q 180 28, 300 44" fill="none" stroke="#60a5fa" stroke-width="2" stroke-dasharray="4 3"/><text x="60" y="46" fill="#f26464" font-size="9" font-family="monospace">1-14RM (RECV3H)</text><text x="190" y="46" fill="#60a5fa" font-size="9" font-family="monospace">5-20RM (RECV3)</text></svg>`,
+    title: 'Predicted 1RM',
+    hint: 'The active model changes when your best set goes above 14 reps.',
     voice: 'Predicted max compares two curves: one to fourteen reps for heavy sets, and five to twenty reps for endurance sets. Above fourteen reps, the calculator automatically switches to the five to twenty model.',
   },
   zones: {
-    page: 'calc', mode: 'reptopia', target: '#out-unified',
-    title: 'Unified RM Solver List',
-    text: 'One unbroken list from 1-RM to 55-RM using the configured formula for each rep range. Tap any RM, Weight kg, or 1RM to edit — the locked variable stays fixed and the third recalculates.',
-    example: 'Lock <strong>1RM</strong> → edit any kg to solve RM · Lock <strong>Reps</strong> → edit kg to shift 1RM.',
-    graphic: `<svg viewBox="0 0 320 52"><rect x="16" y="14" width="52" height="22" rx="4" fill="#b21f1f"/><text x="42" y="28" text-anchor="middle" fill="#fff" font-size="9" font-family="monospace">1-RM</text><rect x="76" y="14" width="52" height="22" rx="4" fill="#8f2424"/><text x="102" y="28" text-anchor="middle" fill="#fff" font-size="9" font-family="monospace">1.8-RM</text><rect x="136" y="14" width="52" height="22" rx="4" fill="#5e2a30"/><text x="162" y="28" text-anchor="middle" fill="#e2e8f0" font-size="9" font-family="monospace">2.8-RM</text><rect x="196" y="14" width="52" height="22" rx="4" fill="#3b2c35"/><text x="222" y="28" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="monospace">3.8-RM</text><rect x="256" y="14" width="48" height="22" rx="4" fill="#272c38"/><text x="280" y="28" text-anchor="middle" fill="#9aa3b2" font-size="9" font-family="monospace">8-RM</text></svg>`,
+    page: 'calc', mode: 'reptopia', target: '#out-unified .uni-row',
+    title: 'Rep-max table',
+    hint: 'Edit RM or Weight to calculate the other from your Best Result.',
     voice: 'Strength zones turn your one rep max into practical working targets. Super max is your peak single, while easy max through easy five give repeatable heavy weights with controlled fatigue.',
   },
   lookup: {
-    page: 'calc', mode: 'reptopia', target: '.lookup-list',
-    title: 'Weight → Reps & Drop Ladder',
-    text: 'Type any target weight to see predicted reps, or set a starting weight and step below to generate a 4-step drop-set ladder.',
-    example: '<strong>72 kg</strong> → 17.7-RM · Drop ladder: <strong>32 → 27 → 22 → 17 kg</strong>',
-    graphic: `<svg viewBox="0 0 320 52"><rect x="20" y="8" width="60" height="10" rx="3" fill="#f26464"/><rect x="92" y="16" width="60" height="10" rx="3" fill="#c95050"/><rect x="164" y="24" width="60" height="10" rx="3" fill="#964246"/><rect x="236" y="32" width="60" height="10" rx="3" fill="#63363c"/><text x="50" y="48" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">32kg</text><text x="122" y="48" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">27kg</text><text x="194" y="48" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">22kg</text><text x="266" y="48" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">17kg</text></svg>`,
+    page: 'ladder', target: '.lookup-list',
+    title: 'Drop-Set Ladder',
+    hint: 'Set the starting weight and the amount to drop each set.',
     voice: 'Use Weight to Reps when you already have a weight on the bar and want to know your rep target. Set the drop start and step below to plan a four-step drop set ladder.',
   },
   highreps: {
-    page: 'calc', mode: 'reptopia', target: '#out-highrm',
-    title: 'High Reps & Max Reps (BP)',
-    text: 'Estimates 22–55 RM endurance loads from your selected curve profile (B50 / L50 / L00) paired with the power-law Max Reps (BP) model.',
-    example: '<strong>22-RM</strong> 64.0 kg → <strong>27</strong> BP reps · <strong>55-RM</strong> 34.1 kg → <strong>192</strong>',
-    graphic: `<svg viewBox="0 0 320 52"><path d="M 24 42 Q 160 36, 296 8" fill="none" stroke="#f59e0b" stroke-width="2.4"/><circle cx="70" cy="39" r="3" fill="#f59e0b"/><circle cx="170" cy="30" r="3" fill="#f59e0b"/><circle cx="275" cy="13" r="3" fill="#f59e0b"/><text x="24" y="14" fill="#f59e0b" font-size="9" font-family="monospace">a · (%1RM)^b endurance curve</text></svg>`,
+    page: 'calc', mode: 'reptopia', target: '[data-fx-id^="bp-"]', fallbackTarget: '#out-unified .uni-row',
+    title: 'Endurance and max reps',
+    hint: 'High-rep rows pair endurance loads with a max-reps estimate.',
     voice: 'High reps estimates twenty-two to fifty-five rep weights based on your curve profile, and pairs each load with the power-law maximum endurance rep estimate.',
   },
   coach: {
     page: 'group', target: '#out-group-w',
-    title: 'for Groups (Coach Matrix)',
-    text: 'Plan a whole group session at once. Pick a starting weight and step to compare 4 lifters side by side for both target X-RM weights and fixed-load reps.',
-    example: 'Start <strong>30 kg</strong> + Step <strong>10 kg</strong> → 30 / 40 / 50 / 60 kg columns.',
-    graphic: `<svg viewBox="0 0 320 52"><rect x="16" y="8" width="66" height="36" rx="5" fill="#1e2430" stroke="#333c4f"/><rect x="90" y="8" width="66" height="36" rx="5" fill="#1e2430" stroke="#333c4f"/><rect x="164" y="8" width="66" height="36" rx="5" fill="#1e2430" stroke="#f26464"/><rect x="238" y="8" width="66" height="36" rx="5" fill="#1e2430" stroke="#333c4f"/><text x="49" y="30" text-anchor="middle" fill="#9aa3b2" font-size="10" font-family="monospace">30kg</text><text x="123" y="30" text-anchor="middle" fill="#9aa3b2" font-size="10" font-family="monospace">40kg</text><text x="197" y="30" text-anchor="middle" fill="#f26464" font-size="10" font-weight="700" font-family="monospace">50kg</text><text x="271" y="30" text-anchor="middle" fill="#9aa3b2" font-size="10" font-family="monospace">60kg</text></svg>`,
+    title: 'Groups',
+    hint: 'Set a starting weight and step to compare four lifters side by side.',
     voice: 'For Groups builds a side-by-side matrix for group sessions. Pick a starting weight and step to see target weights and fixed-load rep counts across your whole group at once.',
   },
   levels: {
     page: 'benchmarks', target: '#out-benchmarks',
-    title: 'Strength Levels (Experimental)',
-    text: 'Score your lifts normalized to 15% lean body weight and calculate exact target weights for your chosen At Level & Target RM.',
-    example: 'Set <strong>At Level 1.3</strong> &amp; <strong>Target RM 10</strong> to see milestone weights.',
-    graphic: `<svg viewBox="0 0 320 52"><rect x="16" y="20" width="288" height="10" rx="5" fill="#232836"/><rect x="16" y="20" width="90" height="10" rx="5" fill="#ef4444"/><rect x="106" y="20" width="96" height="10" fill="#38bdf8"/><rect x="202" y="20" width="102" height="10" rx="5" fill="#22c55e"/><text x="60" y="14" text-anchor="middle" fill="#f87171" font-size="8.5" font-family="monospace">Lv 0.7</text><text x="154" y="14" text-anchor="middle" fill="#38bdf8" font-size="8.5" font-family="monospace">Lv 1.1</text><text x="253" y="14" text-anchor="middle" fill="#4ade80" font-size="8.5" font-family="monospace">Lv 1.5+</text></svg>`,
+    title: 'Strength Levels',
+    hint: 'Set a level and target RM to see milestone weights.',
     voice: 'Strength Levels normalizes your lifts for body weight and lean mass to score your strength level. Change At Level and Target RM at the top to see the exact weights for your next milestone.',
   },
   formulas: {
     page: 'calc', openFormulas: true, target: '#in-scratch',
-    title: 'Editable Formulas & Named Vars',
-    text: 'All 22 formulas are live and editable with zero restrictions. Add your own named functions or variables, test in the scratchpad, and pin custom metrics to Calc.',
-    example: 'Try <strong>RECV3H(intW, reps, weight) * 1.05</strong> → tap <strong>+ Pin to Calc</strong>.',
-    graphic: `<svg viewBox="0 0 320 52"><rect x="16" y="10" width="288" height="32" rx="6" fill="#181c26" stroke="#f26464" stroke-dasharray="3 2"/><text x="28" y="30" fill="#f26464" font-size="11" font-weight="700" font-family="monospace">fx</text><text x="52" y="30" fill="#e2e8f0" font-size="10.5" font-family="monospace">RECV3H(intW, reps, weight) = 114.1</text></svg>`,
-    voice: 'Every formula in the app is live and editable. Tweak any built-in named function or constant, add your own formulas, test them in the scratchpad, and pin custom metrics right onto the main calculator.',
+    title: 'Editable formulas',
+    hint: 'Use fx to trace any result. Settings lists the fixed formulas, and the scratchpad lets you test expressions against your current inputs.',
   },
 };
 
 const tourOverlay = document.getElementById('tourOverlay');
 const tourSpotlight = document.getElementById('tourSpotlight');
 const tourGhost = document.getElementById('tourGhost');
-const tourCard = document.getElementById('tourCard');
-const tourProgFill = document.getElementById('tourProgFill');
+const tourNote = document.getElementById('tourNote');
+const tourDock = document.getElementById('tourDock');
+const tourPrev = document.getElementById('btn-tut-prev');
+const tourNext = document.getElementById('btn-tut-next');
+const tourApp = document.querySelector('.app');
+let tourReturnFocus = null;
 
+let tourOrder = CALC_TOUR;
 let tourIdx = 0;
 let tourActive = false;
-let currentAudio = null;
+const tutorialAudio = new Audio();
+const tutorialPlayButton = document.getElementById('btn-tut-speak');
+const tutorialAudioStatus = document.getElementById('tourAudioStatus');
+const tourCaptions = document.getElementById('tourCaptions');
+let captionCues = [];
+let narrationHasStarted = false;
+let playbackAttempt = 0;
+let narrationAdvanceTimer;
 let demoTimers = [];
 let demoRaf = null;
 let savedSnapshot = null;
@@ -1493,43 +1487,83 @@ function clearDemo() {
   dragHud.classList.add('hidden');
 }
 
+function setAudioStatus(message = '') {
+  tutorialAudioStatus.textContent = message;
+  tutorialAudioStatus.classList.toggle('hidden', !message);
+}
+
+function setNarrationPlaying(playing) {
+  tutorialPlayButton.dataset.playing = String(playing);
+  tutorialPlayButton.setAttribute('aria-label', playing ? 'Pause narration' : 'Play narration');
+}
+
+function setCaption(text = '') {
+  if (tourCaptions && tourCaptions.textContent !== text) tourCaptions.textContent = text;
+}
+
 function stopVoice() {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio = null;
-  }
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  const btn = document.getElementById('btn-tut-speak');
-  if (btn) btn.textContent = 'Play';
+  playbackAttempt++;
+  clearTimeout(narrationAdvanceTimer);
+  tutorialAudio.pause();
+  tutorialAudio.removeAttribute('src');
+  tutorialAudio.load();
+  captionCues = [];
+  narrationHasStarted = false;
+  setCaption();
+  setNarrationPlaying(false);
+  setAudioStatus();
 }
 
-function positionSpotlight(selector) {
-  const el = document.querySelector(selector);
-  if (!el) return null;
-  el.scrollIntoView({ behavior: 'instant', block: 'center' });
-  const r = el.getBoundingClientRect();
-  const pad = 6;
-  const top = Math.max(6, r.top - pad);
-  const left = Math.max(6, r.left - pad);
-  const width = Math.min(window.innerWidth - 12, r.width + pad * 2);
-  const height = Math.min(window.innerHeight * 0.45, r.height + pad * 2);
+function getTourTarget() {
+  const lesson = TUTORIALS[tourOrder[tourIdx]];
+  return document.querySelector(lesson.target)
+    || (lesson.fallbackTarget ? document.querySelector(lesson.fallbackTarget) : null);
+}
 
-  tourSpotlight.style.top = `${top}px`;
-  tourSpotlight.style.left = `${left}px`;
-  tourSpotlight.style.width = `${width}px`;
-  tourSpotlight.style.height = `${height}px`;
+function positionTourGuide() {
+  if (!tourActive) return;
+  const viewportWidth = document.documentElement.clientWidth;
+  const appRect = tourApp.getBoundingClientRect();
+  const appCenter = appRect.left + appRect.width / 2;
+  tourOverlay.style.setProperty('--tour-center', `${appCenter}px`);
 
-  // Place explanation card cleanly in the shaded region with the most vertical space
-  const spaceBelow = window.innerHeight - (top + height);
-  if (spaceBelow >= 270 || spaceBelow >= top) {
-    tourCard.style.top = `${Math.min(window.innerHeight - 285, top + height + 12)}px`;
-    tourCard.style.bottom = 'auto';
+  const dockTop = tourDock.getBoundingClientRect().top;
+  const noteHeight = tourNote.offsetHeight;
+  const noteWidth = tourNote.offsetWidth;
+  const gutter = 12;
+  const gap = 14;
+  const roomBottom = dockTop - gutter;
+  const target = getTourTarget()?.getBoundingClientRect();
+  const targetVisible = target && target.height > 0 && target.width > 0
+    && target.bottom > 0 && target.top < roomBottom;
+
+  let center = appCenter;
+  let noteTop = roomBottom * 0.22;
+  tourSpotlight.classList.toggle('tour-shade', !targetVisible);
+
+  if (targetVisible) {
+    const top = Math.max(4, target.top - 6);
+    const bottom = Math.min(roomBottom, target.bottom + 6, top + window.innerHeight * 0.42);
+    const left = Math.max(4, target.left - 6);
+    const right = Math.min(viewportWidth - 4, target.right + 6);
+    Object.assign(tourSpotlight.style, {
+      top: `${top}px`,
+      left: `${left}px`,
+      width: `${right - left}px`,
+      height: `${bottom - top}px`,
+    });
+    center = (left + right) / 2;
+    noteTop = roomBottom - bottom >= noteHeight + gap ? bottom + gap : top - noteHeight - gap;
   } else {
-    tourCard.style.top = 'auto';
-    tourCard.style.bottom = `${Math.min(window.innerHeight - 285, window.innerHeight - top + 12)}px`;
+    tourSpotlight.removeAttribute('style');
   }
-  return r;
+
+  tourNote.style.left = `${Math.max(gutter, Math.min(viewportWidth - noteWidth - gutter, center - noteWidth / 2))}px`;
+  tourNote.style.top = `${Math.max(gutter, Math.min(roomBottom - noteHeight, noteTop))}px`;
 }
+
+window.addEventListener('resize', positionTourGuide);
+window.addEventListener('scroll', positionTourGuide, { capture: true, passive: true });
 
 function runLiveDemo(key) {
   clearDemo();
@@ -1619,14 +1653,13 @@ function runLiveDemo(key) {
 }
 
 function showTourStep(idx) {
-  tourIdx = (idx + TOUR_ORDER.length) % TOUR_ORDER.length;
-  const key = TOUR_ORDER[tourIdx];
+  tourIdx = (idx + tourOrder.length) % tourOrder.length;
+  const key = tourOrder[tourIdx];
   const t = TUTORIALS[key];
   if (!t) return;
 
   stopVoice();
   clearDemo();
-  tourProgFill.style.width = '0%';
 
   // Navigate to the right screen/drawer automatically
   if (t.page && state.page !== t.page) {
@@ -1637,33 +1670,38 @@ function showTourStep(idx) {
   }
   syncUI();
   if (t.openFormulas) {
-    document.querySelectorAll('.clean-drawer').forEach((d, i) => { if (i === 1) d.open = true; });
+    openSettings();
+    document.getElementById('settingsFormulasDrawer').open = true;
+  } else {
+    closeSettings();
   }
 
-  document.getElementById('tourStepNum').textContent = `${tourIdx + 1} / ${TOUR_ORDER.length}`;
   document.getElementById('tutTitle').textContent = t.title;
-  document.getElementById('tourGraphic').innerHTML = t.graphic || '';
-  document.getElementById('tutText').textContent = t.text;
-  document.getElementById('tutExample').innerHTML = t.example;
-
-  document.getElementById('tourDots').innerHTML = TOUR_ORDER
-    .map((k, i) => `<button type="button" class="tour-dot ${i === tourIdx ? 'active' : ''}" data-tidx="${i}" aria-label="Step ${i + 1}"></button>`)
-    .join('');
-  document.querySelectorAll('.tour-dot').forEach((d) =>
-    d.addEventListener('click', () => showTourStep(Number(d.dataset.tidx)))
-  );
+  document.getElementById('tutText').textContent = t.hint;
+  tourPrev.disabled = tourIdx === 0;
+  tourNext.disabled = tourIdx === tourOrder.length - 1;
 
   tourOverlay.classList.remove('hidden');
+  tutorialPlayButton.hidden = !t.voice && tourIdx === tourOrder.length - 1;
+  if (!tourOverlay.contains(document.activeElement) || document.activeElement.disabled) {
+    (!tutorialPlayButton.hidden ? tutorialPlayButton : document.getElementById('btn-close-tut')).focus({ preventScroll: true });
+  }
+  speakTutorial(key);
   requestAnimationFrame(() => {
-    positionSpotlight(t.target);
+    if (!tourActive || tourOrder[tourIdx] !== key) return;
+    getTourTarget()?.scrollIntoView({ behavior: 'instant', block: 'center' });
+    positionTourGuide();
     runLiveDemo(key);
-    speakTutorial(key);
   });
 }
 
-function openTutorial(key) {
+function openTutorial(key, order = CALC_TOUR.includes(key) ? CALC_TOUR : [key]) {
   if (!tourActive) {
+    tourReturnFocus = document.activeElement;
+    tourApp.inert = true;
+    settingsModal.inert = true;
     savedSnapshot = {
+      settingsOpen: !settingsModal.classList.contains('hidden'),
       page: state.page,
       calcMode: state.calcMode,
       weight: state.weight,
@@ -1673,7 +1711,11 @@ function openTutorial(key) {
     };
   }
   tourActive = true;
-  const idx = Math.max(0, TOUR_ORDER.indexOf(key));
+  tourOrder = order;
+  const singleStep = tourOrder.length === 1;
+  tourPrev.hidden = singleStep;
+  tourNext.hidden = singleStep;
+  const idx = tourOrder.indexOf(key);
   showTourStep(idx);
 }
 
@@ -1682,61 +1724,119 @@ function closeTutorial() {
   stopVoice();
   clearDemo();
   tourOverlay.classList.add('hidden');
+  tourApp.inert = false;
+  settingsModal.inert = false;
   if (savedSnapshot) {
-    Object.assign(state, savedSnapshot);
+    const { settingsOpen, ...previousState } = savedSnapshot;
+    if (settingsOpen) openSettings();
+    else closeSettings();
+    Object.assign(state, previousState);
     savedSnapshot = null;
     renderAll();
   }
+  tourReturnFocus?.focus({ preventScroll: true });
+  tourReturnFocus = null;
 }
 
-function pickSynthVoice(voiceId) {
-  const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-  const en = voices.filter((v) => /^en/i.test(v.lang));
-  if (voiceId === 'delia') {
-    return en.find((v) => /zira|samantha|aria|jenny|female|us/i.test(v.name)) || en[0] || null;
+function captionPhrases(transcript) {
+  const phrases = [];
+  const maxLength = 52;
+  const clauses = transcript.match(/[^,.!?;:]+[,.!?;:]?/g) || [];
+  for (const clause of clauses) {
+    let remaining = clause.trim();
+    if (!remaining) continue;
+    while (remaining.length > maxLength) {
+      // Balance long clauses across captions so a trailing word does not flash on its own.
+      const lines = Math.ceil(remaining.length / maxLength);
+      const width = Math.min(maxLength, Math.ceil(remaining.length / lines) + 5);
+      const split = remaining.lastIndexOf(' ', width);
+      if (split <= 0) break;
+      phrases.push(remaining.slice(0, split));
+      remaining = remaining.slice(split + 1);
+    }
+    const previous = phrases.at(-1);
+    if (previous && remaining.length < 24 && previous.length + remaining.length + 1 <= maxLength
+        && !/[.!?]$/.test(previous)) {
+      phrases[phrases.length - 1] = `${previous} ${remaining}`;
+    } else {
+      phrases.push(remaining);
+    }
   }
-  return en.find((v) => /david|guy|mark|alex|daniel|george|ryan|male/i.test(v.name)) || en[0] || null;
+
+  // The narration tracks have no timestamps. Allocate time by text length and punctuation.
+  const durations = phrases.map((text) => text.length + (/[.!?]$/.test(text) ? 8 : /[,;:]$/.test(text) ? 4 : 0));
+  const total = durations.reduce((sum, duration) => sum + duration, 0);
+  let elapsed = 0;
+  return phrases.map((text, index) => {
+    elapsed += durations[index];
+    return { text, through: elapsed / total };
+  });
 }
+
+function updateCaption() {
+  const { currentTime, duration } = tutorialAudio;
+  if (!narrationHasStarted || !Number.isFinite(duration) || duration <= 0) return;
+  const cue = captionCues.find(({ through }) => currentTime < through * duration);
+  setCaption(cue?.text);
+}
+
+tutorialAudio.addEventListener('playing', () => {
+  narrationHasStarted = true;
+  updateCaption();
+});
+tutorialAudio.addEventListener('timeupdate', updateCaption);
+tutorialAudio.addEventListener('seeked', updateCaption);
+
+tutorialAudio.addEventListener('ended', () => {
+  narrationHasStarted = false;
+  setCaption();
+  setNarrationPlaying(false);
+  if (tourActive && tourIdx < tourOrder.length - 1) {
+    narrationAdvanceTimer = setTimeout(() => showTourStep(tourIdx + 1), 900);
+  }
+});
 
 function speakTutorial(keyOverride) {
-  const key = keyOverride || TOUR_ORDER[tourIdx];
-  const t = TUTORIALS[key];
-  if (!t) return;
-  const btn = document.getElementById('btn-tut-speak');
-
-  if (!keyOverride && btn.textContent === 'Pause') {
-    stopVoice();
+  const key = keyOverride || tourOrder[tourIdx];
+  if (!TUTORIALS[key].voice) {
+    const pause = !keyOverride && tutorialPlayButton.dataset.playing === 'true';
+    clearTimeout(narrationAdvanceTimer);
+    const playing = !pause && tourIdx < tourOrder.length - 1;
+    setNarrationPlaying(playing);
+    if (playing) {
+      const readingTime = Math.max(7000, TUTORIALS[key].hint.split(/\s+/).length * 330);
+      narrationAdvanceTimer = setTimeout(() => showTourStep(tourIdx + 1), readingTime);
+    }
     return;
   }
-  stopVoice();
-  btn.textContent = 'Pause';
 
-  const voiceId = state.tutVoice === 'delia' ? 'delia' : 'teddy';
-  const audio = new Audio(`audio/${voiceId}/${key}.wav`);
-  currentAudio = audio;
-  audio.ontimeupdate = () => {
-    if (audio.duration > 0) {
-      tourProgFill.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
-    }
-  };
-  audio.onended = () => {
-    tourProgFill.style.width = '100%';
-    if (tourActive && tourIdx < TOUR_ORDER.length - 1) {
-      demoTimers.push(setTimeout(() => { if (tourActive) showTourStep(tourIdx + 1); }, 900));
-    } else {
-      stopVoice();
-    }
-  };
-  audio.onerror = () => {
-    currentAudio = null;
-    if (!('speechSynthesis' in window)) { stopVoice(); return; }
-    const u = new SpeechSynthesisUtterance(t.voice);
-    const chosen = pickSynthVoice(voiceId);
-    if (chosen) u.voice = chosen;
-    u.onend = () => stopVoice();
-    window.speechSynthesis.speak(u);
-  };
-  audio.play().catch(() => audio.onerror());
+  const attempt = ++playbackAttempt;
+  clearTimeout(narrationAdvanceTimer);
+  setAudioStatus();
+
+  if (!keyOverride && !tutorialAudio.paused) {
+    tutorialAudio.pause();
+    setNarrationPlaying(false);
+    return;
+  }
+
+  if (keyOverride || !tutorialAudio.hasAttribute('src') || tutorialAudio.error) {
+    const voice = state.tutVoice === 'delia' ? 'delia' : 'teddy';
+    captionCues = captionPhrases(TUTORIALS[key].voice);
+    narrationHasStarted = false;
+    setCaption();
+    tutorialAudio.src = `audio/${voice}/${key}.wav`;
+  }
+
+  setNarrationPlaying(true);
+  tutorialAudio.play().catch((error) => {
+    if (attempt !== playbackAttempt) return;
+    setCaption();
+    setNarrationPlaying(false);
+    setAudioStatus(error.name === 'NotAllowedError'
+      ? 'Press Play to hear the tutorial.'
+      : 'Voiceover unavailable. Press Play to retry.');
+  });
 }
 
 document.querySelectorAll('.tut-btn').forEach((btn) => {
@@ -1747,15 +1847,44 @@ document.querySelectorAll('.tut-btn').forEach((btn) => {
   });
 });
 
-document.getElementById('btn-start-tour').addEventListener('click', () => {
+const tutorialIndex = document.getElementById('tutorialIndex');
+const allTutorials = [...CALC_TOUR, ...Object.keys(TUTORIALS).filter((key) => !CALC_TOUR.includes(key))];
+document.getElementById('tutorialCount').textContent = `${allTutorials.length} lessons`;
+const topicLabels = {
+  overview: 'Overview', bw: 'Bodyweight', inputs: 'Controls', halfreps: 'Reps',
+  predmax: '1RM', zones: 'Table', highreps: 'Endurance', formulas: 'Formulas',
+  lookup: 'Ladder', coach: 'Groups', levels: 'Levels',
+};
+
+function playFromTopic(key) {
+  tutorialIndex.close();
   closeSettings();
-  openTutorial('bw');
+  openTutorial(key, allTutorials);
+}
+
+document.getElementById('tutorialLessons').replaceChildren(...allTutorials.map((key) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = topicLabels[key];
+  button.title = TUTORIALS[key].title;
+  button.addEventListener('click', () => playFromTopic(key));
+  return button;
+}));
+document.getElementById('btn-play-tour').addEventListener('click', () => playFromTopic(allTutorials[0]));
+document.querySelectorAll('[data-start-tour]').forEach((button) => {
+  button.addEventListener('click', () => tutorialIndex.showModal());
 });
 document.getElementById('btn-close-tut').addEventListener('click', closeTutorial);
 document.getElementById('btn-tut-speak').addEventListener('click', () => speakTutorial());
 document.getElementById('btn-tut-prev').addEventListener('click', () => showTourStep(tourIdx - 1));
 document.getElementById('btn-tut-next').addEventListener('click', () => showTourStep(tourIdx + 1));
 tourOverlay.addEventListener('click', (e) => { if (e.target === tourOverlay) closeTutorial(); });
+tourOverlay.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    closeTutorial();
+  }
+});
 
 document.getElementById('in-scratch').addEventListener('input', (e) => {
   state.scratchExpr = e.target.value;
@@ -1771,43 +1900,8 @@ document.getElementById('btn-pin-scratch').addEventListener('click', () => {
   renderAll(true);
 });
 
-const formVar = document.getElementById('form-add-var');
-document.getElementById('btn-toggle-addvar').addEventListener('click', () => formVar.classList.toggle('hidden'));
-document.getElementById('btn-cancel-var').addEventListener('click', () => formVar.classList.add('hidden'));
-formVar.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const name = document.getElementById('new-var-name').value.trim();
-  const value = document.getElementById('new-var-val').value.trim();
-  if (!name || !value) return;
-  const existing = state.namedVars.find((v) => v.name === name);
-  if (existing) existing.value = value;
-  else state.namedVars.push({ name, value, desc: 'Custom variable', builtin: false });
-  formVar.reset();
-  formVar.classList.add('hidden');
-  save();
-  renderAll(true);
-});
-
-const formFn = document.getElementById('form-add-fn');
-document.getElementById('btn-toggle-addfn').addEventListener('click', () => formFn.classList.toggle('hidden'));
-document.getElementById('btn-cancel-fn').addEventListener('click', () => formFn.classList.add('hidden'));
-formFn.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const name = document.getElementById('new-fn-name').value.trim();
-  const params = document.getElementById('new-fn-params').value.split(',').map((s) => s.trim()).filter(Boolean);
-  const expr = document.getElementById('new-fn-expr').value.trim();
-  if (!name || !expr) return;
-  const existing = state.namedFunctions.find((f) => f.name === name);
-  if (existing) { existing.params = params; existing.expr = expr; }
-  else state.namedFunctions.push({ name, params, expr, desc: 'Custom named function', builtin: false });
-  formFn.reset();
-  formFn.classList.add('hidden');
-  save();
-  renderAll(true);
-});
-
 document.getElementById('btn-export-formulas').addEventListener('click', () => {
-  const payload = JSON.stringify({ namedVars: state.namedVars, namedFunctions: state.namedFunctions, pinnedFormulas: state.pinnedFormulas }, null, 2);
+  const payload = JSON.stringify({ namedVars: DEFAULT_NAMED_VARS, namedFunctions: DEFAULT_NAMED_FUNCTIONS, pinnedFormulas: state.pinnedFormulas }, null, 2);
   const blob = new Blob([payload], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1815,15 +1909,7 @@ document.getElementById('btn-export-formulas').addEventListener('click', () => {
   a.click();
 });
 
-document.getElementById('btn-reset-formulas').addEventListener('click', () => {
-  state.namedVars = structuredClone(DEFAULT_NAMED_VARS);
-  state.namedFunctions = structuredClone(DEFAULT_NAMED_FUNCTIONS);
-  state.pinnedFormulas = [];
-  save();
-  renderAll(true);
-});
-
-document.querySelectorAll('#liftPresets .lift-pill').forEach((btn) =>
+liftPresets.forEach((btn) =>
   btn.addEventListener('click', () => {
     state.bwp = Number(btn.dataset.bwp);
     if (btn.dataset.curve) state.curve = btn.dataset.curve;
@@ -1870,8 +1956,8 @@ const DRAG_CFG = {
     id: 'in-bwp', unit: '', step: 0.1, fine: 0.05, ultra: 0.01,
     spanFn: (v) => Math.max(0.4, Math.abs(v) * 1.2),
     baseWinFn: (span) => span * 0.55,
-    snaps: [0, 0.2, 0.6, 0.95, 1], tol: 0.07,
-    labels: { 0: 'bar', 0.2: 'dl', 0.6: 'sq', 0.95: 'pull', 1: 'bw' },
+    snaps: liftPresets.map((button) => Number(button.dataset.bwp)), tol: 0.07,
+    labels: Object.fromEntries(liftPresets.map((button) => [button.dataset.bwp, button.dataset.dialLabel])),
   },
 };
 
@@ -1980,71 +2066,30 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
 // Universal v.dial.3.0 — every editable number in the entire app uses the exact same magnetic scale dial
 let suppressDialClick = false;
 
-function applyRowEdit(row, kind, v, curSolvedW) {
+function applyRowEdit(row, kind, value) {
   lastSolverErr = '';
-  const c = getCore();
-  const lock = state.lockVar || 'max';
   if (kind === 'rm') {
-    row.rm = v;
+    if (value <= 0) {
+      lastSolverErr = 'RM must be greater than zero';
+      return;
+    }
+    row.rm = value;
     row.pinnedW = null;
     row.err = '';
-    if (lock === 'weight') {
-      const baseW = Number.isFinite(curSolvedW) ? curSolvedW : state.weight;
-      const nextMax = solveMaxForLift(baseW, v, c.intW, c.env);
-      state.weight = +baseW.toFixed(1);
-      state.reps = v;
-      state.customMax = '';
-      if (!Number.isFinite(nextMax)) lastSolverErr = `Impossible 1RM for ${state.weight} kg × ${v} reps`;
-    }
-  } else if (kind === 'w') {
-    if (lock === 'max') {
-      const solvedRm = solveRepsForWeight(v, c.intW, c.activeMax, c.rec20, c.env);
-      if (Number.isFinite(solvedRm) && solvedRm > 0) {
-        row.rm = +solvedRm.toFixed(1);
-        row.pinnedW = null;
-        row.err = '';
-      } else {
-        row.pinnedW = v;
-        row.err = `Impossible weight (${v} kg) for ${fmtKg(c.activeMax)} 1RM`;
-        lastSolverErr = row.err;
-      }
-    } else {
-      const nextMax = solveMaxForLift(v, row.rm, c.intW, c.env);
-      state.weight = v;
-      state.reps = row.rm;
-      state.customMax = '';
-      row.pinnedW = null;
-      row.err = '';
-      if (!Number.isFinite(nextMax)) lastSolverErr = `Impossible 1RM for ${v} kg × ${row.rm} reps`;
-    }
+    return;
   }
-}
 
-function applyMaxEdit(newMax) {
-  lastSolverErr = '';
-  const c = getCore();
-  const lock = state.lockVar || 'max';
-  if (lock === 'max') {
-    state.customMax = newMax;
-  } else if (lock === 'reps') {
-    const nextW = solveWeightForRm(state.reps, c.intW, newMax, newMax, c.env).val;
-    if (Number.isFinite(nextW)) {
-      state.weight = +nextW.toFixed(1);
-      state.customMax = '';
-    } else {
-      state.customMax = newMax;
-      lastSolverErr = `Impossible weight for ${newMax} kg 1RM at ${state.reps} reps`;
-    }
-  } else if (lock === 'weight') {
-    const nextR = solveRepsForWeight(state.weight, c.intW, newMax, newMax, c.env);
-    if (Number.isFinite(nextR) && nextR > 0) {
-      state.reps = +nextR.toFixed(1);
-      state.customMax = '';
-    } else {
-      state.customMax = newMax;
-      lastSolverErr = `Impossible reps for ${state.weight} kg at ${newMax} kg 1RM`;
-    }
+  const core = getCore();
+  const rm = solveRepsForWeight(value, row.rm, core);
+  if (Number.isFinite(rm)) {
+    row.rm = rm;
+    row.pinnedW = null;
+    row.err = '';
+    return;
   }
+  row.pinnedW = value;
+  row.err = `No matching RM for ${fmtKg(value)} with the current Best Result and formulas`;
+  lastSolverErr = row.err;
 }
 
 function startUniversalDial(e, opts) {
@@ -2180,7 +2225,7 @@ document.addEventListener('pointerdown', (e) => {
       horizontalFirst: true,
       compact: true,
       onChange: (nextVal) => {
-        applyRowEdit(row, kind, nextVal, curSolvedW);
+        applyRowEdit(row, kind, nextVal);
         save();
         renderAll();
       },
@@ -2201,7 +2246,8 @@ document.addEventListener('pointerdown', (e) => {
       stepLadder: [0.5, 1, 2.5, 5, 10],
       horizontalFirst: true,
       onChange: (nextVal) => {
-        applyMaxEdit(nextVal);
+        lastSolverErr = '';
+        state.customMax = nextVal;
         save();
         renderAll();
       },
@@ -2245,14 +2291,6 @@ document.addEventListener('pointerdown', (e) => {
   }
 });
 
-document.querySelectorAll('.tab-item[data-page]').forEach((btn) =>
-  btn.addEventListener('click', () => {
-    state.page = btn.dataset.page;
-    save();
-    syncUI();
-  })
-);
-
 document.querySelectorAll('.mode-btn').forEach((btn) =>
   btn.addEventListener('click', () => {
     state.calcMode = btn.dataset.mode;
@@ -2271,7 +2309,7 @@ document.querySelectorAll('.proto-pill').forEach((btn) =>
 );
 
 document.getElementById('btn-reset').addEventListener('click', () => {
-  state = { ...structuredClone(DEFAULT_STATE), seenStart: true, page: 'calc' };
+  state = structuredClone(DEFAULT_STATE);
   save();
   renderAll();
 });
@@ -2296,74 +2334,114 @@ const fxBar = document.getElementById('fxBar');
 const fxBarExpr = document.getElementById('fxBarExpr');
 const fxBarVal = document.getElementById('fxBarVal');
 const fxBarVars = document.getElementById('fxBarVars');
-const fxBarEditor = document.getElementById('fxBarEditor');
-const fxEdSig = document.getElementById('fxEdSig');
-const fxEdInput = document.getElementById('fxEdInput');
-const btnFxEdit = document.getElementById('btn-fx-edit');
+const fxDefinition = document.getElementById('fxDefinition');
+const btnFxInspect = document.getElementById('btn-fx-inspect');
+
+function closeFxDefinition() {
+  fxDefinition.classList.add('hidden');
+  btnFxInspect.setAttribute('aria-expanded', 'false');
+}
+
+const liftInputs = ['intW', 'weight', 'reps'];
+const fxVariables = {
+  bw: { selector: '[data-drag="bw"]', unit: 'kg' },
+  bwp: { selector: '[data-drag="bwp"]' },
+  weight: { selector: '[data-drag="weight"]', unit: 'kg' },
+  reps: { selector: '[data-drag="reps"]' },
+  intW: { selector: '#set-intw', unit: 'kg', inputs: ['bwp', 'bw'] },
+  rec14: { selector: '#pred-col-14', unit: 'kg', inputs: liftInputs },
+  rec20: { selector: '#pred-col-20', unit: 'kg', inputs: liftInputs },
+  predMax: { unit: 'kg' },
+  targetReps: { selector: '.uni-rm', row: true },
+  rowWeight: { selector: '.uni-w', row: true, unit: 'kg' },
+  lk1: { selector: '#in-lk1', unit: 'kg' },
+  lkStep: { selector: '#in-lkstep', unit: 'kg' },
+  ease: { selector: '#in-ease' },
+  type: { selector: '#in-curve' },
+  addition: { selector: '#in-addition', unit: 'kg' },
+  interval: { selector: '#in-interval', unit: 'kg' },
+  a: {},
+  b: {},
+};
+const fxIdentifier = /\b[A-Za-z_][A-Za-z_0-9]*\b/g;
+
+function getSelectedFxResult() {
+  if (!fxSelectedId) return null;
+  const result = document.querySelector(`[data-fx-id="${CSS.escape(fxSelectedId)}"]`);
+  return result?.closest('.page:not(.active), .mode-panel:not(.active)') ? null : result;
+}
 
 function clearFxTraces() {
   document.querySelectorAll('.fx-selected').forEach((el) => el.classList.remove('fx-selected'));
-  document.querySelectorAll('.fx-trace-bw, .fx-trace-weight, .fx-trace-reps, .fx-trace-intW, .fx-trace-predMax, .fx-trace-rec20')
-    .forEach((el) => el.classList.remove('fx-trace-bw', 'fx-trace-weight', 'fx-trace-reps', 'fx-trace-intW', 'fx-trace-predMax', 'fx-trace-rec20'));
+  document.querySelectorAll('[data-fx-trace]').forEach((el) => el.removeAttribute('data-fx-trace'));
 }
 
-function colorizeCall(callStr) {
-  return callStr.replace(/\b(bw|weight|reps|intW|predMax|rec20)\b/g, (m) => `<span class="fx-c-${m}">${m}</span>`);
+function getFxVariables(call, fnName, el, core) {
+  const values = { ...core.sysVars, lk1: state.lk1, lkStep: state.lkStep, a: core.env.a, b: core.env.b };
+  if (el.dataset.fxTargetReps !== undefined) values.targetReps = Number(el.dataset.fxTargetReps);
+  if (el.dataset.fxRowWeight !== undefined) values.rowWeight = Number(el.dataset.fxRowWeight);
+
+  const direct = (call.match(fxIdentifier) || []).filter((name) => Object.hasOwn(values, name));
+  const names = new Set(direct);
+  if (fnName === 'MAX_REPS_BP') {
+    const definition = DEFAULT_NAMED_FUNCTIONS.find((fn) => fn.name === fnName);
+    const identifiers = definition?.expr.match(fxIdentifier) || [];
+    for (const name of ['a', 'b']) {
+      if (identifiers.includes(name) && !definition.params.includes(name)) names.add(name);
+    }
+  }
+
+  for (const name of names) {
+    let inputs = fxVariables[name]?.inputs;
+    if (name === 'predMax' && !core.hasCustom) {
+      inputs = core.predSource === 'active' ? ['rec14', 'rec20', 'reps'] : liftInputs;
+    }
+    inputs?.forEach((input) => names.add(input));
+  }
+  return { direct, names, values };
 }
 
-function getVarDisplayVal(varName, core) {
-  if (varName === 'bw') return `${state.bw}kg`;
-  if (varName === 'weight') return `${state.weight}kg`;
-  if (varName === 'reps') return `${state.reps}`;
-  if (varName === 'intW') return `${core.intW.toFixed(1)}kg`;
-  if (varName === 'predMax') return fmtKg(core.activeMax);
-  if (varName === 'rec20') return fmtKg(core.rec20);
-  return '';
-}
-
-function applyVarTraces(vars) {
-  vars.forEach((v) => {
-    if (v === 'weight') document.querySelector('[data-drag="weight"]')?.classList.add('fx-trace-weight');
-    if (v === 'reps') document.querySelector('[data-drag="reps"]')?.classList.add('fx-trace-reps');
-    if (v === 'intW') {
-      document.querySelector('[data-drag="bwp"]')?.classList.add('fx-trace-intW');
-      document.querySelector('[data-drag="bw"]')?.classList.add('fx-trace-bw');
-    }
-    if (v === 'predMax') {
-      const activePred = state.reps <= (state.ranges?.heavyMax ?? 14) ? '#pred-col-14' : '#pred-col-20';
-      document.querySelector(activePred)?.classList.add('fx-trace-predMax');
-    }
-    if (v === 'rec20') {
-      document.querySelector('#pred-col-20')?.classList.add('fx-trace-rec20');
-    }
-  });
+function applyVarTraces(names, selected, core) {
+  for (const name of names) {
+    const variable = fxVariables[name];
+    const selector = name === 'predMax'
+      ? { rec14: '#pred-col-14', rec20: '#pred-col-20', active: '#out-custom-row' }[core.predSource]
+      : variable?.selector;
+    if (!selector) continue;
+    const root = variable?.row ? selected.closest('.uni-row') : document;
+    const target = root?.querySelector(selector);
+    if (target && target !== selected && !target.dataset.fxTrace) target.dataset.fxTrace = name;
+  }
 }
 
 function refreshFxBar(core) {
   clearFxTraces();
   if (!fxMode) {
     fxBar.classList.add('hidden');
-    fxBarEditor.classList.add('hidden');
+    closeFxDefinition();
     return;
   }
   fxBar.classList.remove('hidden');
 
-  const el = fxSelectedId ? document.querySelector(`[data-fx-id="${fxSelectedId}"]`) : null;
+  const el = getSelectedFxResult();
   if (!el) {
+    fxSelectedId = null;
     fxBarExpr.textContent = 'Tap any ƒ result to trace its formula';
     fxBarVal.textContent = '';
     fxBarVars.innerHTML = `<span class="fx-legend"><span class="fx-leg-var">var</span> raw input <span class="fx-leg-fn">ƒ</span> computed function</span>`;
-    btnFxEdit.classList.add('hidden');
-    fxBarEditor.classList.add('hidden');
+    btnFxInspect.classList.add('hidden');
+    closeFxDefinition();
     return;
   }
 
   el.classList.add('fx-selected');
   const fnName = el.dataset.fxFn;
   const callStr = el.dataset.fxCall || fnName;
-  const vars = (el.dataset.fxVars || '').split(',').filter(Boolean);
+  const { direct, names, values } = getFxVariables(callStr, fnName, el, core);
 
-  fxBarExpr.innerHTML = `=${colorizeCall(callStr)}`;
+  fxBarExpr.innerHTML = `=${callStr.replace(fxIdentifier, (word) =>
+    direct.includes(word) ? `<span data-fx-color="${word}">${word}</span>` : word
+  )}`;
   const rawTxt = el.id === 'pred-col-14'
     ? document.getElementById('out-rec14').textContent
     : el.id === 'pred-col-20'
@@ -2371,14 +2449,19 @@ function refreshFxBar(core) {
     : el.textContent.trim();
   fxBarVal.textContent = `= ${rawTxt}`;
 
-  fxBarVars.innerHTML = vars
-    .map((v) => `<span class="fx-vchip fx-c-${v}">${v} = ${getVarDisplayVal(v, core)}</span>`)
-    .join('');
+  fxBarVars.replaceChildren(...Array.from(names, (name) => {
+    const chip = document.createElement('span');
+    chip.className = 'fx-vchip';
+    chip.dataset.fxColor = name;
+    const value = fxVariables[name]?.unit === 'kg' ? fmtKg(values[name]) : values[name];
+    chip.textContent = `${name} = ${value}`;
+    return chip;
+  }));
 
-  applyVarTraces(vars);
+  applyVarTraces(names, el, core);
 
-  const fnObj = state.namedFunctions.find((f) => f.name === fnName);
-  btnFxEdit.classList.toggle('hidden', !fnObj);
+  const fnObj = DEFAULT_NAMED_FUNCTIONS.find((f) => f.name === fnName);
+  btnFxInspect.classList.toggle('hidden', !fnObj);
 }
 
 function setFxMode(on) {
@@ -2389,8 +2472,8 @@ function setFxMode(on) {
   );
   // Never auto-select a function when toggling fx on; let the user see inputs vs outputs first
   fxSelectedId = null;
-  fxBarEditor.classList.add('hidden');
-  refreshFxBar(getCore());
+  closeFxDefinition();
+  renderAll(true);
 }
 
 document.querySelectorAll('#fxSwitch .fx-sw-btn').forEach((btn) =>
@@ -2403,37 +2486,17 @@ document.addEventListener('click', (e) => {
   if (!target) return;
   e.preventDefault();
   fxSelectedId = fxSelectedId === target.dataset.fxId ? null : target.dataset.fxId;
-  fxBarEditor.classList.add('hidden');
+  closeFxDefinition();
   refreshFxBar(getCore());
 });
 
-btnFxEdit.addEventListener('click', () => {
-  const el = fxSelectedId ? document.querySelector(`[data-fx-id="${fxSelectedId}"]`) : null;
-  if (!el) return;
-  const fnObj = state.namedFunctions.find((f) => f.name === el.dataset.fxFn);
-  if (!fnObj) return;
-  fxEdSig.textContent = `${fnObj.name}(${fnObj.params.join(', ')}) =`;
-  fxEdInput.value = fnObj.expr;
-  fxBarEditor.classList.toggle('hidden');
-  if (!fxBarEditor.classList.contains('hidden')) fxEdInput.focus();
-});
-
-document.getElementById('btn-fx-cancel').addEventListener('click', () => {
-  fxBarEditor.classList.add('hidden');
-});
-
-fxBarEditor.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const el = fxSelectedId ? document.querySelector(`[data-fx-id="${fxSelectedId}"]`) : null;
-  if (!el) return;
-  const fnObj = state.namedFunctions.find((f) => f.name === el.dataset.fxFn);
-  if (!fnObj) return;
-  const nextExpr = fxEdInput.value.trim();
-  if (!nextExpr) return;
-  fnObj.expr = nextExpr;
-  fxBarEditor.classList.add('hidden');
-  save();
-  renderAll(true);
+btnFxInspect.addEventListener('click', () => {
+  const result = getSelectedFxResult();
+  const fn = DEFAULT_NAMED_FUNCTIONS.find((definition) => definition.name === result?.dataset.fxFn);
+  if (!fn) return;
+  fxDefinition.textContent = `${fn.name}(${fn.params.join(', ')}) = ${fn.expr}`;
+  const opening = fxDefinition.classList.toggle('hidden') === false;
+  btnFxInspect.setAttribute('aria-expanded', String(opening));
 });
 
 renderAll();

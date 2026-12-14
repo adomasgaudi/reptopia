@@ -36,28 +36,21 @@
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
               </svg>
             </button>
-            <span class="top-ver mono" data-ver="app">v.app.1214.28</span>
+            <span class="top-ver mono" data-ver="app">v.app.1214.36</span>
           </div>
         </header>
 
         <!-- Top Formula Bar (visible in fx mode — F1 + F4 Color-Coded Variable Tracing) -->
         <div id="fxBar" class="fx-bar hidden dev-anchor">
-          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.2</span>
+          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.4</span>
           <div class="fx-bar-top">
             <span class="fx-badge mono">fx</span>
             <div id="fxBarExpr" class="fx-bar-expr mono">Tap any number to trace</div>
             <div id="fxBarVal" class="fx-bar-val mono"></div>
-            <button type="button" id="btn-fx-edit" class="fx-edit-btn">Edit</button>
+            <button type="button" id="btn-fx-inspect" class="fx-edit-btn" aria-controls="fxDefinition" aria-expanded="false">Inspect</button>
           </div>
           <div id="fxBarVars" class="fx-bar-vars mono"></div>
-          <form id="fxBarEditor" class="fx-bar-editor hidden">
-            <div class="fx-ed-sig mono" id="fxEdSig"></div>
-            <input id="fxEdInput" class="fx-ed-in mono" type="text" spellcheck="false" />
-            <div class="fx-ed-acts">
-              <button type="submit" class="fx-save-btn">Save</button>
-              <button type="button" id="btn-fx-cancel" class="fx-cancel-btn">Cancel</button>
-            </div>
-          </form>
+          <div id="fxDefinition" class="fx-bar-editor mono hidden"></div>
         </div>
       </div>
 
@@ -131,12 +124,12 @@
             </div>
           </details>
 
-          <div class="ver-tag mono" data-ver="app">v.app.1214.28</div>
+          <div class="ver-tag mono" data-ver="app">v.app.1214.36</div>
         </div>
       </main>
 
       <!-- ==================== PAGE 1: MINIMALISTIC CALCULATOR ==================== -->
-      <main id="page-calc" class="page">
+      <main id="page-calc" class="page active">
         <!-- Top Vertical Inputs -->
         <section class="top-block">
           <div class="bw-hdr">
@@ -152,50 +145,57 @@
             <button type="button" class="step-btn" data-nudge="bw" data-delta="1" aria-label="Increase body weight">+</button>
           </div>
 
-          <div class="rec-rows dev-anchor">
-            <span class="dev-ver mono" data-ver="dial">v.dial.3.0</span>
-            <div class="rec-row">
-              <label class="rec-lbl" for="in-weight">Weight <button type="button" class="tut-btn" data-tut="inputs" aria-label="Drag and scale dial tutorial">?</button></label>
-              <div class="ctrl-group">
-                <button type="button" class="step-btn has-step" data-nudge="weight" data-delta="-2.5" aria-label="Decrease weight by 2.5"><span class="step-sign">−</span><span class="step-amt">2.5</span></button>
-                <div class="drag-pill" data-drag="weight">
-                  <input id="in-weight" class="red-in med" type="number" step="0.5" inputmode="decimal" value="100" />
-                  <span class="red-unit med">kg</span>
-                </div>
-                <button type="button" class="step-btn has-step" data-nudge="weight" data-delta="2.5" aria-label="Increase weight by 2.5"><span class="step-sign">+</span><span class="step-amt">2.5</span></button>
-              </div>
+          <div class="best-card dev-anchor" role="group" aria-labelledby="bestResultTitle">
+            <span class="dev-ver mono" data-ver="dial">v.dial.3.1</span>
+            <div class="best-card-hdr">
+              <span id="bestResultTitle" class="best-card-title">Best result</span>
+              <span id="bestLikeTag" class="best-like-tag" aria-live="polite">Bench-like</span>
             </div>
 
-            <div class="rec-row">
-              <label class="rec-lbl" for="in-reps">Reps <button type="button" class="tut-btn" data-tut="halfreps" aria-label="Fractional and half reps tutorial">?</button></label>
-              <div class="ctrl-group">
-                <button type="button" class="step-btn" data-nudge="reps" data-delta="-1" aria-label="Decrease reps">−</button>
-                <div class="drag-pill" data-drag="reps">
-                  <input id="in-reps" class="red-in med" type="number" step="0.5" min="1" inputmode="decimal" value="5" />
-                </div>
-                <button type="button" class="step-btn" data-nudge="reps" data-delta="1" aria-label="Increase reps">+</button>
-              </div>
-            </div>
-
-            <div class="intw-group dev-anchor">
+            <div class="rec-rows">
               <div class="rec-row">
-                <label class="rec-lbl" for="in-bwp">Internal W <span id="bwpHint" class="bwp-hint">barbell</span></label>
+                <label class="rec-lbl" for="in-weight">Weight <button type="button" class="tut-btn" data-tut="inputs" aria-label="Drag and scale dial tutorial">?</button></label>
                 <div class="ctrl-group">
-                  <button type="button" class="step-btn has-step" data-nudge="bwp" data-delta="-0.05" aria-label="Decrease internal weight by 0.05"><span class="step-sign">−</span><span class="step-amt">.05</span></button>
-                  <div class="drag-pill" data-drag="bwp">
-                    <input id="in-bwp" class="red-in med" type="number" step="0.05" min="0" inputmode="decimal" value="0" />
+                  <button type="button" class="step-btn has-step" data-nudge="weight" data-delta="-2.5" aria-label="Decrease weight by 2.5"><span class="step-sign">−</span><span class="step-amt">2.5</span></button>
+                  <div class="drag-pill" data-drag="weight">
+                    <input id="in-weight" class="red-in med" type="number" step="0.5" inputmode="decimal" value="100" />
+                    <span class="red-unit med">kg</span>
                   </div>
-                  <button type="button" class="step-btn has-step" data-nudge="bwp" data-delta="0.05" aria-label="Increase internal weight by 0.05"><span class="step-sign">+</span><span class="step-amt">.05</span></button>
+                  <button type="button" class="step-btn has-step" data-nudge="weight" data-delta="2.5" aria-label="Increase weight by 2.5"><span class="step-sign">+</span><span class="step-amt">2.5</span></button>
                 </div>
               </div>
-              <div class="lift-presets" id="liftPresets" role="group" aria-label="Internal W exercise presets">
-                <button type="button" class="lift-pill" data-bwp="0" data-curve="B50"><span>Bench</span><em class="mono">0</em></button>
-                <button type="button" class="lift-pill" data-bwp="0.6" data-curve="L50"><span>Squat</span><em class="mono">.60</em></button>
-                <button type="button" class="lift-pill" data-bwp="0.2" data-curve="L50"><span>Deadlift</span><em class="mono">.20</em></button>
-                <button type="button" class="lift-pill" data-bwp="0.95" data-curve="B50"><span>Pull-up</span><em class="mono">.95</em></button>
-                <button type="button" class="lift-pill" data-bwp="1" data-curve="B50"><span>Dip</span><em class="mono">1.0</em></button>
+
+              <div class="rec-row">
+                <label class="rec-lbl" for="in-reps">Reps <button type="button" class="tut-btn" data-tut="halfreps" aria-label="Fractional and half reps tutorial">?</button></label>
+                <div class="ctrl-group">
+                  <button type="button" class="step-btn" data-nudge="reps" data-delta="-1" aria-label="Decrease reps">−</button>
+                  <div class="drag-pill" data-drag="reps">
+                    <input id="in-reps" class="red-in med" type="number" step="0.5" min="1" inputmode="decimal" value="5" />
+                  </div>
+                  <button type="button" class="step-btn" data-nudge="reps" data-delta="1" aria-label="Increase reps">+</button>
+                </div>
               </div>
-              <span class="dev-ver mono" data-ver="presets">v.presets.1.2</span>
+
+              <div class="intw-group dev-anchor">
+                <div class="rec-row">
+                  <label class="rec-lbl" for="in-bwp">Internal W</label>
+                  <div class="ctrl-group">
+                    <button type="button" class="step-btn has-step" data-nudge="bwp" data-delta="-0.05" aria-label="Decrease internal weight by 0.05"><span class="step-sign">−</span><span class="step-amt">.05</span></button>
+                    <div class="drag-pill" data-drag="bwp">
+                      <input id="in-bwp" class="red-in med" type="number" step="0.05" min="0" inputmode="decimal" value="0" />
+                    </div>
+                    <button type="button" class="step-btn has-step" data-nudge="bwp" data-delta="0.05" aria-label="Increase internal weight by 0.05"><span class="step-sign">+</span><span class="step-amt">.05</span></button>
+                  </div>
+                </div>
+                <div class="lift-presets" id="liftPresets" role="group" aria-label="Internal W exercise presets">
+                  <button type="button" class="lift-pill" data-bwp="0" data-curve="B50" data-dial-label="bench" aria-pressed="false"><span class="lift-name">Bench</span><em class="mono">0</em></button>
+                  <button type="button" class="lift-pill" data-bwp="0.3" data-curve="L50" data-dial-label="dl" aria-pressed="false"><span class="lift-name">Deadlift</span><em class="mono">.30</em></button>
+                  <button type="button" class="lift-pill" data-bwp="0.6" data-curve="L50" data-dial-label="sq" aria-pressed="false"><span class="lift-name">Squat</span><em class="mono">.60</em></button>
+                  <button type="button" class="lift-pill" data-bwp="0.95" data-curve="B50" data-dial-label="pull" aria-pressed="false"><span class="lift-name">Pull-up</span><em class="mono">.95</em></button>
+                  <button type="button" class="lift-pill" data-bwp="1" data-curve="B50" data-dial-label="dip" aria-pressed="false"><span class="lift-name">Dip</span><em class="mono">1.0</em></button>
+                </div>
+                <span class="dev-ver mono" data-ver="presets">v.presets.1.4</span>
+              </div>
             </div>
           </div>
 
@@ -205,17 +205,17 @@
               <div class="terra-lbl right">Predicted 1RM <button type="button" class="tut-btn" data-tut="predmax" aria-label="Predicted 1RM tutorial">?</button></div>
               <div class="pred-sub">baseline · active formula</div>
             </div>
-            <div id="pred-col-14" class="pred-pill active" data-fx-id="rec14" data-fx-fn="RECV3H" data-fx-call="RECV3H(intW, reps, weight)" data-fx-vars="intW,reps,weight">
+            <div id="pred-col-14" class="pred-pill active" data-fx-id="rec14" data-fx-fn="RECV3H" data-fx-call="RECV3H(intW, reps, weight)">
               <div class="pred-pill-hdr">1–14RM <span class="pred-dot"></span></div>
               <div id="out-rec14" class="val-strong mono">114.1 kg</div>
             </div>
-            <div id="pred-col-20" class="pred-pill" data-fx-id="rec20" data-fx-fn="RECV3" data-fx-call="RECV3(intW, weight, reps)" data-fx-vars="intW,weight,reps">
+            <div id="pred-col-20" class="pred-pill" data-fx-id="rec20" data-fx-fn="RECV3" data-fx-call="RECV3(intW, weight, reps)">
               <div class="pred-pill-hdr">5–20RM <span class="pred-dot"></span></div>
               <div id="out-rec20" class="val-strong mono">111.8 kg</div>
             </div>
           </div>
           <div id="out-custom-row" class="pred-custom hidden">
-            <span>Custom 1RM override:</span>
+            <span id="out-active-max-label">Custom 1RM override:</span>
             <strong id="out-active-max" class="mono">114.1 kg</strong>
           </div>
         </section>
@@ -240,19 +240,9 @@
 
         <!-- ===== MODE A: TABLE (SINGLE UNBROKEN SOLVER LIST) ===== -->
         <div id="mode-reptopia" class="mode-panel active dev-anchor">
-          <span class="dev-ver mono" data-ver="calc">v.calc.2.0</span>
+          <span class="dev-ver mono" data-ver="table">v.table.2.2</span>
 
-          <!-- 3-Way Solver Lock Bar (Edit any RM, Weight, or 1RM -> locked stays fixed, 3rd updates) -->
-          <div class="lock-bar">
-            <span class="lock-lbl">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-              Lock
-            </span>
-            <div class="lock-seg" id="lockSeg" role="group" aria-label="Locked variable">
-              <button type="button" class="lock-btn active" data-lock="max">1RM</button>
-              <button type="button" class="lock-btn" data-lock="weight">Weight</button>
-              <button type="button" class="lock-btn" data-lock="reps">Reps</button>
-            </div>
+          <div class="table-actions">
             <button type="button" id="btn-add-row" class="add-row-btn" title="Add custom RM/Weight row">+ Row</button>
             <button type="button" class="tut-btn" data-tut="zones" aria-label="Unified list tutorial">?</button>
           </div>
@@ -282,84 +272,72 @@
             <span class="right">BP</span>
           </div>
           <div class="uni-list" id="out-unified"></div>
-
-          <!-- Collapsible Drop-Set Ladder -->
-          <details class="clean-drawer compact-drawer">
-            <summary class="drawer-sum"><span>Drop-Set Ladder <button type="button" class="tut-btn" data-tut="lookup" aria-label="Drop-set ladder tutorial">?</button></span></summary>
-            <div class="drawer-body">
-              <div class="lookup-list">
-                <div id="out-lk1-a" class="lk-rm-dash mono" data-fx-id="lk1a" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(lk1, intW, predMax)" data-fx-vars="intW,predMax">--</div>
-                <div class="lk-in-wrap">
-                  <input id="in-lk1" class="red-in sm" type="number" step="1" inputmode="decimal" value="32" aria-label="Drop start weight" />
-                  <span class="red-unit sm">kg</span>
-                </div>
-                <div class="lk-in-wrap">
-                  <input id="in-lkstep" class="red-in sm" type="number" step="0.5" inputmode="decimal" value="5" aria-label="Drop step" />
-                  <span class="red-unit sm">kg</span>
-                </div>
-                <div id="out-lk1-v" class="lk-v3 mono" data-fx-id="lk1v" data-fx-fn="REPSV3" data-fx-call="REPSV3(lk1, intW, rec20)" data-fx-vars="intW,rec20">45.8</div>
-              </div>
-              <div class="lookup-ladder-rows" id="out-ladder-rows"></div>
-            </div>
-          </details>
         </div>
 
         <!-- ===== MODE B: GRAPH (CURVE POINTS + DIAGRAMS) ===== -->
         <div id="mode-graph" class="mode-panel dev-anchor">
-          <span class="dev-ver mono" data-ver="diagrams">v.diagrams.1.0</span>
+          <span class="dev-ver mono" data-ver="graph">v.graph.1.2</span>
 
-          <!-- Active List Curve with Plotted Points & Numbers -->
-          <div class="mini-chart-block" style="margin-top:0;">
-            <div class="mini-chart-top">
-              <span class="micro-lbl">Active List Curve</span>
-              <span id="miniHoverReadout" class="hover-readout mono">Tap or hover</span>
-            </div>
-            <div class="svg-wrap" id="miniChartWrap">
-              <svg id="miniChart" viewBox="0 0 400 172" preserveAspectRatio="xMidYMid meet"></svg>
-            </div>
+          <div class="graph-options" role="group" aria-label="Chart to display">
+            <button type="button" class="graph-option" data-graph-view="list" aria-pressed="true" aria-controls="calcGraph">Active List</button>
+            <button type="button" class="graph-option" data-graph-view="models" aria-pressed="false" aria-controls="calcGraph">Strength Models</button>
+            <button type="button" class="graph-option" data-graph-view="max-reps" aria-pressed="false" aria-controls="calcGraph">Max Reps</button>
           </div>
-
-          <div class="hairline"></div>
-
-          <div class="sub-block">
-            <h2 class="sub-h2">Multi-Model Strength Curve</h2>
-            <p class="sub-p">1–14RM, 5–20RM, and <span id="diagCurveName">B50</span> endurance from 1 to 55 reps.</p>
-            <div class="legend-row">
-              <span><i class="swatch c-red"></i> 1–14RM</span>
-              <span><i class="swatch c-blue"></i> 5–20RM</span>
-              <span><i class="swatch c-amber"></i> Endurance</span>
+          <div class="graph-key">
+            <span id="graphReadout" class="hover-readout mono" data-graph-key="list">Tap or hover</span>
+            <div class="legend-row hidden" data-graph-key="models">
+              <span><i class="swatch c-red"></i> 1&ndash;14RM</span>
+              <span><i class="swatch c-blue"></i> 5&ndash;20RM</span>
+              <span><i class="swatch c-amber"></i> <span id="diagCurveName">B50</span> Endurance</span>
             </div>
-            <div class="svg-wrap" id="fullChartWrap">
-              <svg id="fullChart" viewBox="0 0 420 225" preserveAspectRatio="xMidYMid meet"></svg>
-              <div id="fullChartTip" class="chart-tip hidden"></div>
-            </div>
-          </div>
-
-          <div class="hairline"></div>
-
-          <div class="sub-block">
-            <h2 class="sub-h2">% of 1RM → Max Reps</h2>
-            <div class="legend-row">
+            <div class="legend-row hidden" data-graph-key="max-reps">
               <span><i class="swatch c-amber"></i> BPreps</span>
               <span><i class="swatch c-teal"></i> BPreps 95%</span>
             </div>
-            <div class="svg-wrap">
-              <svg id="bpChart" viewBox="0 0 420 210" preserveAspectRatio="xMidYMid meet"></svg>
-            </div>
           </div>
+          <div class="svg-wrap" id="calcGraphWrap">
+            <svg id="calcGraph" viewBox="0 0 420 205" preserveAspectRatio="xMidYMid meet" role="img"></svg>
+            <div id="calcGraphTip" class="chart-tip hidden"></div>
+            <p id="calcGraphEmpty" class="graph-empty hidden">No data for this chart.</p>
+          </div>
+        </div>
+      </main>
 
-          <details class="clean-drawer compact-drawer">
-            <summary class="drawer-sum"><span>Training Protocols</span></summary>
-            <div class="drawer-body">
-              <div class="proto-tabs">
-                <button type="button" class="proto-pill active" data-proto="upper">Upper</button>
-                <button type="button" class="proto-pill" data-proto="lower">Lower</button>
-                <button type="button" class="proto-pill" data-proto="long">Long Strength</button>
-                <button type="button" class="proto-pill" data-proto="accel">Endurance</button>
-              </div>
-              <table class="clean-tbl" id="out-proto"></table>
+      <main id="page-ladder" class="page">
+        <div class="sub-wrap">
+          <div class="sub-head-row">
+            <h2 class="sub-h2 dev-anchor">Drop-Set Ladder <span class="exp-badge">Experimental</span> <button type="button" class="tut-btn" data-tut="lookup" aria-label="Drop-set ladder tutorial">?</button><span class="dev-ver mono" data-ver="ladder">v.ladder.1.0</span></h2>
+            <button type="button" class="fn-mini-btn" data-back-calc>&larr; Calc</button>
+          </div>
+          <div class="lookup-list">
+            <div id="out-lk1-a" class="lk-rm-dash mono" data-fx-id="lk1a" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(lk1, intW, predMax)">--</div>
+            <div class="lk-in-wrap">
+              <input id="in-lk1" class="red-in sm" type="number" step="1" inputmode="decimal" value="32" aria-label="Drop start weight" />
+              <span class="red-unit sm">kg</span>
             </div>
-          </details>
+            <div class="lk-in-wrap">
+              <input id="in-lkstep" class="red-in sm" type="number" step="0.5" inputmode="decimal" value="5" aria-label="Drop step" />
+              <span class="red-unit sm">kg</span>
+            </div>
+            <div id="out-lk1-v" class="lk-v3 mono" data-fx-id="lk1v" data-fx-fn="REPSV3" data-fx-call="REPSV3(lk1, intW, rec20)">45.8</div>
+          </div>
+          <div class="lookup-ladder-rows" id="out-ladder-rows"></div>
+        </div>
+      </main>
+
+      <main id="page-protocols" class="page">
+        <div class="sub-wrap">
+          <div class="sub-head-row">
+            <h2 class="sub-h2 dev-anchor" style="margin:0;">Training Protocols <span class="exp-badge">Experimental</span><span class="dev-ver mono" data-ver="protocols">v.protocols.1.0</span></h2>
+            <button type="button" class="fn-mini-btn" data-back-calc>&larr; Calc</button>
+          </div>
+          <div class="proto-tabs">
+            <button type="button" class="proto-pill active" data-proto="upper">Upper</button>
+            <button type="button" class="proto-pill" data-proto="lower">Lower</button>
+            <button type="button" class="proto-pill" data-proto="long">Long Strength</button>
+            <button type="button" class="proto-pill" data-proto="accel">Endurance</button>
+          </div>
+          <table class="clean-tbl" id="out-proto"></table>
         </div>
       </main>
 
@@ -367,7 +345,10 @@
       <main id="page-group" class="page">
         <div class="sub-wrap">
           <div class="sub-block">
-            <h2 class="sub-h2 dev-anchor">for Groups <button type="button" class="tut-btn" data-tut="coach" aria-label="Group sessions tutorial">?</button><span class="dev-ver mono" data-ver="groups">v.groups.1.0</span></h2>
+            <div class="sub-head-row">
+              <h2 class="sub-h2 dev-anchor">Groups <span class="exp-badge">Experimental</span> <button type="button" class="tut-btn" data-tut="coach" aria-label="Group sessions tutorial">?</button><span class="dev-ver mono" data-ver="groups">v.groups.1.1</span></h2>
+              <button type="button" class="fn-mini-btn" data-back-calc>&larr; Calc</button>
+            </div>
             <p class="sub-p">Compare target loads &amp; reps across a group using your current body weight, reps, and curve.</p>
             <div class="group-in-row" style="margin-bottom: 12px;">
               <label><span>Start</span><input id="in-g-start" class="red-in sm box-sm" type="number" step="1" value="30" /><em>kg</em></label>
@@ -387,8 +368,8 @@
         <div class="sub-wrap">
           <div class="sub-block">
             <div class="sub-head-row">
-              <h2 class="sub-h2 dev-anchor" style="margin:0;">Strength Levels <span class="exp-badge">Experimental</span> <button type="button" class="tut-btn" data-tut="levels" aria-label="Benchmarks tutorial">?</button><span class="dev-ver mono" data-ver="levels">v.levels.1.0</span></h2>
-              <button type="button" id="btn-back-calc" class="fn-mini-btn">← Calc</button>
+              <h2 class="sub-h2 dev-anchor" style="margin:0;">Strength Levels <span class="exp-badge">Experimental</span> <button type="button" class="tut-btn" data-tut="levels" aria-label="Benchmarks tutorial">?</button><span class="dev-ver mono" data-ver="levels">v.levels.1.1</span></h2>
+              <button type="button" class="fn-mini-btn" data-back-calc>← Calc</button>
             </div>
             <div class="group-in-row" style="margin: 10px 0 14px;">
               <label><span>At Level</span><input id="in-atlevel" class="red-in sm box-sm" type="number" step="0.1" min="0.5" max="3" value="1.3" /></label>
@@ -402,11 +383,9 @@
       <!-- Settings is now a floating modal popup (see #settingsModal below) -->
     </div>
 
-    <!-- Minimal 2-Tab Bottom Bar -->
-    <nav id="tabbar" class="tabbar" role="tablist" aria-label="Main navigation">
-      <button class="tab-item active" data-page="calc" role="tab" aria-selected="true">Calc</button>
-      <button class="tab-item" data-page="group" role="tab" aria-selected="false">for Groups</button>
-    </nav>
+    <footer id="tutorialFooter" class="tutorial-footer">
+      <button type="button" class="tutorial-launch" data-start-tour aria-haspopup="dialog">Tutorials <span class="dev-ver mono" data-ver="tutorials">v.tut.2.7</span></button>
+    </footer>
   </div>
 
   <!-- ==================== SETTINGS POPUP MODAL ==================== -->
@@ -523,10 +502,7 @@
             <div><strong>Custom Benchmark (LVL 2)</strong><span>Active lift multiplier</span></div>
             <div class="set-in"><input id="in-benchmark" class="red-in sm box-sm" type="number" step="0.05" value="2.2" /></div>
           </div>
-          <div class="set-row">
-            <div><strong>Strength Levels</strong><span>Hidden experimental benchmarks page</span></div>
-            <button type="button" id="btn-open-levels" class="mini-action-btn">Open</button>
-          </div>
+
         </div>
 
         <div class="hairline"></div>
@@ -537,9 +513,70 @@
           <div><span>Total Weight (Tot W)</span><strong id="set-totw" class="mono">100.0 kg</strong></div>
         </div>
 
+        <details class="clean-drawer settings-experiments">
+          <summary class="drawer-sum dev-anchor">Experimental <span class="dev-ver mono" data-ver="experimental">v.experimental.1.0</span></summary>
+          <div class="drawer-body">
+            <div class="set-row">
+              <strong>Drop-Set Ladder</strong>
+              <div class="experiment-actions">
+                <button type="button" class="mini-action-btn" data-preview="ladder" aria-label="Preview Drop-Set Ladder">Preview</button>
+                <button type="button" class="mini-action-btn" data-open-experiment="ladder" aria-label="Open Drop-Set Ladder">Open</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <strong>Groups</strong>
+              <div class="experiment-actions">
+                <button type="button" class="mini-action-btn" data-preview="group" aria-label="Preview Groups">Preview</button>
+                <button type="button" class="mini-action-btn" data-open-experiment="group" aria-label="Open Groups">Open</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <strong>Training Protocols</strong>
+              <div class="experiment-actions">
+                <button type="button" class="mini-action-btn" data-preview="protocols" aria-label="Preview Training Protocols">Preview</button>
+                <button type="button" class="mini-action-btn" data-open-experiment="protocols" aria-label="Open Training Protocols">Open</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <strong>Strength Levels</strong>
+              <div class="experiment-actions">
+                <button type="button" class="mini-action-btn" data-preview="benchmarks" aria-label="Preview Strength Levels">Preview</button>
+                <button type="button" class="mini-action-btn" data-open-experiment="benchmarks" aria-label="Open Strength Levels">Open</button>
+              </div>
+            </div>
+            <div class="set-row">
+              <div><strong id="profileLabel">Profile details</strong><span>Optional F/M and age, stored on this device.</span></div>
+              <label class="toggle-switch">
+                <input id="in-profile-enabled" type="checkbox" aria-labelledby="profileLabel" aria-controls="profileFields">
+                <span class="toggle-track"></span>
+              </label>
+            </div>
+            <div class="set-row">
+              <strong>Profile previews</strong>
+              <div class="experiment-actions">
+                <button type="button" class="mini-action-btn" data-preview="sex" aria-label="Preview F/M selection">F/M</button>
+                <button type="button" class="mini-action-btn" data-preview="age" aria-label="Preview age entry">Age</button>
+              </div>
+            </div>
+            <div id="profileFields" class="hidden">
+              <div class="set-row">
+                <strong id="profileSexLabel">Sex</strong>
+                <div class="experiment-actions" role="group" aria-labelledby="profileSexLabel">
+                  <button type="button" class="profile-pill" data-profile-sex="F" aria-label="Female" aria-pressed="false">F</button>
+                  <button type="button" class="profile-pill" data-profile-sex="M" aria-label="Male" aria-pressed="false">M</button>
+                </div>
+              </div>
+              <div class="set-row">
+                <label for="in-profile-age"><strong>Age</strong></label>
+                <div class="set-in"><input id="in-profile-age" class="red-in sm box-sm" type="number" inputmode="numeric" min="1" step="1"><em>years</em></div>
+              </div>
+            </div>
+          </div>
+        </details>
+
         <!-- Formulas & Named Variables (inside Settings) -->
         <details id="settingsFormulasDrawer" class="clean-drawer" style="margin-top:14px;">
-          <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.2</span></summary>
+          <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.4</span></summary>
           <div class="drawer-body">
             <div class="sub-block">
               <h2 class="sub-h2">Formula Scratchpad</h2>
@@ -563,98 +600,82 @@
             <div class="hairline"></div>
 
             <div class="sub-block">
-              <div class="sub-head-row">
-                <h2 class="sub-h2">Named Variables</h2>
-                <button type="button" id="btn-toggle-addvar" class="mini-action-btn">+ Variable</button>
-              </div>
-              <form id="form-add-var" class="add-form hidden">
-                <div class="add-row">
-                  <div class="edit-box"><input id="new-var-name" type="text" class="mono" placeholder="name" required /></div>
-                  <div class="edit-box"><input id="new-var-val" type="text" class="mono" placeholder="value / expr" required /></div>
-                </div>
-                <div class="add-actions">
-                  <button type="submit" class="primary-btn">Add</button>
-                  <button type="button" id="btn-cancel-var" class="ghost-btn">Cancel</button>
-                </div>
-              </form>
+              <h2 class="sub-h2">Named Variables</h2>
               <div id="out-named-vars" class="fn-list"></div>
             </div>
 
             <div class="hairline"></div>
 
             <div class="sub-block">
-              <div class="sub-head-row">
-                <h2 class="sub-h2">Named Functions</h2>
-                <button type="button" id="btn-toggle-addfn" class="mini-action-btn">+ Function</button>
-              </div>
-              <p class="sub-p">Supports <code>^</code>, <code>ln</code>, <code>exp</code>, <code>sqrt</code>, <code>floor</code>, <code>IF</code>, <code>IFS</code> &amp; calling other functions.</p>
-              <form id="form-add-fn" class="add-form hidden">
-                <div class="add-row">
-                  <div class="edit-box"><input id="new-fn-name" type="text" class="mono" placeholder="NAME" required /></div>
-                  <div class="edit-box"><input id="new-fn-params" type="text" class="mono" placeholder="params (w, r)" /></div>
-                </div>
-                <div class="edit-box full" style="margin-top:6px;">
-                  <textarea id="new-fn-expr" rows="2" class="mono" placeholder="expression" required></textarea>
-                </div>
-                <div class="add-actions">
-                  <button type="submit" class="primary-btn">Add</button>
-                  <button type="button" id="btn-cancel-fn" class="ghost-btn">Cancel</button>
-                </div>
-              </form>
+              <h2 class="sub-h2">Named Functions</h2>
               <div id="out-named-fns" class="fn-list"></div>
             </div>
 
             <div class="io-row">
               <button type="button" id="btn-export-formulas" class="reset-btn">Export JSON</button>
-              <button type="button" id="btn-reset-formulas" class="reset-btn">Reset Formulas</button>
             </div>
           </div>
         </details>
 
-        <div class="io-row" style="margin-top: 14px;">
-          <button type="button" id="btn-start-tour" class="reset-btn">Play Full Tour</button>
+        <div class="io-row dev-anchor" style="margin-top: 14px;">
+          <span class="dev-ver mono" data-ver="tutorials">v.tut.2.7</span>
+          <button type="button" class="reset-btn" data-start-tour>Tutorials</button>
           <button type="button" id="btn-show-install" class="reset-btn">Setup &amp; Install</button>
         </div>
         <div style="margin-top:8px;">
           <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
         </div>
-        <div class="ver-tag mono" data-ver="app">v.app.1214.24</div>
+        <div class="ver-tag mono" data-ver="app">v.app.1214.36</div>
       </div>
     </div>
   </div>
 
+  <dialog id="experimentPreview" class="tutorial-index experiment-preview" aria-labelledby="experimentPreviewTitle">
+    <header class="sub-head-row">
+      <h2 id="experimentPreviewTitle" class="sub-h2"></h2>
+      <form method="dialog"><button class="fn-mini-btn" aria-label="Close preview">&times;</button></form>
+    </header>
+    <video id="experimentVideo" controls playsinline preload="metadata"></video>
+  </dialog>
+
   <!-- ==================== INTERACTIVE SPOTLIGHT TUTORIAL PLAYER ==================== -->
-  <div id="tourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
-    <div id="tourSpotlight" class="tour-spotlight"></div>
+  <dialog id="tutorialIndex" class="tutorial-index" aria-labelledby="tutorialIndexTitle">
+    <header class="sub-head-row">
+      <h2 id="tutorialIndexTitle" class="sub-h2">Tutorials</h2>
+      <form method="dialog"><button class="fn-mini-btn" aria-label="Close tutorials">&times;</button></form>
+    </header>
+    <p id="tutorialCount" class="sub-p"></p>
+    <div id="tutorialLessons" class="tutorial-lessons" role="group" aria-label="Tutorial topics"></div>
+    <button id="btn-play-tour" type="button" class="mini-action-btn">Play all</button>
+  </dialog>
+
+  <div id="tourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle" aria-describedby="tutText">
+    <div id="tourSpotlight" class="tour-spotlight" aria-hidden="true"></div>
     <div id="tourGhost" class="tour-ghost hidden" aria-hidden="true"></div>
-    <div id="tourCard" class="tour-card">
-      <div class="tour-head">
-        <div class="tour-title-wrap">
-          <span id="tourStepNum" class="tour-step-badge mono">1 / 9</span>
-          <h2 id="tutTitle" class="tour-title">Tutorial</h2>
-        </div>
-        <button type="button" id="btn-close-tut" class="tour-close" aria-label="Close tutorial">×</button>
-      </div>
-
-      <div id="tourGraphic" class="tour-graphic"></div>
+    <div id="tourNote" class="tour-note">
+      <h2 id="tutTitle" class="tour-title">Tutorial</h2>
       <p id="tutText" class="tour-text"></p>
-      <div id="tutExample" class="tour-example"></div>
+    </div>
 
-      <!-- Audio Progress Bar -->
-      <div class="tour-prog-track">
-        <div id="tourProgFill" class="tour-prog-fill"></div>
+    <div id="tourDock" class="tour-dock">
+      <div class="tour-caption-area">
+        <p id="tourCaptions" class="tour-captions" aria-live="off"></p>
+        <p id="tourAudioStatus" class="tour-audio-status hidden" role="status"></p>
       </div>
-
-      <!-- Playlist Controls -->
-      <div class="tour-controls">
-        <button type="button" id="btn-tut-prev" class="tour-nav-btn">Prev</button>
-        <button type="button" id="btn-tut-speak" class="tour-play-btn">Pause</button>
-        <button type="button" id="btn-tut-next" class="tour-nav-btn">Next</button>
-      </div>
-
-      <div class="tour-foot">
-        <div id="tourDots" class="tour-dots"></div>
-        <span class="dev-ver mono" data-ver="tutorials">v.tut.2.0</span>
+      <div class="tour-controls" role="group" aria-label="Tutorial controls">
+        <button type="button" id="btn-tut-prev" class="tour-icon-btn" aria-label="Previous step">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 6l-7 6 7 6z"/><path d="M7 6v12"/></svg>
+        </button>
+        <button type="button" id="btn-tut-speak" class="tour-icon-btn tour-play-btn" data-playing="false" aria-label="Play narration">
+          <svg class="tour-play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l11 7-11 7z" fill="currentColor"/></svg>
+          <svg class="tour-pause-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14m6-14v14" stroke-width="2.6"/></svg>
+        </button>
+        <button type="button" id="btn-tut-next" class="tour-icon-btn" aria-label="Next step">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6l7 6-7 6z"/><path d="M17 6v12"/></svg>
+        </button>
+        <button type="button" id="btn-close-tut" class="tour-icon-btn tour-close" aria-label="Close tutorial">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
       </div>
     </div>
   </div>

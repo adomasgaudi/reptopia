@@ -13,6 +13,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.wav': 'audio/wav',
   '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
   '.json': 'application/manifest+json; charset=utf-8',
 };
 
@@ -29,6 +30,15 @@ function getLanIPs() {
   return ips;
 }
 
+function mediaRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header || '');
+  if (!match || (!match[1] && !match[2])) return null;
+
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  return { start, end };
+}
+
 const server = http.createServer((req, res) => {
   const cleanUrl = (req.url || '/').split('?')[0];
   if (cleanUrl === '/api/network') {
@@ -37,17 +47,39 @@ const server = http.createServer((req, res) => {
     return;
   }
   const filePath = path.join(__dirname, cleanUrl === '/' ? 'index.html' : cleanUrl);
-  if (!filePath.startsWith(__dirname) || !fs.existsSync(filePath)) {
+  const file = filePath.startsWith(__dirname + path.sep)
+    ? fs.statSync(filePath, { throwIfNoEntry: false })
+    : undefined;
+  if (!file?.isFile()) {
     res.writeHead(404);
     res.end('Not found');
     return;
   }
   const ext = path.extname(filePath);
-  res.writeHead(200, {
+  const size = file.size;
+  const isMedia = ext === '.wav' || ext === '.mp3' || ext === '.mp4';
+  const range = isMedia && req.method === 'GET' ? mediaRange(req.headers.range, size) : null;
+  const headers = {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Cache-Control': 'no-store, no-cache, must-revalidate',
-  });
-  fs.createReadStream(filePath).pipe(res);
+  };
+
+  if (isMedia) headers['Accept-Ranges'] = 'bytes';
+  if (range && range.start > range.end) {
+    res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+    res.end();
+    return;
+  }
+  if (range) {
+    headers['Content-Range'] = `bytes ${range.start}-${range.end}/${size}`;
+    headers['Content-Length'] = range.end - range.start + 1;
+  } else {
+    headers['Content-Length'] = size;
+  }
+
+  res.writeHead(range ? 206 : 200, headers);
+  if (req.method === 'HEAD') res.end();
+  else fs.createReadStream(filePath, range || undefined).pipe(res);
 });
 
 server.listen(PORT, '0.0.0.0', () => {
