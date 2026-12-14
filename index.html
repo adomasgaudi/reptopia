@@ -31,7 +31,7 @@
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </button>
-          <span class="top-ver mono" data-ver="app">v.app.1214.20</span>
+          <span class="top-ver mono" data-ver="app">v.app.1214.21</span>
         </div>
       </header>
 
@@ -105,7 +105,7 @@
             </div>
           </details>
 
-          <div class="ver-tag mono" data-ver="app">v.app.1214.20</div>
+          <div class="ver-tag mono" data-ver="app">v.app.1214.21</div>
         </div>
       </main>
 
@@ -114,7 +114,7 @@
         <!-- Top Vertical Inputs -->
         <section class="top-block">
           <div class="bw-hdr">
-            Body weight (kg)
+            Body weight
             <button type="button" class="tut-btn" data-tut="bw" aria-label="Body weight and Internal W tutorial">?</button>
           </div>
           <div class="bw-val">
@@ -126,9 +126,10 @@
             <button type="button" class="step-btn" data-nudge="bw" data-delta="1" aria-label="Increase body weight">+</button>
           </div>
 
-          <div class="rec-rows">
+          <div class="rec-rows dev-anchor">
+            <span class="dev-ver mono" data-ver="dial">v.dial.2.7</span>
             <div class="rec-row">
-              <label class="rec-lbl" for="in-weight">Weight</label>
+              <label class="rec-lbl" for="in-weight">Weight <button type="button" class="tut-btn" data-tut="inputs" aria-label="Drag and scale dial tutorial">?</button></label>
               <div class="ctrl-group">
                 <button type="button" class="step-btn has-step" data-nudge="weight" data-delta="-2.5" aria-label="Decrease weight by 2.5"><span class="step-sign">−</span><span class="step-amt">2.5</span></button>
                 <div class="drag-pill" data-drag="weight">
@@ -163,19 +164,13 @@
           </div>
 
           <!-- Exercise Preset Strip (directly below Internal W) -->
-          <div class="lift-presets" id="liftPresets" role="group" aria-label="Exercise presets">
+          <div class="lift-presets dev-anchor" id="liftPresets" role="group" aria-label="Exercise presets">
             <button type="button" class="lift-pill" data-bwp="0" data-curve="B50">Bench</button>
             <button type="button" class="lift-pill" data-bwp="0.6" data-curve="L50">Squat</button>
             <button type="button" class="lift-pill" data-bwp="0.2" data-curve="L50">Deadlift</button>
             <button type="button" class="lift-pill" data-bwp="0.95" data-curve="B50">Pull-up</button>
             <button type="button" class="lift-pill" data-bwp="1" data-curve="B50">BW Dip</button>
             <span class="dev-ver mono" data-ver="presets">v.presets.1.1</span>
-          </div>
-
-          <div class="drag-cue">
-            Drag red values to aim &amp; snap · tap to type
-            <button type="button" class="tut-btn" data-tut="inputs" aria-label="Drag and presets tutorial">?</button>
-            <span class="dev-ver mono" data-ver="dial">v.dial.2.7</span>
           </div>
 
           <!-- Predicted 1RM (active rep-range formula highlighted) -->
@@ -212,10 +207,10 @@
         </div>
 
         <!-- ===== MODE A: REPTOPIA ===== -->
-        <div id="mode-reptopia" class="mode-panel active">
+        <div id="mode-reptopia" class="mode-panel active dev-anchor">
+          <span class="dev-ver mono" data-ver="calc">v.calc.1.1</span>
           <!-- Strength Zones (super max .. easy 5) -->
           <div class="tut-inline-row">
-            <span class="dev-ver mono" data-ver="calc">v.calc.1.1</span>
             <button type="button" class="tut-btn" data-tut="zones" aria-label="Strength zones tutorial">?</button>
           </div>
           <div class="zones-list" id="out-zones"></div>
@@ -293,7 +288,7 @@
         <!-- ===== INLINE DIAGRAMS (ON MAIN PAGE) ===== -->
         <div class="main-extra-wrap">
           <details class="clean-drawer" open>
-            <summary class="drawer-sum"><span>Diagrams &amp; Protocols <span class="dev-ver mono" data-ver="diagrams">v.diagrams.1.0</span></span></summary>
+            <summary class="drawer-sum dev-anchor"><span>Diagrams &amp; Protocols</span><span class="dev-ver mono" data-ver="diagrams">v.diagrams.1.0</span></summary>
             <div class="drawer-body">
               <div class="sub-block">
                 <h2 class="sub-h2">Multi-Model Strength Curve</h2>
@@ -339,7 +334,7 @@
 
           <!-- ===== INLINE FORMULAS (ON MAIN PAGE) ===== -->
           <details class="clean-drawer">
-            <summary class="drawer-sum"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button> <span class="dev-ver mono" data-ver="formulas">v.formulas.1.0</span></span></summary>
+            <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.1.0</span></summary>
             <div class="drawer-body">
               <div class="sub-block">
                 <h2 class="sub-h2">Formula Scratchpad</h2>
@@ -417,7 +412,7 @@
       <main id="page-group" class="page">
         <div class="sub-wrap">
           <div class="sub-block">
-            <h2 class="sub-h2">for Groups <button type="button" class="tut-btn" data-tut="coach" aria-label="Group sessions tutorial">?</button> <span class="dev-ver mono" data-ver="groups">v.groups.1.0</span></h2>
+            <h2 class="sub-h2 dev-anchor">for Groups <button type="button" class="tut-btn" data-tut="coach" aria-label="Group sessions tutorial">?</button><span class="dev-ver mono" data-ver="groups">v.groups.1.0</span></h2>
             <p class="sub-p">Compare target loads &amp; reps across a group using your current body weight, reps, and curve.</p>
             <div class="group-in-row" style="margin-bottom: 12px;">
               <label><span>Start</span><input id="in-g-start" class="red-in sm box-sm" type="number" step="1" value="30" /><em>kg</em></label>
@@ -437,7 +432,7 @@
         <div class="sub-wrap">
           <div class="sub-block">
             <div class="sub-head-row">
-              <h2 class="sub-h2" style="margin:0;">Strength Levels <span class="exp-badge">Experimental</span> <button type="button" class="tut-btn" data-tut="levels" aria-label="Benchmarks tutorial">?</button> <span class="dev-ver mono" data-ver="levels">v.levels.1.0</span></h2>
+              <h2 class="sub-h2 dev-anchor" style="margin:0;">Strength Levels <span class="exp-badge">Experimental</span> <button type="button" class="tut-btn" data-tut="levels" aria-label="Benchmarks tutorial">?</button><span class="dev-ver mono" data-ver="levels">v.levels.1.0</span></h2>
               <button type="button" id="btn-back-calc" class="fn-mini-btn">← Calc</button>
             </div>
             <div class="group-in-row" style="margin: 10px 0 14px;">

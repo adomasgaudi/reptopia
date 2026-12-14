@@ -1369,17 +1369,33 @@ input[type="number"] { -moz-appearance: textfield; }
   margin-top: 16px;
 }
 
+.dev-anchor {
+  position: relative;
+}
+
 .dev-ver {
-  display: inline-block;
-  font-size: 9.5px;
+  position: absolute;
+  top: -7px;
+  right: 0;
+  z-index: 6;
+  pointer-events: none;
+  font-size: 8.5px;
   font-weight: 600;
   color: var(--subtle);
+  background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 0 4px;
-  margin-left: 4px;
-  vertical-align: middle;
-  line-height: 1.45;
+  line-height: 1.4;
+  opacity: 0.78;
+}
+
+.tour-card .dev-ver {
+  top: -8px;
+  right: 12px;
+  background: #14171f;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #8f98a8;
 }
 
 body.hide-dev-ver .dev-ver {
