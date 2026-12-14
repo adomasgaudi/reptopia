@@ -130,14 +130,227 @@ body[data-hand="left"] .tabbar {
   position: relative;
 }
 
-/* Minimal Top Nav Bar (Settings Icon + Version on right, content sits cleanly below) */
+/* Minimal Top Nav Bar (123/fx Switch left + Settings Icon & Version right) */
 .top-settings-dock {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   padding: 6px 12px;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
+}
+
+/* F2: 123 / fx X-Ray Mode Switch */
+.fx-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.fx-sw-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 10px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+
+.fx-sw-btn.active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.fx-sw-btn[data-fx-mode="fx"].active {
+  background: var(--red);
+  color: #ffffff;
+}
+
+/* F1 + F4: Sticky Top Function Line & Color-Coded Variable Tracing */
+.fx-bar {
+  position: sticky;
+  top: 52px;
+  z-index: 39;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 12px;
+  font-size: 11.5px;
+}
+
+.fx-bar-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fx-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--red);
+  padding: 1px 5px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.fx-bar-expr {
+  flex: 1;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fx-bar-val {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--red);
+  white-space: nowrap;
+}
+
+.fx-edit-btn {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.fx-edit-btn:hover {
+  border-color: var(--red-line);
+  color: var(--red);
+}
+
+.fx-bar-vars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.fx-vchip {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.fx-bar-editor {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fx-ed-sig {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.fx-ed-in {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  outline: none;
+}
+
+.fx-ed-in:focus {
+  border-color: var(--red);
+}
+
+.fx-ed-acts {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.fx-save-btn,
+.fx-cancel-btn {
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fx-save-btn {
+  border: none;
+  background: var(--red);
+  color: #fff;
+}
+
+.fx-cancel-btn {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+}
+
+/* Variable Trace Palette (Light + Dark readable) */
+.fx-c-weight { color: #2563eb; }
+.fx-c-reps   { color: #059669; }
+.fx-c-intW   { color: #d97706; }
+.fx-c-predMax,
+.fx-c-rec20  { color: #7c3aed; }
+
+body.dark .fx-c-weight { color: #60a5fa; }
+body.dark .fx-c-reps   { color: #34d399; }
+body.dark .fx-c-intW   { color: #fbbf24; }
+body.dark .fx-c-predMax,
+body.dark .fx-c-rec20  { color: #a78bfa; }
+
+/* Highlighted inputs during F4 Variable Tracing */
+.fx-trace-weight { box-shadow: 0 0 0 2px #2563eb !important; border-color: #2563eb !important; position: relative; }
+.fx-trace-reps   { box-shadow: 0 0 0 2px #059669 !important; border-color: #059669 !important; position: relative; }
+.fx-trace-intW   { box-shadow: 0 0 0 2px #d97706 !important; border-color: #d97706 !important; position: relative; }
+.fx-trace-predMax,
+.fx-trace-rec20  { box-shadow: 0 0 0 2px #7c3aed !important; border-color: #7c3aed !important; position: relative; }
+
+body.dark .fx-trace-weight { box-shadow: 0 0 0 2px #60a5fa !important; border-color: #60a5fa !important; }
+body.dark .fx-trace-reps   { box-shadow: 0 0 0 2px #34d399 !important; border-color: #34d399 !important; }
+body.dark .fx-trace-intW   { box-shadow: 0 0 0 2px #fbbf24 !important; border-color: #fbbf24 !important; }
+body.dark .fx-trace-predMax,
+body.dark .fx-trace-rec20  { box-shadow: 0 0 0 2px #a78bfa !important; border-color: #a78bfa !important; }
+
+/* Clickable output cells in fx mode */
+body.fx-mode [data-fx-fn] {
+  cursor: pointer;
+  border-radius: 5px;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: rgba(178, 31, 31, 0.45);
+  text-underline-offset: 3px;
+  transition: background 0.12s, box-shadow 0.12s;
+}
+
+body.fx-mode [data-fx-fn]:hover {
+  background: var(--red-soft);
+}
+
+body.fx-mode [data-fx-fn].fx-selected {
+  background: var(--red-soft);
+  box-shadow: 0 0 0 1.5px var(--red);
+  text-decoration: none;
 }
 
 .top-settings-inner {

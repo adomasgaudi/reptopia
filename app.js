@@ -13,12 +13,12 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.21',
+  app: 'v.app.1214.22',
   dial: 'v.dial.2.7',
   presets: 'v.presets.1.1',
   calc: 'v.calc.1.1',
   diagrams: 'v.diagrams.1.0',
-  formulas: 'v.formulas.1.0',
+  formulas: 'v.formulas.2.0',
   groups: 'v.groups.1.0',
   levels: 'v.levels.1.0',
   tutorials: 'v.tut.2.0',
@@ -233,7 +233,7 @@ function renderCalc(core) {
       (z) => `
       <div class="rm-it">${z.rmTxt}</div>
       <div class="zone-name">${z.label}</div>
-      <div class="kg-cell mono">${fmtKg(env.XRMV3H(intW, activeMax, z.rm))}</div>`
+      <div class="kg-cell mono" data-fx-id="zone-${z.rm}" data-fx-fn="XRMV3H" data-fx-call="XRMV3H(intW, predMax, ${z.rm})" data-fx-vars="intW,predMax">${fmtKg(env.XRMV3H(intW, activeMax, z.rm))}</div>`
     )
     .join('');
 
@@ -254,17 +254,17 @@ function renderCalc(core) {
       const rA = env.LOOKUP_REPS(ld, intW, activeMax);
       const rV = env.REPSV3(ld, intW, rec20);
       return `
-        <div class="${Number.isFinite(rA) ? 'lk-rm-dark' : 'lk-rm-dash'} mono">${Number.isFinite(rA) ? rA.toFixed(1) + '-RM' : '--'}</div>
+        <div class="${Number.isFinite(rA) ? 'lk-rm-dark' : 'lk-rm-dash'} mono" data-fx-id="lad-a-${ld}" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(${ld}, intW, predMax)" data-fx-vars="intW,predMax">${Number.isFinite(rA) ? rA.toFixed(1) + '-RM' : '--'}</div>
         <div class="kg-cell mono">${fmtKg(ld)}</div>
         <div></div>
-        <div class="lk-v3 mono">${fmt(rV, 1)}</div>`;
+        <div class="lk-v3 mono" data-fx-id="lad-v-${ld}" data-fx-fn="REPSV3" data-fx-call="REPSV3(${ld}, intW, rec20)" data-fx-vars="intW,rec20">${fmt(rV, 1)}</div>`;
     })
     .join('');
 
   // Mid-Range 6.0-RM .. 20.0-RM
   const midRms = [6, 9, 10, 13, 14, 16, 20];
   document.getElementById('out-midrm').innerHTML = midRms
-    .map((rm) => `<div class="rm-it">${rm}.0-RM</div><div class="kg-cell mono">${fmtKg(env.XRMV3(rm, intW, rec20))}</div>`)
+    .map((rm) => `<div class="rm-it">${rm}.0-RM</div><div class="kg-cell mono" data-fx-id="mid-${rm}" data-fx-fn="XRMV3" data-fx-call="XRMV3(${rm}, intW, rec20)" data-fx-vars="intW,rec20">${fmtKg(env.XRMV3(rm, intW, rec20))}</div>`)
     .join('');
 
   // High Reps 22.0-RM .. 55-RM
@@ -275,8 +275,8 @@ function renderCalc(core) {
       const bp = env.MAX_REPS_BP(w, intW, activeMax);
       return `
         <div class="rm-it">${rm >= 30 ? rm + '-RM' : rm + '.0-RM'}</div>
-        <div class="kg-cell mono">${fmtKg(w)}</div>
-        <div class="bp-val mono">${Number.isFinite(bp) ? Math.round(bp) : '—'}</div>`;
+        <div class="kg-cell mono" data-fx-id="high-w-${rm}" data-fx-fn="XRM" data-fx-call="XRM(${rm}+ease, intW, predMax, curve)" data-fx-vars="intW,predMax">${fmtKg(w)}</div>
+        <div class="bp-val mono" data-fx-id="high-bp-${rm}" data-fx-fn="MAX_REPS_BP" data-fx-call="MAX_REPS_BP(w, intW, predMax)" data-fx-vars="intW,predMax">${Number.isFinite(bp) ? Math.round(bp) : '—'}</div>`;
     })
     .join('');
 
@@ -290,7 +290,7 @@ function renderCalc(core) {
         const kg = env.PCT_WEIGHT(r.pct, intW, activeMax);
         return `<tr>
           <td class="mono muted">${r.pct}</td>
-          <td class="num mono"><strong>${fmtKg(kg, 0)}</strong></td>
+          <td class="num mono" data-fx-id="pct-${r.pct}" data-fx-fn="PCT_WEIGHT" data-fx-call="PCT_WEIGHT(${r.pct}, intW, predMax)" data-fx-vars="intW,predMax"><strong>${fmtKg(kg, 0)}</strong></td>
           <td class="num mono">${r.bpReps < 10 ? r.bpReps.toFixed(1) : Math.round(r.bpReps)}</td>
           <td class="num mono muted">${r.bpReps95 === null ? '—' : r.bpReps95 < 10 ? r.bpReps95.toFixed(1) : Math.round(r.bpReps95)}</td>
         </tr>`;
@@ -823,6 +823,7 @@ function renderAll(skipSync = false) {
   renderDiagramsPage(core);
   renderBenchmarks(core);
   renderFormulasPage(core);
+  if (typeof refreshFxBar === 'function') refreshFxBar(core);
 }
 
 function bindNum(id, setter) {
@@ -1681,5 +1682,155 @@ if (window.visualViewport) {
     prevH = curH;
   });
 }
+
+// ==================== F2 (123/fx) + F1 TOP FUNCTION LINE + F4 COLOR VARIABLE TRACING ====================
+let fxMode = false;
+let fxSelectedId = null;
+
+const fxBar = document.getElementById('fxBar');
+const fxBarExpr = document.getElementById('fxBarExpr');
+const fxBarVal = document.getElementById('fxBarVal');
+const fxBarVars = document.getElementById('fxBarVars');
+const fxBarEditor = document.getElementById('fxBarEditor');
+const fxEdSig = document.getElementById('fxEdSig');
+const fxEdInput = document.getElementById('fxEdInput');
+const btnFxEdit = document.getElementById('btn-fx-edit');
+
+function clearFxTraces() {
+  document.querySelectorAll('.fx-selected').forEach((el) => el.classList.remove('fx-selected'));
+  document.querySelectorAll('.fx-trace-weight, .fx-trace-reps, .fx-trace-intW, .fx-trace-predMax, .fx-trace-rec20')
+    .forEach((el) => el.classList.remove('fx-trace-weight', 'fx-trace-reps', 'fx-trace-intW', 'fx-trace-predMax', 'fx-trace-rec20'));
+}
+
+function colorizeCall(callStr) {
+  return callStr.replace(/\b(weight|reps|intW|predMax|rec20)\b/g, (m) => `<span class="fx-c-${m}">${m}</span>`);
+}
+
+function getVarDisplayVal(varName, core) {
+  if (varName === 'weight') return `${state.weight}kg`;
+  if (varName === 'reps') return `${state.reps}`;
+  if (varName === 'intW') return `${core.intW.toFixed(1)}kg`;
+  if (varName === 'predMax') return fmtKg(core.activeMax);
+  if (varName === 'rec20') return fmtKg(core.rec20);
+  return '';
+}
+
+function applyVarTraces(vars) {
+  vars.forEach((v) => {
+    if (v === 'weight') document.querySelector('[data-drag="weight"]')?.classList.add('fx-trace-weight');
+    if (v === 'reps') document.querySelector('[data-drag="reps"]')?.classList.add('fx-trace-reps');
+    if (v === 'intW') {
+      document.querySelector('[data-drag="bwp"]')?.classList.add('fx-trace-intW');
+      document.querySelector('[data-drag="bw"]')?.classList.add('fx-trace-intW');
+    }
+    if (v === 'predMax') {
+      const activePred = state.reps <= 14 ? '#pred-col-14' : '#pred-col-20';
+      document.querySelector(activePred)?.classList.add('fx-trace-predMax');
+    }
+    if (v === 'rec20') {
+      document.querySelector('#pred-col-20')?.classList.add('fx-trace-rec20');
+    }
+  });
+}
+
+function refreshFxBar(core) {
+  clearFxTraces();
+  if (!fxMode) {
+    fxBar.classList.add('hidden');
+    fxBarEditor.classList.add('hidden');
+    return;
+  }
+  fxBar.classList.remove('hidden');
+
+  const el = fxSelectedId ? document.querySelector(`[data-fx-id="${fxSelectedId}"]`) : null;
+  if (!el) {
+    fxBarExpr.textContent = 'Tap any calculated number to trace its formula';
+    fxBarVal.textContent = '';
+    fxBarVars.innerHTML = '';
+    btnFxEdit.classList.add('hidden');
+    fxBarEditor.classList.add('hidden');
+    return;
+  }
+
+  el.classList.add('fx-selected');
+  const fnName = el.dataset.fxFn;
+  const callStr = el.dataset.fxCall || fnName;
+  const vars = (el.dataset.fxVars || '').split(',').filter(Boolean);
+
+  fxBarExpr.innerHTML = `=${colorizeCall(callStr)}`;
+  const rawTxt = el.id === 'pred-col-14'
+    ? document.getElementById('out-rec14').textContent
+    : el.id === 'pred-col-20'
+    ? document.getElementById('out-rec20').textContent
+    : el.textContent.trim();
+  fxBarVal.textContent = `= ${rawTxt}`;
+
+  fxBarVars.innerHTML = vars
+    .map((v) => `<span class="fx-vchip fx-c-${v}">${v} = ${getVarDisplayVal(v, core)}</span>`)
+    .join('');
+
+  applyVarTraces(vars);
+
+  const fnObj = state.namedFunctions.find((f) => f.name === fnName);
+  btnFxEdit.classList.toggle('hidden', !fnObj);
+}
+
+function setFxMode(on) {
+  fxMode = on;
+  document.body.classList.toggle('fx-mode', fxMode);
+  document.querySelectorAll('#fxSwitch .fx-sw-btn').forEach((b) =>
+    b.classList.toggle('active', (b.dataset.fxMode === 'fx') === fxMode)
+  );
+  if (fxMode && !fxSelectedId) {
+    fxSelectedId = state.reps <= 14 ? 'rec14' : 'rec20';
+  }
+  if (!fxMode) {
+    fxBarEditor.classList.add('hidden');
+  }
+  refreshFxBar(getCore());
+}
+
+document.querySelectorAll('#fxSwitch .fx-sw-btn').forEach((btn) =>
+  btn.addEventListener('click', () => setFxMode(btn.dataset.fxMode === 'fx'))
+);
+
+document.addEventListener('click', (e) => {
+  if (!fxMode) return;
+  const target = e.target.closest('[data-fx-fn]');
+  if (!target) return;
+  e.preventDefault();
+  fxSelectedId = target.dataset.fxId;
+  fxBarEditor.classList.add('hidden');
+  refreshFxBar(getCore());
+});
+
+btnFxEdit.addEventListener('click', () => {
+  const el = fxSelectedId ? document.querySelector(`[data-fx-id="${fxSelectedId}"]`) : null;
+  if (!el) return;
+  const fnObj = state.namedFunctions.find((f) => f.name === el.dataset.fxFn);
+  if (!fnObj) return;
+  fxEdSig.textContent = `${fnObj.name}(${fnObj.params.join(', ')}) =`;
+  fxEdInput.value = fnObj.expr;
+  fxBarEditor.classList.toggle('hidden');
+  if (!fxBarEditor.classList.contains('hidden')) fxEdInput.focus();
+});
+
+document.getElementById('btn-fx-cancel').addEventListener('click', () => {
+  fxBarEditor.classList.add('hidden');
+});
+
+fxBarEditor.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const el = fxSelectedId ? document.querySelector(`[data-fx-id="${fxSelectedId}"]`) : null;
+  if (!el) return;
+  const fnObj = state.namedFunctions.find((f) => f.name === el.dataset.fxFn);
+  if (!fnObj) return;
+  const nextExpr = fxEdInput.value.trim();
+  if (!nextExpr) return;
+  fnObj.expr = nextExpr;
+  fxBarEditor.classList.add('hidden');
+  save();
+  renderAll(true);
+});
 
 renderAll();

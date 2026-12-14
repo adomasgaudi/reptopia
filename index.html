@@ -22,8 +22,12 @@
     <div class="v-rail" aria-hidden="true"></div>
 
     <div class="app-body">
-      <!-- Minimal Top Nav Bar (Settings Icon + Version) -->
+      <!-- Minimal Top Nav Bar (123/fx X-Ray Switch + Settings Icon + Version) -->
       <header id="topSettingsDock" class="top-settings-dock">
+        <div class="fx-switch" id="fxSwitch" role="group" aria-label="Formula X-Ray Mode">
+          <button type="button" class="fx-sw-btn active" data-fx-mode="123">123</button>
+          <button type="button" class="fx-sw-btn mono" data-fx-mode="fx">fx</button>
+        </div>
         <div class="top-settings-inner">
           <button type="button" id="btn-open-settings" class="gear-btn" aria-label="Open Settings" title="Settings">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -31,9 +35,29 @@
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </button>
-          <span class="top-ver mono" data-ver="app">v.app.1214.21</span>
+          <span class="top-ver mono" data-ver="app">v.app.1214.22</span>
         </div>
       </header>
+
+      <!-- Top Formula Bar (visible in fx mode — F1 + F4 Color-Coded Variable Tracing) -->
+      <div id="fxBar" class="fx-bar hidden dev-anchor">
+        <span class="dev-ver mono" data-ver="formulas">v.formulas.2.0</span>
+        <div class="fx-bar-top">
+          <span class="fx-badge mono">fx</span>
+          <div id="fxBarExpr" class="fx-bar-expr mono">Tap any number to trace</div>
+          <div id="fxBarVal" class="fx-bar-val mono"></div>
+          <button type="button" id="btn-fx-edit" class="fx-edit-btn">Edit</button>
+        </div>
+        <div id="fxBarVars" class="fx-bar-vars mono"></div>
+        <form id="fxBarEditor" class="fx-bar-editor hidden">
+          <div class="fx-ed-sig mono" id="fxEdSig"></div>
+          <input id="fxEdInput" class="fx-ed-in mono" type="text" spellcheck="false" />
+          <div class="fx-ed-acts">
+            <button type="submit" class="fx-save-btn">Save</button>
+            <button type="button" id="btn-fx-cancel" class="fx-cancel-btn">Cancel</button>
+          </div>
+        </form>
+      </div>
 
       <!-- ==================== STARTING PAGE: ERGONOMIC SETUP & INSTALL ==================== -->
       <main id="page-start" class="page">
@@ -105,7 +129,7 @@
             </div>
           </details>
 
-          <div class="ver-tag mono" data-ver="app">v.app.1214.21</div>
+          <div class="ver-tag mono" data-ver="app">v.app.1214.22</div>
         </div>
       </main>
 
@@ -179,11 +203,11 @@
               <div class="terra-lbl right">Predicted 1RM <button type="button" class="tut-btn" data-tut="predmax" aria-label="Predicted 1RM tutorial">?</button></div>
               <div class="pred-sub">baseline · active formula</div>
             </div>
-            <div id="pred-col-14" class="pred-pill active">
+            <div id="pred-col-14" class="pred-pill active" data-fx-id="rec14" data-fx-fn="RECV3H" data-fx-call="RECV3H(intW, reps, weight)" data-fx-vars="intW,reps,weight">
               <div class="pred-pill-hdr">1–14RM <span class="pred-dot"></span></div>
               <div id="out-rec14" class="val-strong mono">114.1 kg</div>
             </div>
-            <div id="pred-col-20" class="pred-pill">
+            <div id="pred-col-20" class="pred-pill" data-fx-id="rec20" data-fx-fn="RECV3" data-fx-call="RECV3(intW, weight, reps)" data-fx-vars="intW,weight,reps">
               <div class="pred-pill-hdr">5–20RM <span class="pred-dot"></span></div>
               <div id="out-rec20" class="val-strong mono">111.8 kg</div>
             </div>
@@ -218,15 +242,15 @@
           <!-- Weight -> Reps Lookup & Drop-Set Ladder -->
           <div class="tut-inline-row"><button type="button" class="tut-btn" data-tut="lookup" aria-label="Weight to reps tutorial">?</button></div>
           <div class="lookup-list">
-            <div id="out-lk0-a" class="lk-rm-dark mono">17.7-RM</div>
+            <div id="out-lk0-a" class="lk-rm-dark mono" data-fx-id="lk0a" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(lk0, intW, predMax)" data-fx-vars="intW,predMax">17.7-RM</div>
             <div class="lk-in-wrap">
               <input id="in-lk0" class="red-in sm" type="number" step="0.5" inputmode="decimal" value="72" aria-label="Target weight" />
               <span class="red-unit sm">kg</span>
             </div>
             <div></div>
-            <div id="out-lk0-v" class="lk-v3 mono">17.0</div>
+            <div id="out-lk0-v" class="lk-v3 mono" data-fx-id="lk0v" data-fx-fn="REPSV3" data-fx-call="REPSV3(lk0, intW, rec20)" data-fx-vars="intW,rec20">17.0</div>
 
-            <div id="out-lk1-a" class="lk-rm-dash mono">--</div>
+            <div id="out-lk1-a" class="lk-rm-dash mono" data-fx-id="lk1a" data-fx-fn="LOOKUP_REPS" data-fx-call="LOOKUP_REPS(lk1, intW, predMax)" data-fx-vars="intW,predMax">--</div>
             <div class="lk-in-wrap">
               <input id="in-lk1" class="red-in sm" type="number" step="1" inputmode="decimal" value="32" aria-label="Drop start weight" />
               <span class="red-unit sm">kg</span>
@@ -235,7 +259,7 @@
               <input id="in-lkstep" class="red-in sm" type="number" step="0.5" min="0.5" inputmode="decimal" value="5" aria-label="Drop step" />
               <span class="red-unit sm">kg</span>
             </div>
-            <div id="out-lk1-v" class="lk-v3 mono">45.8</div>
+            <div id="out-lk1-v" class="lk-v3 mono" data-fx-id="lk1v" data-fx-fn="REPSV3" data-fx-call="REPSV3(lk1, intW, rec20)" data-fx-vars="intW,rec20">45.8</div>
           </div>
           <div class="lookup-ladder-rows" id="out-ladder-rows"></div>
 
@@ -334,7 +358,7 @@
 
           <!-- ===== INLINE FORMULAS (ON MAIN PAGE) ===== -->
           <details class="clean-drawer">
-            <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.1.0</span></summary>
+            <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.0</span></summary>
             <div class="drawer-body">
               <div class="sub-block">
                 <h2 class="sub-h2">Formula Scratchpad</h2>
