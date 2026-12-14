@@ -789,7 +789,7 @@ function bindNum(id, setter) {
   });
 }
 
-bindNum('in-bw', (v) => (state.bw = Math.max(10, v)));
+bindNum('in-bw', (v) => (state.bw = v));
 bindNum('in-weight', (v) => (state.weight = v));
 bindNum('in-reps', (v) => (state.reps = Math.max(0.5, v)));
 bindNum('in-bwp', (v) => { state.bwp = Math.max(0, v); syncUI(); });
@@ -1115,7 +1115,7 @@ document.querySelectorAll('[data-nudge]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const key = btn.dataset.nudge;
     const delta = Number(btn.dataset.delta);
-    if (key === 'bw') state.bw = Math.max(20, +(state.bw + delta).toFixed(1));
+    if (key === 'bw') state.bw = +(state.bw + delta).toFixed(1);
     if (key === 'weight') state.weight = +(state.weight + delta).toFixed(1);
     if (key === 'reps') state.reps = Math.max(1, +(state.reps + delta).toFixed(1));
     if (key === 'bwp') state.bwp = Math.max(0, Math.min(1.5, +(state.bwp + delta).toFixed(2)));
@@ -1127,7 +1127,7 @@ document.querySelectorAll('[data-nudge]').forEach((btn) => {
 // D1 Magnetic Tape Ruler + Wide Default Sweep + Vertical-Distance Precision Zoom (1x -> 12x)
 const DRAG_CFG = {
   bw: {
-    id: 'in-bw', unit: 'kg', min: 30, max: 180, step: 1, fine: 0.5, ultra: 0.1,
+    id: 'in-bw', unit: 'kg', min: 0, max: 500, step: 1, fine: 0.5, ultra: 0.1,
     spanFn: (v) => Math.max(80, Math.abs(v) * 1.1),
     baseWinFn: () => 45,
     snaps: [50, 60, 70, 75, 80, 85, 90, 100, 110, 120], tol: 1.8,
