@@ -15,8 +15,8 @@ import { installTechnicalSettingExamples } from './settingsExamples.js';
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.54',
-  settings: 'v.settings.1.3',
+  app: 'v.app.1214.56',
+  settings: 'v.settings.1.5',
   dial: 'v.dial.3.5',
   presets: 'v.presets.1.4',
   table: 'v.table.2.16',
@@ -1849,9 +1849,14 @@ const sectionTargets = {
   endurance: '#enduranceRmSection',
 };
 const placementIcons = {
+  none: '<circle cx="12" cy="12" r="8"/><path d="M9 12h6"/>',
   pin: '<path d="M16 9V4l1-1H7l1 1v5l-3 4v2h14v-2zM12 15v6"/>',
-  hide: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2"/>',
-  show: '<path d="M3 3l18 18M10.6 6.1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.1 3.2m-3 2.1a10 10 0 0 1-3.9.7c-6 0-10-6-10-6a18 18 0 0 1 4.2-4.1"/>',
+  hide: '<path d="M3 3l18 18M10.6 6.1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.1 3.2m-3 2.1a10 10 0 0 1-3.9.7c-6 0-10-6-10-6a18 18 0 0 1 4.2-4.1"/>',
+};
+const placementStates = {
+  none: { icon: 'none', description: 'None', action: 'Pin' },
+  pinned: { icon: 'pin', description: 'Pinned', action: 'Hide' },
+  hidden: { icon: 'hide', description: 'Hidden', action: 'Show' },
 };
 let activePinnedSetting = null;
 const pinnedSettingsLayout = new ResizeObserver(([{ contentRect }]) => {
@@ -2059,23 +2064,25 @@ function placementIcon(name) {
     placementIcons[name] + '</svg>';
 }
 
-function createPlacementButton(name, key) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'setting-icon-button';
-  button.setAttribute('data-setting-' + name, key);
-  button.innerHTML = placementIcon(name);
-  return button;
+function getSettingPlacement(entry) {
+  const placement = state.settingPlacement[entry.key];
+  if (placement === 'pinned' || (placement === 'hidden' && !entry.onlyPin)) return placement;
+  return 'none';
 }
 
-function syncPlacementButton(button, active, label) {
-  button.setAttribute('aria-pressed', String(active));
-  button.setAttribute('aria-label', label);
-  button.title = label;
+function syncPlacementButton(entry, placement) {
+  const { button, label, onlyPin } = entry;
+  const { icon, description, action } = placementStates[placement];
+  const nextAction = onlyPin && placement === 'pinned' ? 'Unpin' : action;
+  if (button.dataset.placement === placement) return;
+  button.dataset.placement = placement;
+  button.innerHTML = placementIcon(icon);
+  button.title = `${label}: ${description}. ${nextAction} setting`;
+  button.setAttribute('aria-label', button.title);
 }
 
 function changeSettingPlacement(entry, placement) {
-  if (placement) state.settingPlacement[entry.key] = placement;
+  if (placement !== 'none') state.settingPlacement[entry.key] = placement;
   else delete state.settingPlacement[entry.key];
   save();
   syncSettingPlacement();
@@ -2109,14 +2116,12 @@ function syncThemeShortcut(entry) {
 function makeSettingEntry(key, label, row, action, onlyPin = false) {
   const marker = document.createComment(key);
   row.before(marker);
-  const pin = createPlacementButton('pin', key);
-  const actions = document.createElement('div');
-  actions.className = 'setting-placement-actions';
-  actions.append(pin);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'setting-icon-button setting-placement-button';
+  button.dataset.settingPlacement = key;
   row.classList.add('setting-placement-row');
-  row.append(actions);
-  const hide = onlyPin ? null : createPlacementButton('hide', key);
-  if (hide) actions.append(hide);
+  row.append(button);
   const shortcut = document.createElement('button');
   shortcut.className = 'pinned-setting-shortcut';
   shortcut.type = 'button';
@@ -2132,19 +2137,19 @@ function makeSettingEntry(key, label, row, action, onlyPin = false) {
     shortcut.setAttribute('aria-expanded', 'false');
   }
 
-  const entry = { key, label, row, marker, pin, hide, shortcut };
-  pin.addEventListener('click', () => {
-    changeSettingPlacement(entry, state.settingPlacement[key] === 'pinned' ? null : 'pinned');
-  });
-  hide?.addEventListener('click', () => {
-    const wasHidden = state.settingPlacement[key] === 'hidden';
-    changeSettingPlacement(entry, wasHidden ? null : 'hidden');
-    if (wasHidden) {
+  const entry = { key, label, row, marker, button, shortcut, onlyPin };
+  button.addEventListener('click', (event) => {
+    event.preventDefault();
+    const current = getSettingPlacement(entry);
+    const next = current === 'none' ? 'pinned'
+      : current === 'pinned' && !onlyPin ? 'hidden' : 'none';
+    changeSettingPlacement(entry, next);
+    if (current === 'hidden') {
       const drawer = row.closest('details');
       if (drawer) drawer.open = true;
-      hide.focus();
-    } else {
-      (hiddenSettings.open ? hide : hiddenSettings.querySelector('summary')).focus();
+      button.focus();
+    } else if (next === 'hidden') {
+      (hiddenSettings.open ? button : hiddenSettings.querySelector('summary')).focus();
     }
   });
   const activate = key === 'theme' ? () => setTheme(state.theme === 'dark' ? 'light' : 'dark') : action;
@@ -2196,21 +2201,16 @@ const formulasEntry = makeSettingEntry('formulas', 'Formulas', formulasSettingsR
   formulasSettingsRow.scrollIntoView({ block: 'nearest' });
   formulasSettingsRow.focus();
 }, true);
-formulasEntry.pin.addEventListener('click', (event) => event.preventDefault());
 settingEntries.push(formulasEntry);
 
 function syncSettingPlacement() {
   const isProfileField = (entry) => entry.key === 'sex' || entry.key === 'age';
   for (const entry of settingEntries) {
     const available = !isProfileField(entry) || state.profile.enabled;
-    const placement = state.settingPlacement[entry.key];
+    const placement = getSettingPlacement(entry);
     const pinned = placement === 'pinned';
-    const hidden = Boolean(entry.hide && placement === 'hidden');
-    syncPlacementButton(entry.pin, pinned, (pinned ? 'Unpin ' : 'Pin ') + entry.label);
-    if (entry.hide) {
-      syncPlacementButton(entry.hide, hidden, (hidden ? 'Show ' : 'Hide ') + entry.label + ' setting');
-      entry.hide.innerHTML = placementIcon(hidden ? 'show' : 'hide');
-    }
+    const hidden = placement === 'hidden';
+    syncPlacementButton(entry, placement);
     if (entry !== activePinnedSetting) {
       if (hidden && available) {
         if (entry.row.parentElement !== hiddenSettingsRows) hiddenSettingsRows.append(entry.row);

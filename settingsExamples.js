@@ -106,18 +106,18 @@ export function installTechnicalSettingExamples() {
   }
 
   for (const [id, [label, explanation, calculation, result]] of Object.entries(examples)) {
-    const actions = document.getElementById(id)?.closest('.set-row')?.querySelector('.setting-placement-actions');
-    if (!actions) continue;
+    const heading = document.getElementById(id)?.closest('.set-row')?.querySelector('strong');
+    if (!heading) continue;
     const trigger = document.createElement('button');
     trigger.type = 'button';
-    trigger.className = 'setting-icon-button setting-example-trigger';
+    trigger.className = 'setting-example-trigger';
     trigger.dataset.settingExample = id;
     trigger.title = `${label} example`;
     trigger.setAttribute('aria-label', trigger.title);
     trigger.setAttribute('aria-haspopup', 'dialog');
     trigger.setAttribute('aria-controls', popup.id);
     trigger.setAttribute('aria-expanded', 'false');
-    trigger.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>';
+    trigger.textContent = '?';
     trigger.addEventListener('click', () => {
       opener = trigger;
       title.textContent = label;
@@ -129,7 +129,7 @@ export function installTechnicalSettingExamples() {
       popup.showModal();
       positionPopup();
     });
-    actions.prepend(trigger);
+    heading.append(trigger);
   }
 
   closeButton.addEventListener('click', () => popup.close());
