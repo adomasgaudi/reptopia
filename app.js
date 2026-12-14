@@ -13,11 +13,11 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.37',
+  app: 'v.app.1214.38',
   dial: 'v.dial.3.1',
   presets: 'v.presets.1.4',
-  table: 'v.table.2.2',
-  graph: 'v.graph.1.2',
+  table: 'v.table.2.3',
+  graph: 'v.graph.1.3',
   formulas: 'v.formulas.2.5',
   groups: 'v.groups.1.1',
   protocols: 'v.protocols.1.0',
@@ -58,11 +58,8 @@ const DEFAULT_STATE = {
   lk0: 72,
   lk1: 32,
   lkStep: 5,
-  intvMode: 'reptopia',
-  intvParams: { start: 1, end: 30, step: 2, ratio: 1.4 },
   ranges: { heavyMax: 14, heavyFn: 'XRMV3H', midMax: 20, midFn: 'XRMV3', highFn: 'XRM' },
   uniRows: [
-    { id: 'r1', rm: 1, zone: 'super max' },
     { id: 'r18', rm: 1.8, zone: 'eazy max' },
     { id: 'r28', rm: 2.8, zone: 'easy 2' },
     { id: 'r38', rm: 3.8, zone: 'easy 3' },
@@ -94,7 +91,9 @@ function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_STATE);
-    const p = JSON.parse(raw);
+    const { intvMode, intvParams, ...p } = JSON.parse(raw);
+    const savedRows = intvMode === 'reptopia' || intvMode === undefined ? p.uniRows : null;
+    const savedById = new Map(Array.isArray(savedRows) ? savedRows.map((row) => [row?.id, row]) : []);
     const validModes = ['reptopia', 'graph'];
     return {
       ...structuredClone(DEFAULT_STATE),
@@ -104,8 +103,10 @@ function loadState() {
       calcMode: validModes.includes(p.calcMode) ? p.calcMode : 'reptopia',
       group: { ...DEFAULT_STATE.group, ...(p.group || {}) },
       ranges: { ...DEFAULT_STATE.ranges, ...(p.ranges || {}) },
-      intvParams: { ...DEFAULT_STATE.intvParams, ...(p.intvParams || {}) },
-      uniRows: Array.isArray(p.uniRows) && p.uniRows.length ? p.uniRows : structuredClone(DEFAULT_STATE.uniRows),
+      uniRows: DEFAULT_STATE.uniRows.map((row) => {
+        const saved = savedById.get(row.id);
+        return Number.isFinite(saved?.rm) ? { ...row, rm: saved.rm, pinnedW: saved.pinnedW, err: saved.err } : { ...row };
+      }),
       benchmarks: Array.isArray(p.benchmarks) ? p.benchmarks : structuredClone(DEFAULT_BENCHMARKS),
       pinnedFormulas: Array.isArray(p.pinnedFormulas) ? p.pinnedFormulas : [],
     };
@@ -313,43 +314,10 @@ function fmtRmLabel(rm) {
   return `${rm.toFixed(1)}-RM`;
 }
 
-function generateIntervalRows(mode) {
-  const p = state.intvParams || { start: 1, end: 30, step: 2, ratio: 1.4 };
-  if (mode === 'reptopia') return structuredClone(DEFAULT_STATE.uniRows);
-  if (mode === 'fib') {
-    return [1, 2, 3, 5, 8, 13, 21, 34, 55].map((rm, i) => ({ id: `f${i}`, rm, zone: rm === 1 ? 'super max' : '' }));
-  }
-  if (mode === 'heavy') {
-    return [1, 1.5, 1.8, 2, 3, 4, 5, 6, 8, 10, 12].map((rm, i) => ({
-      id: `h${i}`,
-      rm,
-      zone: rm === 1 ? 'super max' : rm === 1.8 ? 'eazy max' : '',
-    }));
-  }
-  const rows = [];
-  const start = Number(p.start);
-  const end = Number(p.end);
-  if (mode === 'linear') {
-    const step = Number(p.step);
-    if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(step) || step <= 0) {
-      lastSolverErr = 'Linear interval requires positive step';
-      return state.uniRows;
-    }
-    for (let r = start, n = 0; r <= end + 1e-6 && n < 40; r = +(r + step).toFixed(2), n++) {
-      rows.push({ id: `lin${n}`, rm: r, zone: r === 1 ? 'super max' : '' });
-    }
-  } else if (mode === 'geo') {
-    const ratio = Number(p.ratio);
-    if (!Number.isFinite(start) || !Number.isFinite(end) || !Number.isFinite(ratio) || ratio <= 1.01 || start <= 0) {
-      lastSolverErr = 'Geometric interval requires Start > 0 and Ratio > 1.01';
-      return state.uniRows;
-    }
-    for (let r = start, n = 0; r <= end + 1e-6 && n < 40; r = +(r * ratio).toFixed(1), n++) {
-      if (rows.length && Math.abs(rows[rows.length - 1].rm - r) < 0.05) r = +(r + 0.1).toFixed(1);
-      rows.push({ id: `geo${n}`, rm: r, zone: r === 1 ? 'super max' : '' });
-    }
-  }
-  return rows.length ? rows : state.uniRows;
+const fixed1RmRow = { id: 'r1', rm: 1, zone: 'super max' };
+
+function getTableRows() {
+  return [fixed1RmRow, ...state.uniRows];
 }
 
 /* ==================== RENDER CALCULATOR ==================== */
@@ -401,7 +369,7 @@ function renderCalc(core) {
   // Single RM table with editable RM and Weight cells
   const uniEl = document.getElementById('out-unified');
   if (uniEl) {
-    uniEl.innerHTML = state.uniRows
+    uniEl.innerHTML = getTableRows()
       .map((row) => {
         const solved = solveWeightForRm(row.rm, intW, activeMax, rec20, env);
         const hasPinnedErr = row.err && Number.isFinite(row.pinnedW);
@@ -416,15 +384,23 @@ function renderCalc(core) {
         const wHtml = wOk
           ? fmtKg(displayW)
           : `<span class="cell-err" title="Impossible value for ${solved.fn}">Err</span>`;
-        const delBtn = row.custom ? `<button type="button" class="uni-del" data-del-row="${row.id}" aria-label="Remove row">×</button>` : '';
         const bpAttrs = bpStr ? ` data-fx-id="bp-${row.id}" data-fx-fn="MAX_REPS_BP" data-fx-call="MAX_REPS_BP(rowWeight, intW, predMax)"` : '';
         const weightAttrs = hasPinnedErr ? '' : ` data-fx-id="uni-${row.id}" data-fx-fn="${solved.fn}" data-fx-call="${solved.call}"`;
+        const fixed = row === fixed1RmRow;
+        const editable = fixed ? '' : ' uni-cell-edit';
+        const rmEdit = fixed ? '' : ` data-edit-cell="rm" data-row-id="${row.id}"`;
+        const weightEdit = fixed ? '' : ` data-edit-cell="w" data-row-id="${row.id}"`;
         return `
-          <div class="uni-row" data-row-id="${row.id}">
-            <div class="uni-rm uni-cell-edit" data-edit-cell="rm" data-row-id="${row.id}">${rmHtml}</div>
-            <div class="uni-zone"><span>${row.zone || ''}</span><span class="uni-fn-tag mono">${solved.fn}</span></div>
-            <div class="uni-w uni-cell-edit mono" data-edit-cell="w" data-row-id="${row.id}"${weightAttrs}>${wHtml}</div>
-            <div class="uni-bp mono"${bpAttrs}>${bpStr}${delBtn}</div>
+          <div class="uni-row${fixed ? ' uni-row-fixed' : ''}" data-row-id="${row.id}">
+            <div class="uni-rm-cell">
+              <div class="uni-rm${editable}"${rmEdit}>${rmHtml}</div>
+              <div class="uni-zone">
+                ${row.zone ? `<span>${row.zone}</span>` : ''}
+                <span class="uni-fn-tag mono">${solved.fn}</span>
+              </div>
+            </div>
+            <div class="uni-w mono${editable}"${weightEdit}${weightAttrs}>${wHtml}</div>
+            <div class="uni-bp mono"${bpAttrs}>${bpStr}</div>
           </div>`;
       })
       .join('');
@@ -549,7 +525,7 @@ function renderActiveListChart(svg, { env, intW, activeMax, rec20 }) {
   const pw = W - pad.left - pad.right, ph = H - pad.top - pad.bottom;
 
   // Gather active list points with solved weights
-  const listPts = state.uniRows
+  const listPts = getTableRows()
     .map((row) => {
       const w = solveWeightForRm(row.rm, intW, activeMax, rec20, env).val;
       return Number.isFinite(row.rm) && Number.isFinite(w) ? { r: row.rm, w } : null;
@@ -956,20 +932,6 @@ function syncUI() {
   if (fM) fM.value = rng.midFn;
   const fHi = document.getElementById('in-fn-high');
   if (fHi) fHi.value = rng.highFn;
-  const im = state.intvMode || 'reptopia';
-  document.querySelectorAll('#intvPills .intv-pill').forEach((b) =>
-    b.classList.toggle('active', b.dataset.intv === im)
-  );
-  const ipBox = document.getElementById('intvParams');
-  if (ipBox) {
-    const showP = im === 'linear' || im === 'geo';
-    ipBox.classList.toggle('hidden', !showP);
-    const ip = state.intvParams || DEFAULT_STATE.intvParams;
-    document.getElementById('in-intv-start').value = ip.start;
-    document.getElementById('in-intv-end').value = ip.end;
-    document.getElementById('intvStepLbl').textContent = im === 'geo' ? 'Ratio' : 'Step';
-    document.getElementById('in-intv-step').value = im === 'geo' ? ip.ratio : ip.step;
-  }
   document.getElementById('in-atlevel').value = state.atLevel;
   document.getElementById('in-benchxrm').value = state.benchXrm;
   document.getElementById('in-curve').value = state.curve;
@@ -1072,54 +1034,8 @@ bindNum('in-rng-mid', (v) => { state.ranges.midMax = v; });
   });
 });
 
-// Interval Presets / Linear / Geometric / Fibonacci
-document.querySelectorAll('#intvPills .intv-pill').forEach((btn) =>
-  btn.addEventListener('click', () => {
-    lastSolverErr = '';
-    state.intvMode = btn.dataset.intv;
-    state.uniRows = generateIntervalRows(state.intvMode);
-    save();
-    renderAll();
-  })
-);
-
-['in-intv-start', 'in-intv-end', 'in-intv-step'].forEach((id) => {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.addEventListener('input', () => {
-    const v = Number(el.value);
-    if (!Number.isFinite(v)) return;
-    lastSolverErr = '';
-    if (id === 'in-intv-start') state.intvParams.start = v;
-    if (id === 'in-intv-end') state.intvParams.end = v;
-    if (id === 'in-intv-step') {
-      if (state.intvMode === 'geo') state.intvParams.ratio = v;
-      else state.intvParams.step = v;
-    }
-    state.uniRows = generateIntervalRows(state.intvMode);
-    save();
-    renderAll(true);
-  });
-});
-
-// Add custom row to unified list
-document.getElementById('btn-add-row')?.addEventListener('click', () => {
-  const id = `c${Date.now().toString(36)}`;
-  state.uniRows.push({ id, rm: 7, zone: 'custom', custom: true });
-  state.uniRows.sort((a, b) => a.rm - b.rm);
-  save();
-  renderAll(true);
-});
-
 // Inline RM or Weight editing
 document.getElementById('out-unified')?.addEventListener('click', (e) => {
-  const del = e.target.closest('[data-del-row]');
-  if (del) {
-    state.uniRows = state.uniRows.filter((r) => r.id !== del.dataset.delRow);
-    save();
-    renderAll(true);
-    return;
-  }
   if (fxMode || suppressDialClick) return; // in fx mode or right after a dial drag, skip inline input
   const cell = e.target.closest('[data-edit-cell]');
   if (!cell || cell.querySelector('input')) return;

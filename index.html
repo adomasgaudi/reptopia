@@ -36,7 +36,7 @@
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
               </svg>
             </button>
-            <span class="top-ver mono" data-ver="app">v.app.1214.37</span>
+            <span class="top-ver mono" data-ver="app">v.app.1214.38</span>
           </div>
         </header>
 
@@ -121,7 +121,7 @@
             </div>
           </details>
 
-          <div class="ver-tag mono" data-ver="app">v.app.1214.37</div>
+          <div class="ver-tag mono" data-ver="app">v.app.1214.38</div>
         </div>
       </main>
 
@@ -237,34 +237,12 @@
 
         <!-- ===== MODE A: TABLE (SINGLE UNBROKEN SOLVER LIST) ===== -->
         <div id="mode-reptopia" class="mode-panel active dev-anchor">
-          <span class="dev-ver mono" data-ver="table">v.table.2.2</span>
+          <span class="dev-ver mono" data-ver="table">v.table.2.3</span>
 
-          <div class="table-actions">
-            <button type="button" id="btn-add-row" class="add-row-btn" title="Add custom RM/Weight row">+ Row</button>
-            <button type="button" class="tut-btn" data-tut="zones" aria-label="Unified list tutorial">?</button>
-          </div>
           <div id="solverErrBanner" class="solver-err hidden mono"></div>
 
-          <!-- List Interval Selector (Presets / Linear / Geometric / Fibonacci) -->
-          <div class="intv-bar">
-            <div class="intv-pills" id="intvPills" role="group" aria-label="List interval mode">
-              <button type="button" class="intv-pill active" data-intv="reptopia">Reptopia</button>
-              <button type="button" class="intv-pill" data-intv="linear">Linear</button>
-              <button type="button" class="intv-pill" data-intv="geo">Geometric</button>
-              <button type="button" class="intv-pill" data-intv="fib">Fib</button>
-              <button type="button" class="intv-pill" data-intv="heavy">1–12</button>
-            </div>
-            <div id="intvParams" class="intv-params hidden">
-              <label><span>From</span><input id="in-intv-start" class="red-in xs mono" type="number" step="0.5" value="1" /></label>
-              <label><span>To</span><input id="in-intv-end" class="red-in xs mono" type="number" step="1" value="30" /></label>
-              <label><span id="intvStepLbl">Step</span><input id="in-intv-step" class="red-in xs mono" type="number" step="0.1" value="2" /></label>
-            </div>
-          </div>
-
-          <!-- Single Unbroken RM Table (1-RM .. 55-RM, every RM & kg cell editable) -->
           <div class="uni-head">
-            <span>RM</span>
-            <span>Zone</span>
+            <span class="uni-head-rm">RM <button type="button" class="tut-btn" data-tut="zones" aria-label="RM table tutorial">?</button></span>
             <span class="right">Weight</span>
             <span class="right">BP</span>
           </div>
@@ -273,7 +251,7 @@
 
         <!-- ===== MODE B: GRAPH (CURVE POINTS + DIAGRAMS) ===== -->
         <div id="mode-graph" class="mode-panel dev-anchor">
-          <span class="dev-ver mono" data-ver="graph">v.graph.1.2</span>
+          <span class="dev-ver mono" data-ver="graph">v.graph.1.3</span>
 
           <div class="graph-options" role="group" aria-label="Chart to display">
             <button type="button" class="graph-option" data-graph-view="list" aria-pressed="true" aria-controls="calcGraph">Active List</button>
@@ -622,7 +600,7 @@
         <div style="margin-top:8px;">
           <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
         </div>
-        <div class="ver-tag mono" data-ver="app">v.app.1214.37</div>
+        <div class="ver-tag mono" data-ver="app">v.app.1214.38</div>
       </div>
     </div>
   </div>
