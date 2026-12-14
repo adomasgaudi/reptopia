@@ -1207,33 +1207,51 @@ const DRAG_CFG = {
 
 const dragHud = document.getElementById('dragHud');
 
-function showDragHud(key, displayVal, gridVal, startVal, snapped, halfWin, zoom, rect) {
+function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, halfWin, zoom, rect) {
   const cfg = DRAG_CFG[key];
   const core = getCore();
   const left = Math.max(10, Math.min(window.innerWidth - 286, rect.left + rect.width / 2 - 138));
   const top = Math.max(10, rect.top - 102);
 
-  // Ruler grid moves smoothly 1:1 with finger (gridVal = rawVal), while locked snap point lights up
-  const ticks = cfg.snaps
-    .map((s) => {
-      const pct = 50 + ((s - gridVal) / (halfWin * 2)) * 100;
-      if (pct < 4 || pct > 96) return '';
-      const locked = snapped === s;
-      return `<div class="hud-tick ${locked ? 'locked' : ''}" style="left:${pct}%">
-        <span class="mono">${cfg.labels?.[s] || s}</span><i></i>
+  // Build visible labeled ticks: always include major snaps + activeStep ticks when zoomed in (with anti-overlap spacing)
+  const tickMap = new Map();
+  for (const s of cfg.snaps) {
+    const pct = 50 + ((s - gridVal) / (halfWin * 2)) * 100;
+    if (pct >= 4 && pct <= 96) {
+      tickMap.set(s, { val: s, pct, label: cfg.labels?.[s] ?? String(s), isMajor: true });
+    }
+  }
+
+  // Add dynamic step ticks (e.g. 11, 10.5, 82.5) whenever they have clean room on the ruler
+  const stepWidthPct = (activeStep / (halfWin * 2)) * 100;
+  let minorTicks = '';
+  const tStart = Math.ceil((gridVal - halfWin) / activeStep) * activeStep;
+  for (let t = tStart; t <= gridVal + halfWin; t = +(t + activeStep).toFixed(3)) {
+    const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
+    if (pct < 2 || pct > 98) continue;
+    const isCurrent = Math.abs(t - displayVal) < 1e-6;
+    if (!tickMap.has(t) && (stepWidthPct >= 14 || isCurrent)) {
+      // Avoid colliding with an already-placed major snap label unless this IS the current active value
+      let collides = false;
+      for (const existing of tickMap.values()) {
+        if (Math.abs(existing.pct - pct) < 11) { collides = true; break; }
+      }
+      if (!collides || isCurrent) {
+        const lbl = key === 'bwp' ? t.toFixed(2) : (t % 1 === 0 ? String(t) : t.toFixed(1));
+        tickMap.set(t, { val: t, pct, label: lbl, isMajor: false });
+      }
+    }
+    minorTicks += `<div style="position:absolute;left:${pct}%;bottom:0;width:1px;height:${isCurrent ? 8 : 5}px;background:${isCurrent ? 'var(--red)' : '#e0e2e7'};"></div>`;
+  }
+
+  const ticks = [...tickMap.values()]
+    .map((item) => {
+      const locked = Math.abs(item.val - displayVal) < 1e-6;
+      return `<div class="hud-tick ${locked ? 'locked' : ''}" style="left:${item.pct}%">
+        <span class="mono">${item.label}</span><i></i>
       </div>`;
     })
     .join('');
-
-  const fineTickStep = zoom >= 2.2 ? cfg.fine : cfg.step;
-  let minorTicks = '';
-  const tStart = Math.ceil((gridVal - halfWin) / fineTickStep) * fineTickStep;
-  for (let t = tStart; t <= gridVal + halfWin; t = +(t + fineTickStep).toFixed(3)) {
-    const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
-    if (pct >= 2 && pct <= 98) {
-      minorTicks += `<div style="position:absolute;left:${pct}%;bottom:0;width:1px;height:5px;background:#e0e2e7;"></div>`;
-    }
-  }
 
   const valStr = key === 'bwp' ? displayVal.toFixed(2) : (displayVal % 1 === 0 ? String(displayVal) : displayVal.toFixed(1));
   const delta = +(displayVal - startVal).toFixed(2);
@@ -1312,7 +1330,7 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
       state[key] = nextVal;
       save();
       renderAll();
-      showDragHud(key, state[key], rawVal, startVal, snapped, baseHalfWin / zoom, zoom, pill.getBoundingClientRect());
+      showDragHud(key, state[key], rawVal, startVal, snapped, activeStep, baseHalfWin / zoom, zoom, pill.getBoundingClientRect());
     };
 
     const onUp = () => {
