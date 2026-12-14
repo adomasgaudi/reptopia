@@ -13,17 +13,17 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.36',
+  app: 'v.app.1214.37',
   dial: 'v.dial.3.1',
   presets: 'v.presets.1.4',
   table: 'v.table.2.2',
   graph: 'v.graph.1.2',
-  formulas: 'v.formulas.2.4',
+  formulas: 'v.formulas.2.5',
   groups: 'v.groups.1.1',
   protocols: 'v.protocols.1.0',
   ladder: 'v.ladder.1.0',
   levels: 'v.levels.1.1',
-  tutorials: 'v.tut.2.7',
+  tutorials: 'v.tut.2.8',
   ergo: 'v.ergo.1.1',
   experimental: 'v.experimental.1.0',
 };
@@ -367,8 +367,7 @@ function renderCalc(core) {
   p14.classList.toggle('editable-max', true);
   p20.classList.toggle('editable-max', true);
   document.getElementById('out-active-max').textContent = Number.isFinite(activeMax) ? fmtKg(activeMax) : 'Err';
-  document.getElementById('out-active-max-label').textContent = hasCustom ? 'Custom 1RM override:' : 'Active predicted 1RM:';
-  document.getElementById('out-custom-row').classList.toggle('hidden', !hasCustom && (!fxMode || predSource !== 'active'));
+  document.getElementById('out-custom-row').classList.toggle('hidden', !hasCustom);
 
   const errEl = document.getElementById('solverErrBanner');
   if (errEl) {
@@ -418,8 +417,8 @@ function renderCalc(core) {
           ? fmtKg(displayW)
           : `<span class="cell-err" title="Impossible value for ${solved.fn}">Err</span>`;
         const delBtn = row.custom ? `<button type="button" class="uni-del" data-del-row="${row.id}" aria-label="Remove row">×</button>` : '';
-        const bpAttrs = bpStr ? ` data-fx-id="bp-${row.id}" data-fx-fn="MAX_REPS_BP" data-fx-call="MAX_REPS_BP(rowWeight, intW, predMax)" data-fx-row-weight="${displayW}"` : '';
-        const weightAttrs = hasPinnedErr ? '' : ` data-fx-id="uni-${row.id}" data-fx-fn="${solved.fn}" data-fx-call="${solved.call}" data-fx-target-reps="${row.rm}"`;
+        const bpAttrs = bpStr ? ` data-fx-id="bp-${row.id}" data-fx-fn="MAX_REPS_BP" data-fx-call="MAX_REPS_BP(rowWeight, intW, predMax)"` : '';
+        const weightAttrs = hasPinnedErr ? '' : ` data-fx-id="uni-${row.id}" data-fx-fn="${solved.fn}" data-fx-call="${solved.call}"`;
         return `
           <div class="uni-row" data-row-id="${row.id}">
             <div class="uni-rm uni-cell-edit" data-edit-cell="rm" data-row-id="${row.id}">${rmHtml}</div>
@@ -1241,7 +1240,7 @@ function openPage(page) {
   syncUI();
   if (fxSelectedId) {
     fxSelectedId = null;
-    closeFxDefinition();
+    fxDefinition.classList.add('hidden');
     refreshFxBar(getCore());
   }
   window.scrollTo(0, 0);
@@ -1702,6 +1701,7 @@ function openTutorial(key, order = CALC_TOUR.includes(key) ? CALC_TOUR : [key]) 
     settingsModal.inert = true;
     savedSnapshot = {
       settingsOpen: !settingsModal.classList.contains('hidden'),
+      restoreFxMode: fxMode,
       page: state.page,
       calcMode: state.calcMode,
       weight: state.weight,
@@ -1711,6 +1711,7 @@ function openTutorial(key, order = CALC_TOUR.includes(key) ? CALC_TOUR : [key]) 
     };
   }
   tourActive = true;
+  if (fxMode) setFxMode(false);
   tourOrder = order;
   const singleStep = tourOrder.length === 1;
   tourPrev.hidden = singleStep;
@@ -1727,11 +1728,12 @@ function closeTutorial() {
   tourApp.inert = false;
   settingsModal.inert = false;
   if (savedSnapshot) {
-    const { settingsOpen, ...previousState } = savedSnapshot;
+    const { settingsOpen, restoreFxMode, ...previousState } = savedSnapshot;
     if (settingsOpen) openSettings();
     else closeSettings();
     Object.assign(state, previousState);
     savedSnapshot = null;
+    if (restoreFxMode) setFxMode(true);
     renderAll();
   }
   tourReturnFocus?.focus({ preventScroll: true });
@@ -2332,36 +2334,25 @@ let fxSelectedId = null;
 
 const fxBar = document.getElementById('fxBar');
 const fxBarExpr = document.getElementById('fxBarExpr');
-const fxBarVal = document.getElementById('fxBarVal');
-const fxBarVars = document.getElementById('fxBarVars');
 const fxDefinition = document.getElementById('fxDefinition');
-const btnFxInspect = document.getElementById('btn-fx-inspect');
-
-function closeFxDefinition() {
-  fxDefinition.classList.add('hidden');
-  btnFxInspect.setAttribute('aria-expanded', 'false');
-}
 
 const liftInputs = ['intW', 'weight', 'reps'];
 const fxVariables = {
-  bw: { selector: '[data-drag="bw"]', unit: 'kg' },
+  bw: { selector: '[data-drag="bw"]' },
   bwp: { selector: '[data-drag="bwp"]' },
-  weight: { selector: '[data-drag="weight"]', unit: 'kg' },
+  weight: { selector: '[data-drag="weight"]' },
   reps: { selector: '[data-drag="reps"]' },
-  intW: { selector: '#set-intw', unit: 'kg', inputs: ['bwp', 'bw'] },
-  rec14: { selector: '#pred-col-14', unit: 'kg', inputs: liftInputs },
-  rec20: { selector: '#pred-col-20', unit: 'kg', inputs: liftInputs },
-  predMax: { unit: 'kg' },
+  intW: { selector: '#set-intw', inputs: ['bwp', 'bw'] },
+  rec20: { inputs: liftInputs },
+  predMax: {},
   targetReps: { selector: '.uni-rm', row: true },
-  rowWeight: { selector: '.uni-w', row: true, unit: 'kg' },
-  lk1: { selector: '#in-lk1', unit: 'kg' },
-  lkStep: { selector: '#in-lkstep', unit: 'kg' },
+  rowWeight: { selector: '.uni-w', row: true },
+  lk1: { selector: '#in-lk1' },
+  lkStep: { selector: '#in-lkstep' },
   ease: { selector: '#in-ease' },
   type: { selector: '#in-curve' },
-  addition: { selector: '#in-addition', unit: 'kg' },
-  interval: { selector: '#in-interval', unit: 'kg' },
-  a: {},
-  b: {},
+  addition: { selector: '#in-addition' },
+  interval: { selector: '#in-interval' },
 };
 const fxIdentifier = /\b[A-Za-z_][A-Za-z_0-9]*\b/g;
 
@@ -2376,37 +2367,24 @@ function clearFxTraces() {
   document.querySelectorAll('[data-fx-trace]').forEach((el) => el.removeAttribute('data-fx-trace'));
 }
 
-function getFxVariables(call, fnName, el, core) {
-  const values = { ...core.sysVars, lk1: state.lk1, lkStep: state.lkStep, a: core.env.a, b: core.env.b };
-  if (el.dataset.fxTargetReps !== undefined) values.targetReps = Number(el.dataset.fxTargetReps);
-  if (el.dataset.fxRowWeight !== undefined) values.rowWeight = Number(el.dataset.fxRowWeight);
-
-  const direct = (call.match(fxIdentifier) || []).filter((name) => Object.hasOwn(values, name));
+function getFxVariables(call, core) {
+  const direct = (call.match(fxIdentifier) || []).filter((name) => Object.hasOwn(fxVariables, name));
   const names = new Set(direct);
-  if (fnName === 'MAX_REPS_BP') {
-    const definition = DEFAULT_NAMED_FUNCTIONS.find((fn) => fn.name === fnName);
-    const identifiers = definition?.expr.match(fxIdentifier) || [];
-    for (const name of ['a', 'b']) {
-      if (identifiers.includes(name) && !definition.params.includes(name)) names.add(name);
-    }
-  }
 
   for (const name of names) {
     let inputs = fxVariables[name]?.inputs;
     if (name === 'predMax' && !core.hasCustom) {
-      inputs = core.predSource === 'active' ? ['rec14', 'rec20', 'reps'] : liftInputs;
+      inputs = liftInputs;
     }
     inputs?.forEach((input) => names.add(input));
   }
-  return { direct, names, values };
+  return { direct, names };
 }
 
-function applyVarTraces(names, selected, core) {
+function applyVarTraces(names, selected) {
   for (const name of names) {
     const variable = fxVariables[name];
-    const selector = name === 'predMax'
-      ? { rec14: '#pred-col-14', rec20: '#pred-col-20', active: '#out-custom-row' }[core.predSource]
-      : variable?.selector;
+    const selector = variable?.selector;
     if (!selector) continue;
     const root = variable?.row ? selected.closest('.uni-row') : document;
     const target = root?.querySelector(selector);
@@ -2414,11 +2392,46 @@ function applyVarTraces(names, selected, core) {
   }
 }
 
+function expandFxCall(call, definition) {
+  const start = call.indexOf(`${definition.name}(`);
+  if (start < 0) return definition.expr;
+  const argsStart = start + definition.name.length + 1;
+  const end = call.indexOf(')', argsStart);
+  if (end < 0) return definition.expr;
+  const args = call.slice(argsStart, end).split(',').map((arg) => arg.trim());
+  if (args.length !== definition.params.length) return definition.expr;
+
+  const replacements = new Map(definition.params.map((param, index) => {
+    const arg = args[index];
+    return [param, /[+*/ -]/.test(arg) ? `(${arg})` : arg];
+  }));
+  const expression = definition.expr.replace(fxIdentifier, (word) => replacements.get(word) ?? word);
+  if (start === 0 && end === call.length - 1) return expression;
+  return call.slice(0, start) + '(' + expression + ')' + call.slice(end + 1);
+}
+
+function renderFxExpression(element, expression, variables) {
+  const fragment = document.createDocumentFragment();
+  let end = 0;
+  for (const match of expression.matchAll(fxIdentifier)) {
+    const word = match[0];
+    if (!variables.includes(word)) continue;
+    fragment.append(expression.slice(end, match.index));
+    const label = document.createElement('span');
+    label.dataset.fxColor = word;
+    label.textContent = word;
+    fragment.append(label);
+    end = match.index + word.length;
+  }
+  fragment.append(expression.slice(end));
+  element.replaceChildren(fragment);
+}
+
 function refreshFxBar(core) {
   clearFxTraces();
   if (!fxMode) {
     fxBar.classList.add('hidden');
-    closeFxDefinition();
+    fxDefinition.classList.add('hidden');
     return;
   }
   fxBar.classList.remove('hidden');
@@ -2427,41 +2440,20 @@ function refreshFxBar(core) {
   if (!el) {
     fxSelectedId = null;
     fxBarExpr.textContent = 'Tap any ƒ result to trace its formula';
-    fxBarVal.textContent = '';
-    fxBarVars.innerHTML = `<span class="fx-legend"><span class="fx-leg-var">var</span> raw input <span class="fx-leg-fn">ƒ</span> computed function</span>`;
-    btnFxInspect.classList.add('hidden');
-    closeFxDefinition();
+    fxDefinition.classList.add('hidden');
     return;
   }
 
   el.classList.add('fx-selected');
   const fnName = el.dataset.fxFn;
-  const callStr = el.dataset.fxCall || fnName;
-  const { direct, names, values } = getFxVariables(callStr, fnName, el, core);
+  const callStr = el.dataset.fxCall;
+  const { direct, names } = getFxVariables(callStr, core);
+  renderFxExpression(fxBarExpr, callStr, direct);
 
-  fxBarExpr.innerHTML = `=${callStr.replace(fxIdentifier, (word) =>
-    direct.includes(word) ? `<span data-fx-color="${word}">${word}</span>` : word
-  )}`;
-  const rawTxt = el.id === 'pred-col-14'
-    ? document.getElementById('out-rec14').textContent
-    : el.id === 'pred-col-20'
-    ? document.getElementById('out-rec20').textContent
-    : el.textContent.trim();
-  fxBarVal.textContent = `= ${rawTxt}`;
-
-  fxBarVars.replaceChildren(...Array.from(names, (name) => {
-    const chip = document.createElement('span');
-    chip.className = 'fx-vchip';
-    chip.dataset.fxColor = name;
-    const value = fxVariables[name]?.unit === 'kg' ? fmtKg(values[name]) : values[name];
-    chip.textContent = `${name} = ${value}`;
-    return chip;
-  }));
-
-  applyVarTraces(names, el, core);
-
-  const fnObj = DEFAULT_NAMED_FUNCTIONS.find((f) => f.name === fnName);
-  btnFxInspect.classList.toggle('hidden', !fnObj);
+  const definition = DEFAULT_NAMED_FUNCTIONS.find((fn) => fn.name === fnName);
+  fxDefinition.classList.toggle('hidden', !definition);
+  if (definition) renderFxExpression(fxDefinition, expandFxCall(callStr, definition), direct);
+  applyVarTraces(names, el);
 }
 
 function setFxMode(on) {
@@ -2472,7 +2464,6 @@ function setFxMode(on) {
   );
   // Never auto-select a function when toggling fx on; let the user see inputs vs outputs first
   fxSelectedId = null;
-  closeFxDefinition();
   renderAll(true);
 }
 
@@ -2486,17 +2477,7 @@ document.addEventListener('click', (e) => {
   if (!target) return;
   e.preventDefault();
   fxSelectedId = fxSelectedId === target.dataset.fxId ? null : target.dataset.fxId;
-  closeFxDefinition();
   refreshFxBar(getCore());
-});
-
-btnFxInspect.addEventListener('click', () => {
-  const result = getSelectedFxResult();
-  const fn = DEFAULT_NAMED_FUNCTIONS.find((definition) => definition.name === result?.dataset.fxFn);
-  if (!fn) return;
-  fxDefinition.textContent = `${fn.name}(${fn.params.join(', ')}) = ${fn.expr}`;
-  const opening = fxDefinition.classList.toggle('hidden') === false;
-  btnFxInspect.setAttribute('aria-expanded', String(opening));
 });
 
 renderAll();

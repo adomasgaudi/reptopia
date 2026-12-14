@@ -36,21 +36,18 @@
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
               </svg>
             </button>
-            <span class="top-ver mono" data-ver="app">v.app.1214.36</span>
+            <span class="top-ver mono" data-ver="app">v.app.1214.37</span>
           </div>
         </header>
 
         <!-- Top Formula Bar (visible in fx mode — F1 + F4 Color-Coded Variable Tracing) -->
         <div id="fxBar" class="fx-bar hidden dev-anchor">
-          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.4</span>
+          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.5</span>
           <div class="fx-bar-top">
             <span class="fx-badge mono">fx</span>
             <div id="fxBarExpr" class="fx-bar-expr mono">Tap any number to trace</div>
-            <div id="fxBarVal" class="fx-bar-val mono"></div>
-            <button type="button" id="btn-fx-inspect" class="fx-edit-btn" aria-controls="fxDefinition" aria-expanded="false">Inspect</button>
           </div>
-          <div id="fxBarVars" class="fx-bar-vars mono"></div>
-          <div id="fxDefinition" class="fx-bar-editor mono hidden"></div>
+          <div id="fxDefinition" class="fx-definition mono hidden"></div>
         </div>
       </div>
 
@@ -124,7 +121,7 @@
             </div>
           </details>
 
-          <div class="ver-tag mono" data-ver="app">v.app.1214.36</div>
+          <div class="ver-tag mono" data-ver="app">v.app.1214.37</div>
         </div>
       </main>
 
@@ -205,17 +202,17 @@
               <div class="terra-lbl right">Predicted 1RM <button type="button" class="tut-btn" data-tut="predmax" aria-label="Predicted 1RM tutorial">?</button></div>
               <div class="pred-sub">baseline · active formula</div>
             </div>
-            <div id="pred-col-14" class="pred-pill active" data-fx-id="rec14" data-fx-fn="RECV3H" data-fx-call="RECV3H(intW, reps, weight)">
+            <div id="pred-col-14" class="pred-pill active">
               <div class="pred-pill-hdr">1–14RM <span class="pred-dot"></span></div>
               <div id="out-rec14" class="val-strong mono">114.1 kg</div>
             </div>
-            <div id="pred-col-20" class="pred-pill" data-fx-id="rec20" data-fx-fn="RECV3" data-fx-call="RECV3(intW, weight, reps)">
+            <div id="pred-col-20" class="pred-pill">
               <div class="pred-pill-hdr">5–20RM <span class="pred-dot"></span></div>
               <div id="out-rec20" class="val-strong mono">111.8 kg</div>
             </div>
           </div>
           <div id="out-custom-row" class="pred-custom hidden">
-            <span id="out-active-max-label">Custom 1RM override:</span>
+            <span >Custom 1RM override:</span>
             <strong id="out-active-max" class="mono">114.1 kg</strong>
           </div>
         </section>
@@ -384,7 +381,7 @@
     </div>
 
     <footer id="tutorialFooter" class="tutorial-footer">
-      <button type="button" class="tutorial-launch" data-start-tour aria-haspopup="dialog">Tutorials <span class="dev-ver mono" data-ver="tutorials">v.tut.2.7</span></button>
+      <button type="button" class="tutorial-launch" data-start-tour aria-haspopup="dialog">Tutorials <span class="dev-ver mono" data-ver="tutorials">v.tut.2.8</span></button>
     </footer>
   </div>
 
@@ -576,7 +573,7 @@
 
         <!-- Formulas & Named Variables (inside Settings) -->
         <details id="settingsFormulasDrawer" class="clean-drawer" style="margin-top:14px;">
-          <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.4</span></summary>
+          <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.5</span></summary>
           <div class="drawer-body">
             <div class="sub-block">
               <h2 class="sub-h2">Formula Scratchpad</h2>
@@ -618,14 +615,14 @@
         </details>
 
         <div class="io-row dev-anchor" style="margin-top: 14px;">
-          <span class="dev-ver mono" data-ver="tutorials">v.tut.2.7</span>
+          <span class="dev-ver mono" data-ver="tutorials">v.tut.2.8</span>
           <button type="button" class="reset-btn" data-start-tour>Tutorials</button>
           <button type="button" id="btn-show-install" class="reset-btn">Setup &amp; Install</button>
         </div>
         <div style="margin-top:8px;">
           <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
         </div>
-        <div class="ver-tag mono" data-ver="app">v.app.1214.36</div>
+        <div class="ver-tag mono" data-ver="app">v.app.1214.37</div>
       </div>
     </div>
   </div>

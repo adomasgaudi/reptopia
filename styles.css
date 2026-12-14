@@ -176,11 +176,6 @@ body[data-hand="left"] .tutorial-footer {
   color: var(--bg);
 }
 
-.fx-sw-btn[data-fx-mode="fx"].active {
-  background: var(--red);
-  color: #ffffff;
-}
-
 /* F1 + F4: Top Function Line & Color-Coded Variable Tracing */
 .fx-bar {
   background: var(--surface);
@@ -198,8 +193,8 @@ body[data-hand="left"] .tutorial-footer {
 .fx-badge {
   font-size: 10px;
   font-weight: 700;
-  color: #fff;
-  background: var(--red);
+  color: var(--bg);
+  background: var(--text);
   padding: 1px 5px;
   border-radius: 4px;
   flex-shrink: 0;
@@ -211,125 +206,37 @@ body[data-hand="left"] .tutorial-footer {
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
-.fx-bar-val {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--red);
-  white-space: nowrap;
+.fx-definition {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
 }
 
-.fx-edit-btn {
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-  border-radius: 5px;
-  padding: 2px 7px;
-  font-size: 10.5px;
-  font-weight: 600;
-  cursor: pointer;
-  flex-shrink: 0;
-}
+[data-fx-color="bw"], [data-fx-trace="bw"] { --fx-color: #0f766e; --fx-dark-color: #2dd4bf; }
 
-.fx-edit-btn:hover {
-  border-color: var(--red-line);
-  color: var(--red);
-}
+[data-fx-color="bwp"], [data-fx-trace="bwp"],
+[data-fx-color="intW"], [data-fx-trace="intW"] { --fx-color: #8b5e11; --fx-dark-color: #fbbf24; }
 
-.fx-bar-vars {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 6px;
-}
+[data-fx-color="weight"], [data-fx-trace="weight"],
+[data-fx-color="rowWeight"], [data-fx-trace="rowWeight"],
+[data-fx-color="lk1"], [data-fx-trace="lk1"],
+[data-fx-color="lkStep"], [data-fx-trace="lkStep"],
+[data-fx-color="addition"], [data-fx-trace="addition"],
+[data-fx-color="interval"], [data-fx-trace="interval"] { --fx-color: #2563eb; --fx-dark-color: #60a5fa; }
 
-.fx-vchip {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-}
+[data-fx-color="reps"], [data-fx-trace="reps"],
+[data-fx-color="targetReps"], [data-fx-trace="targetReps"],
+[data-fx-color="ease"], [data-fx-trace="ease"] { --fx-color: #047857; --fx-dark-color: #34d399; }
 
-.fx-bar-editor {
-  margin-top: 8px;
-  padding-top: 7px;
-  border-top: 1px dashed var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
+[data-fx-color="predMax"], [data-fx-trace="predMax"],
+[data-fx-color="rec20"], [data-fx-trace="rec20"] { --fx-color: #7c3aed; --fx-dark-color: #a78bfa; }
 
-.fx-ed-sig {
-  font-size: 10.5px;
-  color: var(--muted);
-}
+[data-fx-color="type"], [data-fx-trace="type"] { --fx-color: #475569; --fx-dark-color: #cbd5e1; }
 
-.fx-ed-in {
-  width: 100%;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 11.5px;
-  outline: none;
-}
-
-.fx-ed-in:focus {
-  border-color: var(--red);
-}
-
-.fx-ed-acts {
-  display: flex;
-  gap: 6px;
-  justify-content: flex-end;
-}
-
-.fx-save-btn,
-.fx-cancel-btn {
-  border-radius: 5px;
-  padding: 4px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.fx-save-btn {
-  border: none;
-  background: var(--red);
-  color: #fff;
-}
-
-.fx-cancel-btn {
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--muted);
-}
-
-[data-fx-color="bw"], [data-fx-trace="bw"], body.fx-mode [data-drag="bw"] { --fx-color: #0f766e; --fx-dark-color: #2dd4bf; }
-[data-fx-color="bwp"], [data-fx-trace="bwp"], body.fx-mode [data-drag="bwp"] { --fx-color: #9a3412; --fx-dark-color: #fb923c; }
-[data-fx-color="weight"], [data-fx-trace="weight"], body.fx-mode [data-drag="weight"] { --fx-color: #2563eb; --fx-dark-color: #60a5fa; }
-[data-fx-color="reps"], [data-fx-trace="reps"], body.fx-mode [data-drag="reps"] { --fx-color: #047857; --fx-dark-color: #34d399; }
-[data-fx-color="intW"], [data-fx-trace="intW"] { --fx-color: #a16207; --fx-dark-color: #fbbf24; }
-[data-fx-color="rec14"], [data-fx-trace="rec14"] { --fx-color: #4338ca; --fx-dark-color: #a5b4fc; }
-[data-fx-color="rec20"], [data-fx-trace="rec20"] { --fx-color: #be185d; --fx-dark-color: #f472b6; }
-[data-fx-color="predMax"], [data-fx-trace="predMax"] { --fx-color: #7c3aed; --fx-dark-color: #a78bfa; }
-[data-fx-color="targetReps"], [data-fx-trace="targetReps"] { --fx-color: #0e7490; --fx-dark-color: #67e8f9; }
-[data-fx-color="rowWeight"], [data-fx-trace="rowWeight"] { --fx-color: #1d4ed8; --fx-dark-color: #93c5fd; }
-[data-fx-color="lk1"], [data-fx-trace="lk1"] { --fx-color: #1d4ed8; --fx-dark-color: #93c5fd; }
-[data-fx-color="lkStep"], [data-fx-trace="lkStep"] { --fx-color: #4d7c0f; --fx-dark-color: #bef264; }
-[data-fx-color="ease"], [data-fx-trace="ease"] { --fx-color: #4d7c0f; --fx-dark-color: #bef264; }
-[data-fx-color="type"], [data-fx-trace="type"] { --fx-color: #4338ca; --fx-dark-color: #a5b4fc; }
-[data-fx-color="addition"], [data-fx-trace="addition"] { --fx-color: #9f1239; --fx-dark-color: #fb7185; }
-[data-fx-color="interval"], [data-fx-trace="interval"] { --fx-color: #475569; --fx-dark-color: #cbd5e1; }
-
-body.dark :is([data-fx-color], [data-fx-trace]),
-body.dark.fx-mode .drag-pill {
+body.dark :is([data-fx-color], [data-fx-trace]) {
   --fx-color: var(--fx-dark-color);
 }
 
@@ -342,18 +249,52 @@ body.dark.fx-mode .drag-pill {
   outline-offset: 1px;
 }
 
-/* Clear visual distinction in fx mode: Raw Inputs (unique var colors) vs Function Outputs (ƒ) */
-body.fx-mode .drag-pill {
-  position: relative;
-  border-style: solid;
+/* FX uses neutral controls until the selected formula identifies its inputs. */
+body.fx-mode :is(.red-in, .red-unit, .uni-rm, .uni-inline-in) {
+  color: var(--text);
+  caret-color: var(--text);
 }
 
-body.fx-mode .drag-pill::after {
+body.fx-mode :is(.red-in, .drag-pill, .lift-pill) {
+  border-color: var(--line);
+}
+
+body.fx-mode .drag-pill {
+  background: var(--bg);
+}
+
+body.fx-mode .drag-pill .red-in::selection {
+  background: var(--line);
+  color: var(--text);
+}
+
+body.fx-mode .step-btn:is(:hover, :active) .step-amt {
+  color: var(--text);
+}
+
+body.fx-mode :is(.red-in.box-sm, .red-in:focus, .drag-pill:hover, .drag-pill.editing, .drag-pill.dragging, .step-btn:hover, .step-btn:active, .uni-cell-edit:hover, .lift-pill.active, .lift-pill:hover) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: none;
+}
+
+body.fx-mode :is(.lift-pill em, .best-like-tag) {
+  color: var(--muted);
+}
+
+body.fx-mode .drag-pill[data-fx-trace] {
+  border-color: var(--fx-color);
+  background: color-mix(in srgb, var(--fx-color) 7%, var(--bg));
+}
+
+body.fx-mode .drag-pill[data-fx-trace]::after {
   content: attr(data-drag);
   position: absolute;
   top: -7px;
   left: 6px;
-  font-family: 'JetBrains Mono', monospace;
+  color: var(--fx-color);
+  font-family: var(--font-mono, monospace);
   font-size: 8.5px;
   font-weight: 700;
   background: var(--bg);
@@ -363,75 +304,29 @@ body.fx-mode .drag-pill::after {
   pointer-events: none;
 }
 
-body.fx-mode .drag-pill {
-  border-color: color-mix(in srgb, var(--fx-color) 45%, transparent);
-  background: color-mix(in srgb, var(--fx-color) 5%, var(--bg));
-}
-
-body.fx-mode .drag-pill::after {
-  color: var(--fx-color);
-}
-
 body.fx-mode [data-fx-fn] {
   cursor: pointer;
+  border: 1px dashed var(--line);
   border-radius: 6px;
-  background: rgba(178, 31, 31, 0.055);
-  border: 1px dashed rgba(178, 31, 31, 0.34);
   padding: 2px 5px;
-  text-decoration: none;
-  transition: background 0.12s, box-shadow 0.12s, border-color 0.12s;
 }
 
-body.fx-mode .uni-w[data-fx-fn]::before,
-body.fx-mode .uni-bp[data-fx-fn]::before {
+body.fx-mode :is(.uni-w, .uni-bp)[data-fx-fn]::before {
   content: 'ƒ ';
   font-style: italic;
   font-weight: 600;
   font-size: 10.5px;
-  color: var(--red);
-  opacity: 0.72;
-}
-
-body.fx-mode .pred-pill[data-fx-fn] {
-  opacity: 1;
-  padding: 5px 6px;
-}
-
-body.fx-mode [data-fx-fn]:hover {
-  background: rgba(178, 31, 31, 0.12);
-  border-color: var(--red);
-}
-
-body.fx-mode [data-fx-fn].fx-selected {
-  background: var(--red-soft);
-  border: 1.5px solid var(--red);
-  box-shadow: 0 0 0 2px rgba(178, 31, 31, 0.14);
-}
-
-.fx-legend {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 10.5px;
   color: var(--muted);
 }
 
-.fx-leg-var {
-  color: #2563eb;
-  border: 1px solid rgba(37, 99, 235, 0.35);
-  background: rgba(37, 99, 235, 0.06);
-  border-radius: 4px;
-  padding: 0 5px;
-  font-weight: 700;
+body.fx-mode [data-fx-fn]:hover {
+  background: var(--surface);
+  border-color: var(--muted);
 }
 
-.fx-leg-fn {
-  color: var(--red);
-  border: 1px dashed rgba(178, 31, 31, 0.45);
-  background: rgba(178, 31, 31, 0.06);
-  border-radius: 4px;
-  padding: 0 5px;
-  font-weight: 700;
+body.fx-mode [data-fx-fn].fx-selected {
+  background: var(--surface);
+  border: 1px solid var(--text);
 }
 
 .top-settings-inner {
@@ -1019,8 +914,8 @@ input[type="number"] { -moz-appearance: textfield; }
   height: 30px;
 }
 
-/* Predicted 1RM (hidden in clean 123 mode; shown in fx mode for formula tracing) */
-body:not(.fx-mode) .pred-grid {
+/* Predicted 1RM is visible in 123 mode. */
+body.fx-mode :is(.pred-grid, .pred-custom) {
   display: none;
 }
 
