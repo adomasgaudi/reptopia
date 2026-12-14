@@ -31,7 +31,7 @@
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </button>
-          <span class="top-ver mono" data-ver="app">v.app.1214.17</span>
+          <span class="top-ver mono" data-ver="app">v.app.1214.19</span>
         </div>
       </header>
 
@@ -105,7 +105,7 @@
             </div>
           </details>
 
-          <div class="ver-tag mono" data-ver="app">v.app.1214.17</div>
+          <div class="ver-tag mono" data-ver="app">v.app.1214.19</div>
         </div>
       </main>
 
@@ -150,7 +150,7 @@
             </div>
 
             <div class="rec-row">
-              <label class="rec-lbl" for="in-reps">Reps</label>
+              <label class="rec-lbl" for="in-reps">Reps <button type="button" class="tut-btn" data-tut="halfreps" aria-label="Fractional and half reps tutorial">?</button></label>
               <div class="ctrl-group">
                 <button type="button" class="step-btn" data-nudge="reps" data-delta="-1" aria-label="Decrease reps">−</button>
                 <div class="drag-pill" data-drag="reps">
@@ -178,19 +178,24 @@
             <span class="dev-ver mono" data-ver="dial">v.dial.2.6</span>
           </div>
 
-          <!-- Predicted Max -->
+          <!-- Predicted 1RM (active rep-range formula highlighted) -->
           <div class="pred-grid">
-            <div></div>
-            <div class="terra-lbl">1-14RM</div>
-            <div class="terra-lbl">5-20RM</div>
-
-            <div class="terra-lbl right">Predicted max <button type="button" class="tut-btn" data-tut="predmax" aria-label="Predicted max tutorial">?</button></div>
-            <div id="out-rec14" class="val-strong mono">114.1 kg</div>
-            <div id="out-rec20" class="val-strong mono">111.8 kg</div>
-
-            <div></div>
-            <div id="out-active-max" class="val-strong active-1rm mono">114.1 kg</div>
-            <div id="out-model-tag" class="model-hint"></div>
+            <div class="pred-lbl-col">
+              <div class="terra-lbl right">Predicted 1RM <button type="button" class="tut-btn" data-tut="predmax" aria-label="Predicted 1RM tutorial">?</button></div>
+              <div class="pred-sub">baseline · active formula</div>
+            </div>
+            <div id="pred-col-14" class="pred-pill active">
+              <div class="pred-pill-hdr">1–14RM <span class="pred-dot"></span></div>
+              <div id="out-rec14" class="val-strong mono">114.1 kg</div>
+            </div>
+            <div id="pred-col-20" class="pred-pill">
+              <div class="pred-pill-hdr">5–20RM <span class="pred-dot"></span></div>
+              <div id="out-rec20" class="val-strong mono">111.8 kg</div>
+            </div>
+          </div>
+          <div id="out-custom-row" class="pred-custom hidden">
+            <span>Custom 1RM override:</span>
+            <strong id="out-active-max" class="mono">114.1 kg</strong>
           </div>
         </section>
 
@@ -210,7 +215,7 @@
         <div id="mode-reptopia" class="mode-panel active">
           <!-- Strength Zones (super max .. easy 5) -->
           <div class="tut-inline-row">
-            <span class="dev-ver mono" data-ver="calc">v.calc.1.0</span>
+            <span class="dev-ver mono" data-ver="calc">v.calc.1.1</span>
             <button type="button" class="tut-btn" data-tut="zones" aria-label="Strength zones tutorial">?</button>
           </div>
           <div class="zones-list" id="out-zones"></div>
@@ -559,31 +564,49 @@
         </div>
 
         <div class="io-row" style="margin-top: 14px;">
+          <button type="button" id="btn-start-tour" class="reset-btn">Play Full Tour</button>
           <button type="button" id="btn-show-install" class="reset-btn">Setup &amp; Install</button>
+        </div>
+        <div style="margin-top:8px;">
           <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
         </div>
-        <div class="ver-tag mono">v.app.1214.10</div>
+        <div class="ver-tag mono" data-ver="app">v.app.1214.18</div>
       </div>
     </div>
   </div>
 
-  <!-- ==================== TUTORIAL POPUP MODAL ==================== -->
-  <div id="tutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
-    <div class="modal-sheet tut-sheet">
-      <div class="modal-head">
-        <h2 id="tutTitle" class="sub-h2" style="margin:0;">Tutorial</h2>
-        <button type="button" id="btn-close-tut" class="modal-close" aria-label="Close tutorial">×</button>
-      </div>
-      <div class="modal-body">
-        <p id="tutText" class="tut-text"></p>
-        <div id="tutExample" class="tut-example"></div>
-        <div class="tut-audio-bar">
-          <span id="tutAudioStatus" class="mono muted" style="font-size:11px;">Playing…</span>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="dev-ver mono" data-ver="tutorials">v.tut.1.0</span>
-            <button type="button" id="btn-tut-speak" class="fn-mini-btn">Stop</button>
-          </div>
+  <!-- ==================== INTERACTIVE SPOTLIGHT TUTORIAL PLAYER ==================== -->
+  <div id="tourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+    <div id="tourSpotlight" class="tour-spotlight"></div>
+    <div id="tourGhost" class="tour-ghost hidden" aria-hidden="true"></div>
+    <div id="tourCard" class="tour-card">
+      <div class="tour-head">
+        <div class="tour-title-wrap">
+          <span id="tourStepNum" class="tour-step-badge mono">1 / 9</span>
+          <h2 id="tutTitle" class="tour-title">Tutorial</h2>
         </div>
+        <button type="button" id="btn-close-tut" class="tour-close" aria-label="Close tutorial">×</button>
+      </div>
+
+      <div id="tourGraphic" class="tour-graphic"></div>
+      <p id="tutText" class="tour-text"></p>
+      <div id="tutExample" class="tour-example"></div>
+
+      <!-- Audio Progress Bar -->
+      <div class="tour-prog-track">
+        <div id="tourProgFill" class="tour-prog-fill"></div>
+      </div>
+
+      <!-- Playlist Controls -->
+      <div class="tour-controls">
+        <button type="button" id="btn-tut-prev" class="tour-nav-btn">Prev</button>
+        <button type="button" id="btn-tut-speak" class="tour-play-btn">Pause</button>
+        <button type="button" id="btn-tut-next" class="tour-nav-btn">Next</button>
+      </div>
+
+      <div class="tour-foot">
+        <div id="tourDots" class="tour-dots"></div>
+        <span class="dev-ver mono" data-ver="tutorials">v.tut.2.0</span>
       </div>
     </div>
   </div>

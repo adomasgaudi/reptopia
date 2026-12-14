@@ -13,15 +13,15 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.17',
+  app: 'v.app.1214.19',
   dial: 'v.dial.2.6',
   presets: 'v.presets.1.0',
-  calc: 'v.calc.1.0',
+  calc: 'v.calc.1.1',
   diagrams: 'v.diagrams.1.0',
   formulas: 'v.formulas.1.0',
   groups: 'v.groups.1.0',
   levels: 'v.levels.1.0',
-  tutorials: 'v.tut.1.0',
+  tutorials: 'v.tut.2.0',
   ergo: 'v.ergo.1.0',
 };
 
@@ -193,8 +193,12 @@ function renderCalc(core) {
 
   document.getElementById('out-rec14').textContent = fmtKg(rec14);
   document.getElementById('out-rec20').textContent = fmtKg(rec20);
+  const use14 = !hasCustom && state.reps <= 14 && Number.isFinite(rec14);
+  const use20 = !hasCustom && !use14 && Number.isFinite(rec20);
+  document.getElementById('pred-col-14').classList.toggle('active', use14);
+  document.getElementById('pred-col-20').classList.toggle('active', use20);
   document.getElementById('out-active-max').textContent = fmtKg(activeMax);
-  document.getElementById('out-model-tag').textContent = hasCustom ? 'custom' : '';
+  document.getElementById('out-custom-row').classList.toggle('hidden', !hasCustom);
 
   document.getElementById('set-leanw').textContent = fmtKg(lfw);
   document.getElementById('set-intw').textContent = fmtKg(intW);
@@ -955,67 +959,112 @@ const onDropChange = (e) => {
 document.getElementById('in-top-drop').addEventListener('input', onDropChange);
 document.getElementById('in-set-drop').addEventListener('input', onDropChange);
 
-// ==================== CONTEXTUAL TUTORIALS + 2-VOICE NARRATION ====================
+// ==================== INTERACTIVE SPOTLIGHT WALKTHROUGH + PLAYLIST (v.tut.2.0) ====================
+const TOUR_ORDER = ['bw', 'inputs', 'halfreps', 'predmax', 'zones', 'lookup', 'highreps', 'coach', 'levels', 'formulas'];
+
 const TUTORIALS = {
   bw: {
+    page: 'calc', mode: 'reptopia', target: '.bw-val',
     title: 'Body Weight & Internal Weight',
-    text: 'Body weight is used whenever a lift moves part of your own body. Internal W sets what fraction of your body weight counts as load.',
-    example: 'Example: Bench press uses <strong>0.00</strong> (bar only). Squat uses <strong>0.60</strong> (60% of 74 kg = 44.4 kg internal). Pull-ups use <strong>0.95</strong>, and bodyweight dips use <strong>1.00</strong>.',
+    text: 'Body weight matters whenever a lift moves part of your body. Internal W sets what fraction counts as load.',
+    example: '<strong>Bench</strong> 0.00 · <strong>Squat</strong> 0.60 · <strong>Pull-up</strong> 0.95 · <strong>Dip</strong> 1.00',
+    graphic: `<svg viewBox="0 0 320 52"><rect x="10" y="18" width="300" height="12" rx="6" fill="#232836"/><rect x="10" y="18" width="180" height="12" rx="6" fill="#f26464"/><text x="10" y="12" fill="#9aa3b2" font-size="9" font-family="monospace">0.00 bar</text><text x="190" y="12" text-anchor="middle" fill="#f26464" font-size="9.5" font-weight="700" font-family="monospace">0.60 squat (44.4kg)</text><text x="310" y="12" text-anchor="end" fill="#9aa3b2" font-size="9" font-family="monospace">1.00 bw</text><text x="160" y="45" text-anchor="middle" fill="#d4d9e3" font-size="9" font-family="monospace">Total Load = Weight + (BodyWeight × Internal W)</text></svg>`,
     voice: 'Body weight matters whenever you lift part of yourself. Set Internal W to zero for bench press, zero point six for squats, or zero point nine five for pull-ups so rep predictions stay accurate.',
   },
   inputs: {
-    title: 'Drag-to-Aim, Steppers & Presets',
-    text: 'Every red pill can be dragged left or right to open the magnetic snap ruler with a live 1RM preview. Drag sensitivity scales smoothly with the weight. Tap once without dragging to type any exact number, or tap the minus and plus buttons for quick steps.',
-    example: 'Example: Tap <strong>Squat</strong> in the preset bar to set Internal W to <strong>0.60</strong> and curve to <strong>L50</strong>, then drag the Weight pill left to snap onto <strong>120 kg</strong>.',
-    voice: 'Press and drag any red value left or right to pull the magnetic ruler under the needle and watch your estimated one rep max update live. Tap once to type an exact number, or use the exercise presets at the top.',
+    page: 'calc', mode: 'reptopia', target: '[data-drag="weight"]',
+    title: 'Drag-to-Aim Scale Dial & Zoom',
+    text: 'Drag any red pill left/right to slide the scale dial 1:1 with your finger. Pull away vertically to zoom in smoothly for finer steps, or tap once to type.',
+    example: 'Watch the live demo sweeping <strong>100 → 120 → 80 kg</strong> on the scale dial.',
+    graphic: `<svg viewBox="0 0 320 54"><line x1="36" y1="24" x2="284" y2="24" stroke="#363e52" stroke-width="2"/><line x1="160" y1="8" x2="160" y2="38" stroke="#f26464" stroke-width="2"/><circle cx="90" cy="24" r="3" fill="#6b7485"/><circle cx="160" cy="24" r="5" fill="#f26464"/><circle cx="230" cy="24" r="3" fill="#6b7485"/><text x="85" y="48" text-anchor="middle" fill="#9aa3b2" font-size="9" font-family="monospace">← Drag ↔</text><text x="235" y="48" text-anchor="middle" fill="#f26464" font-size="9" font-family="monospace">↓ Pull away = Zoom</text></svg>`,
+    voice: 'Press and drag any red value left or right to pull the magnetic ruler under the needle and watch your estimated one rep max update live. Pull your finger away vertically to zoom in for finer precision, or tap once to type an exact number.',
+  },
+  halfreps: {
+    page: 'calc', mode: 'reptopia', target: '[data-drag="reps"]',
+    title: 'Fractional & Half Reps (1.5 / 1.8)',
+    text: 'Decimals express reps in reserve (RIR) or a partial rep. 1.5 means 1 clean rep with half a rep left (or a stalled 2nd rep); 1.8-RM is a crisp heavy single with ~0.8 rep left in the tank.',
+    example: '<strong>1.0</strong> true max · <strong>1.5</strong> +½ rep left · <strong>1.8</strong> eazy max · <strong>20.5</strong> 20 clean + ½ left',
+    graphic: `<svg viewBox="0 0 320 56"><line x1="24" y1="24" x2="296" y2="24" stroke="#363e52" stroke-width="2"/><circle cx="32" cy="24" r="5" fill="#b21f1f"/><text x="32" y="13" text-anchor="middle" fill="#f26464" font-size="9.5" font-weight="700" font-family="monospace">1.0</text><text x="32" y="44" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">true max</text><circle cx="132" cy="24" r="5" fill="#f26464"/><text x="132" y="13" text-anchor="middle" fill="#f26464" font-size="9.5" font-weight="700" font-family="monospace">1.5</text><text x="132" y="44" text-anchor="middle" fill="#d4d9e3" font-size="8.5" font-family="monospace">+½ rep left</text><circle cx="212" cy="24" r="5" fill="#60a5fa"/><text x="212" y="13" text-anchor="middle" fill="#60a5fa" font-size="9.5" font-weight="700" font-family="monospace">1.8</text><text x="212" y="44" text-anchor="middle" fill="#60a5fa" font-size="8.5" font-family="monospace">eazy max</text><circle cx="288" cy="24" r="4" fill="#6b7485"/><text x="288" y="13" text-anchor="middle" fill="#9aa3b2" font-size="9.5" font-family="monospace">2.0</text><text x="288" y="44" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">2 full</text></svg>`,
+    voice: 'Fractional reps let you log how much you had left in the tank, or a partial rep. One point five means one full rep plus half a rep left, or stopping halfway through rep two. One point eight is an easy heavy single with almost a full rep in reserve, and twenty point five means twenty clean reps with half a rep left.',
   },
   predmax: {
-    title: 'Predicted Max (1–14RM vs 5–20RM)',
-    text: 'REPTOPIA runs two custom curves in parallel: RECV3H for heavy 1 to 14 rep sets, and RECV3 for higher 5 to 20 rep sets. The active predicted max automatically switches to 5–20RM above 14 reps.',
-    example: 'Example: <strong>100 kg × 5</strong> predicts <strong>114.1 kg</strong> on 1–14RM and <strong>111.8 kg</strong> on 5–20RM. You can also set a manual 1RM override in Settings.',
+    page: 'calc', mode: 'reptopia', target: '.pred-grid',
+    title: 'Predicted 1RM (1–14RM vs 5–20RM)',
+    text: 'Baseline 1RM estimated by the active rep-range formula (red dot): 1–14RM (RECV3H) for heavy sets, or 5–20RM (RECV3) above 14 reps. Below, 1-RM super max is your peak grinder and 1.8-RM eazy max is a crisp single.',
+    example: '<strong>100 kg × 5</strong> → <strong>114.1 kg</strong> baseline 1RM · <strong>118.9 kg</strong> 1-RM super max · <strong>112.5 kg</strong> 1.8-RM eazy max',
+    graphic: `<svg viewBox="0 0 320 52"><path d="M 20 12 Q 90 16, 175 28" fill="none" stroke="#f26464" stroke-width="2.5"/><path d="M 85 18 Q 180 28, 300 44" fill="none" stroke="#60a5fa" stroke-width="2" stroke-dasharray="4 3"/><text x="60" y="46" fill="#f26464" font-size="9" font-family="monospace">1-14RM (RECV3H)</text><text x="190" y="46" fill="#60a5fa" font-size="9" font-family="monospace">5-20RM (RECV3)</text></svg>`,
     voice: 'Predicted max compares two curves: one to fourteen reps for heavy sets, and five to twenty reps for endurance sets. Above fourteen reps, the calculator automatically switches to the five to twenty model.',
   },
   zones: {
+    page: 'calc', mode: 'reptopia', target: '#out-zones',
     title: 'Strength Zones (Easy Maxes)',
-    text: 'These targets come from the heavy XRMV3H curve. Super Max is your true 1-RM peak, while Easy Max (1.8-RM) through Easy 5 give controlled training weights that leave reps in reserve.',
-    example: 'Example: With a <strong>114.1 kg</strong> predicted max, <strong>eazy max (1.8-RM)</strong> is <strong>112.5 kg</strong> and <strong>easy 3 (3.8-RM)</strong> is <strong>103.6 kg</strong>.',
+    text: 'Converts your predicted 1RM into practical heavy targets from peak single (super max) down to controlled working weights (easy 2–5).',
+    example: '<strong>super max</strong> 1-RM · <strong>eazy max</strong> 1.8-RM · <strong>easy 3</strong> 3.8-RM',
+    graphic: `<svg viewBox="0 0 320 52"><rect x="16" y="14" width="52" height="22" rx="4" fill="#b21f1f"/><text x="42" y="28" text-anchor="middle" fill="#fff" font-size="9" font-family="monospace">1-RM</text><rect x="76" y="14" width="52" height="22" rx="4" fill="#8f2424"/><text x="102" y="28" text-anchor="middle" fill="#fff" font-size="9" font-family="monospace">1.8-RM</text><rect x="136" y="14" width="52" height="22" rx="4" fill="#5e2a30"/><text x="162" y="28" text-anchor="middle" fill="#e2e8f0" font-size="9" font-family="monospace">2.8-RM</text><rect x="196" y="14" width="52" height="22" rx="4" fill="#3b2c35"/><text x="222" y="28" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="monospace">3.8-RM</text><rect x="256" y="14" width="48" height="22" rx="4" fill="#272c38"/><text x="280" y="28" text-anchor="middle" fill="#9aa3b2" font-size="9" font-family="monospace">8-RM</text></svg>`,
     voice: 'Strength zones turn your one rep max into practical working targets. Super max is your peak single, while easy max through easy five give repeatable heavy weights with controlled fatigue.',
   },
   lookup: {
-    title: 'Weight → Reps & Drop-Set Ladder',
-    text: 'Enter any target load in the top red field to see how many reps you should hit at that weight. Below it, set a starting drop-set weight and step size to calculate a 4-step drop ladder.',
-    example: 'Example: At <strong>72 kg</strong> you are predicted for <strong>17.7 reps</strong>. A drop ladder starting at <strong>32 kg</strong> stepping down by <strong>5 kg</strong> gives rep targets for 32, 27, 22, and 17 kg.',
+    page: 'calc', mode: 'reptopia', target: '.lookup-list',
+    title: 'Weight → Reps & Drop Ladder',
+    text: 'Type any target weight to see predicted reps, or set a starting weight and step below to generate a 4-step drop-set ladder.',
+    example: '<strong>72 kg</strong> → 17.7-RM · Drop ladder: <strong>32 → 27 → 22 → 17 kg</strong>',
+    graphic: `<svg viewBox="0 0 320 52"><rect x="20" y="8" width="60" height="10" rx="3" fill="#f26464"/><rect x="92" y="16" width="60" height="10" rx="3" fill="#c95050"/><rect x="164" y="24" width="60" height="10" rx="3" fill="#964246"/><rect x="236" y="32" width="60" height="10" rx="3" fill="#63363c"/><text x="50" y="48" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">32kg</text><text x="122" y="48" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">27kg</text><text x="194" y="48" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">22kg</text><text x="266" y="48" text-anchor="middle" fill="#9aa3b2" font-size="8.5" font-family="monospace">17kg</text></svg>`,
     voice: 'Use Weight to Reps when you already have a weight on the bar and want to know your rep target. Set the drop start and step below to plan a four-step drop set ladder.',
   },
   highreps: {
+    page: 'calc', mode: 'reptopia', target: '#out-highrm',
     title: 'High Reps & Max Reps (BP)',
-    text: 'Shows endurance loads from 22-RM up to 55-RM using your selected curve profile (B50, L50, or L00), alongside Max Reps BP from the power-law endurance model.',
-    example: 'Example: At <strong>64.0 kg</strong> (22-RM untrained), the BP endurance power-law estimates up to <strong>27 reps</strong>.',
+    text: 'Estimates 22–55 RM endurance loads from your selected curve profile (B50 / L50 / L00) paired with the power-law Max Reps (BP) model.',
+    example: '<strong>22-RM</strong> 64.0 kg → <strong>27</strong> BP reps · <strong>55-RM</strong> 34.1 kg → <strong>192</strong>',
+    graphic: `<svg viewBox="0 0 320 52"><path d="M 24 42 Q 160 36, 296 8" fill="none" stroke="#f59e0b" stroke-width="2.4"/><circle cx="70" cy="39" r="3" fill="#f59e0b"/><circle cx="170" cy="30" r="3" fill="#f59e0b"/><circle cx="275" cy="13" r="3" fill="#f59e0b"/><text x="24" y="14" fill="#f59e0b" font-size="9" font-family="monospace">a · (%1RM)^b endurance curve</text></svg>`,
     voice: 'High reps estimates twenty-two to fifty-five rep weights based on your curve profile, and pairs each load with the power-law maximum endurance rep estimate.',
   },
   coach: {
-    title: 'Coach · Group Sessions',
-    text: 'Built for coaching multiple lifters or planning a class at once. Set a starting load and weight step to generate a side-by-side matrix of target X-RM weights and predicted reps at fixed loads.',
-    example: 'Example: Start at <strong>30 kg</strong> with a <strong>10 kg</strong> step to compare 30, 40, 50, and 60 kg lifters in one compact table.',
-    voice: 'The Coach tab builds a side-by-side matrix for group sessions. Pick a starting weight and step to see target weights and fixed-load rep counts across your whole group at once.',
+    page: 'group', target: '#out-group-w',
+    title: 'for Groups (Coach Matrix)',
+    text: 'Plan a whole group session at once. Pick a starting weight and step to compare 4 lifters side by side for both target X-RM weights and fixed-load reps.',
+    example: 'Start <strong>30 kg</strong> + Step <strong>10 kg</strong> → 30 / 40 / 50 / 60 kg columns.',
+    graphic: `<svg viewBox="0 0 320 52"><rect x="16" y="8" width="66" height="36" rx="5" fill="#1e2430" stroke="#333c4f"/><rect x="90" y="8" width="66" height="36" rx="5" fill="#1e2430" stroke="#333c4f"/><rect x="164" y="8" width="66" height="36" rx="5" fill="#1e2430" stroke="#f26464"/><rect x="238" y="8" width="66" height="36" rx="5" fill="#1e2430" stroke="#333c4f"/><text x="49" y="30" text-anchor="middle" fill="#9aa3b2" font-size="10" font-family="monospace">30kg</text><text x="123" y="30" text-anchor="middle" fill="#9aa3b2" font-size="10" font-family="monospace">40kg</text><text x="197" y="30" text-anchor="middle" fill="#f26464" font-size="10" font-weight="700" font-family="monospace">50kg</text><text x="271" y="30" text-anchor="middle" fill="#9aa3b2" font-size="10" font-family="monospace">60kg</text></svg>`,
+    voice: 'For Groups builds a side-by-side matrix for group sessions. Pick a starting weight and step to see target weights and fixed-load rep counts across your whole group at once.',
   },
   levels: {
-    title: 'Strength Benchmarks & Levels',
-    text: 'Track your working weight and reps for major lifts to calculate your lean-adjusted strength level (normalized to 15% body fat) and see the exact weights needed to hit your Target Level.',
-    example: 'Example: Set <strong>At Level 1.3</strong> and <strong>Target RM 10</strong> to see the exact 10-RM weight required for Level 1.3 on Squat, Bench, Deadlift, and Pull-up.',
-    voice: 'Benchmarks normalize your lifts for body weight and lean mass to score your strength level. Change At Level and Target RM at the top to see the exact weights for your next milestone.',
+    page: 'benchmarks', target: '#out-benchmarks',
+    title: 'Strength Levels (Experimental)',
+    text: 'Score your lifts normalized to 15% lean body weight and calculate exact target weights for your chosen At Level & Target RM.',
+    example: 'Set <strong>At Level 1.3</strong> &amp; <strong>Target RM 10</strong> to see milestone weights.',
+    graphic: `<svg viewBox="0 0 320 52"><rect x="16" y="20" width="288" height="10" rx="5" fill="#232836"/><rect x="16" y="20" width="90" height="10" rx="5" fill="#ef4444"/><rect x="106" y="20" width="96" height="10" fill="#38bdf8"/><rect x="202" y="20" width="102" height="10" rx="5" fill="#22c55e"/><text x="60" y="14" text-anchor="middle" fill="#f87171" font-size="8.5" font-family="monospace">Lv 0.7</text><text x="154" y="14" text-anchor="middle" fill="#38bdf8" font-size="8.5" font-family="monospace">Lv 1.1</text><text x="253" y="14" text-anchor="middle" fill="#4ade80" font-size="8.5" font-family="monospace">Lv 1.5+</text></svg>`,
+    voice: 'Strength Levels normalizes your lifts for body weight and lean mass to score your strength level. Change At Level and Target RM at the top to see the exact weights for your next milestone.',
   },
   formulas: {
-    title: 'Editable Formulas & Named Variables',
-    text: 'Every calculation in REPTOPIA runs live from these named functions and named variables—just like your Google Sheet. Edit any formula, add new variables or functions, test expressions in the scratchpad, and pin custom metrics to Calc.',
-    example: 'Example: Add a new function <strong>EPLEY(w, r)</strong> = <strong>w * (1 + r / 30)</strong>, then type <strong>EPLEY(weight, reps)</strong> in the scratchpad and tap <strong>+ Pin to Calc</strong>.',
+    page: 'calc', openFormulas: true, target: '#in-scratch',
+    title: 'Editable Formulas & Named Vars',
+    text: 'All 22 formulas are live and editable with zero restrictions. Add your own named functions or variables, test in the scratchpad, and pin custom metrics to Calc.',
+    example: 'Try <strong>RECV3H(intW, reps, weight) * 1.05</strong> → tap <strong>+ Pin to Calc</strong>.',
+    graphic: `<svg viewBox="0 0 320 52"><rect x="16" y="10" width="288" height="32" rx="6" fill="#181c26" stroke="#f26464" stroke-dasharray="3 2"/><text x="28" y="30" fill="#f26464" font-size="11" font-weight="700" font-family="monospace">fx</text><text x="52" y="30" fill="#e2e8f0" font-size="10.5" font-family="monospace">RECV3H(intW, reps, weight) = 114.1</text></svg>`,
     voice: 'Every formula in the app is live and editable. Tweak any built-in named function or constant, add your own formulas, test them in the scratchpad, and pin custom metrics right onto the main calculator.',
   },
 };
 
-const tutModal = document.getElementById('tutModal');
-let currentTutKey = null;
+const tourOverlay = document.getElementById('tourOverlay');
+const tourSpotlight = document.getElementById('tourSpotlight');
+const tourGhost = document.getElementById('tourGhost');
+const tourCard = document.getElementById('tourCard');
+const tourProgFill = document.getElementById('tourProgFill');
+
+let tourIdx = 0;
+let tourActive = false;
 let currentAudio = null;
+let demoTimers = [];
+let demoRaf = null;
+let savedSnapshot = null;
+
+function clearDemo() {
+  demoTimers.forEach((id) => clearTimeout(id));
+  demoTimers = [];
+  if (demoRaf) { cancelAnimationFrame(demoRaf); demoRaf = null; }
+  tourGhost.classList.add('hidden');
+  dragHud.classList.add('hidden');
+}
 
 function stopVoice() {
   if (currentAudio) {
@@ -1024,68 +1073,240 @@ function stopVoice() {
   }
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   const btn = document.getElementById('btn-tut-speak');
-  const st = document.getElementById('tutAudioStatus');
-  if (btn) btn.textContent = 'Replay';
-  if (st) st.textContent = '';
+  if (btn) btn.textContent = 'Play';
+}
+
+function positionSpotlight(selector) {
+  const el = document.querySelector(selector);
+  if (!el) return null;
+  el.scrollIntoView({ behavior: 'instant', block: 'center' });
+  const r = el.getBoundingClientRect();
+  const pad = 6;
+  const top = Math.max(6, r.top - pad);
+  const left = Math.max(6, r.left - pad);
+  const width = Math.min(window.innerWidth - 12, r.width + pad * 2);
+  const height = Math.min(window.innerHeight * 0.45, r.height + pad * 2);
+
+  tourSpotlight.style.top = `${top}px`;
+  tourSpotlight.style.left = `${left}px`;
+  tourSpotlight.style.width = `${width}px`;
+  tourSpotlight.style.height = `${height}px`;
+
+  // Place explanation card cleanly in the shaded region with the most vertical space
+  const spaceBelow = window.innerHeight - (top + height);
+  if (spaceBelow >= 270 || spaceBelow >= top) {
+    tourCard.style.top = `${Math.min(window.innerHeight - 285, top + height + 12)}px`;
+    tourCard.style.bottom = 'auto';
+  } else {
+    tourCard.style.top = 'auto';
+    tourCard.style.bottom = `${Math.min(window.innerHeight - 285, window.innerHeight - top + 12)}px`;
+  }
+  return r;
+}
+
+function runLiveDemo(key) {
+  clearDemo();
+  if (key === 'bw') {
+    const seq = [
+      { delay: 900, bwp: 0.95, curve: 'B50', sel: '[data-bwp="0.95"]' },
+      { delay: 2600, bwp: 0.6, curve: 'L50', sel: '[data-bwp="0.6"]' },
+      { delay: 4300, bwp: 0, curve: 'B50', sel: '[data-bwp="0"]' },
+    ];
+    seq.forEach((step) => {
+      demoTimers.push(setTimeout(() => {
+        if (!tourActive) return;
+        const btn = document.querySelector(step.sel);
+        if (btn) {
+          const br = btn.getBoundingClientRect();
+          tourGhost.style.left = `${br.left + br.width / 2}px`;
+          tourGhost.style.top = `${br.top + br.height / 2}px`;
+          tourGhost.classList.remove('hidden');
+        }
+        state.bwp = step.bwp;
+        state.curve = step.curve;
+        renderAll();
+      }, step.delay));
+    });
+  } else if (key === 'inputs') {
+    demoTimers.push(setTimeout(() => {
+      if (!tourActive) return;
+      const pill = document.querySelector('[data-drag="weight"]');
+      if (!pill) return;
+      const pr = pill.getBoundingClientRect();
+      const baseX = pr.left + pr.width / 2;
+      const baseY = pr.top + pr.height / 2;
+      tourGhost.style.left = `${baseX}px`;
+      tourGhost.style.top = `${baseY}px`;
+      tourGhost.classList.remove('hidden');
+
+      const startT = performance.now();
+      const startW = state.weight;
+      const animate = (now) => {
+        if (!tourActive) return;
+        const p = Math.min(1, (now - startT) / 3600);
+        const wave = Math.sin(p * Math.PI * 2); // 0 -> +1 -> 0 -> -1 -> 0
+        const simRaw = startW + wave * 20;
+        const simDisp = Math.round(simRaw / 5) * 5;
+        tourGhost.style.left = `${baseX - wave * 34}px`;
+        tourGhost.style.top = `${baseY + Math.abs(wave) * 26}px`;
+        state.weight = simDisp;
+        renderAll();
+        showDragHud('weight', simDisp, simRaw, startW, simDisp, 5, 60, 1 + Math.abs(wave) * 1.5, pr);
+        if (p < 1) demoRaf = requestAnimationFrame(animate);
+        else {
+          dragHud.classList.add('hidden');
+          tourGhost.classList.add('hidden');
+        }
+      };
+      demoRaf = requestAnimationFrame(animate);
+    }, 800));
+  } else if (key === 'halfreps') {
+    const seq = [
+      { delay: 600, r: 1.0 },
+      { delay: 1900, r: 1.5 },
+      { delay: 3400, r: 1.8 },
+      { delay: 4900, r: 2.0 },
+    ];
+    seq.forEach((step) => {
+      demoTimers.push(setTimeout(() => {
+        if (!tourActive) return;
+        const pill = document.querySelector('[data-drag="reps"]');
+        if (!pill) return;
+        const pr = pill.getBoundingClientRect();
+        tourGhost.style.left = `${pr.left + pr.width / 2}px`;
+        tourGhost.style.top = `${pr.top + pr.height / 2 + 24}px`;
+        tourGhost.classList.remove('hidden');
+        state.reps = step.r;
+        renderAll();
+        showDragHud('reps', step.r, step.r, 1.0, step.r, 0.5, 1.5, 4.0, pr);
+      }, step.delay));
+    });
+    demoTimers.push(setTimeout(() => {
+      dragHud.classList.add('hidden');
+      tourGhost.classList.add('hidden');
+    }, 6400));
+  } else if (key === 'predmax') {
+    demoTimers.push(setTimeout(() => { if (!tourActive) return; state.reps = 16; renderAll(); }, 1800));
+    demoTimers.push(setTimeout(() => { if (!tourActive) return; state.reps = 5; renderAll(); }, 4200));
+  }
+}
+
+function showTourStep(idx) {
+  tourIdx = (idx + TOUR_ORDER.length) % TOUR_ORDER.length;
+  const key = TOUR_ORDER[tourIdx];
+  const t = TUTORIALS[key];
+  if (!t) return;
+
+  stopVoice();
+  clearDemo();
+  tourProgFill.style.width = '0%';
+
+  // Navigate to the right screen/drawer automatically
+  if (t.page && state.page !== t.page) {
+    state.page = t.page;
+  }
+  if (t.mode && state.calcMode !== t.mode) {
+    state.calcMode = t.mode;
+  }
+  syncUI();
+  if (t.openFormulas) {
+    document.querySelectorAll('.clean-drawer').forEach((d, i) => { if (i === 1) d.open = true; });
+  }
+
+  document.getElementById('tourStepNum').textContent = `${tourIdx + 1} / ${TOUR_ORDER.length}`;
+  document.getElementById('tutTitle').textContent = t.title;
+  document.getElementById('tourGraphic').innerHTML = t.graphic || '';
+  document.getElementById('tutText').textContent = t.text;
+  document.getElementById('tutExample').innerHTML = t.example;
+
+  document.getElementById('tourDots').innerHTML = TOUR_ORDER
+    .map((k, i) => `<button type="button" class="tour-dot ${i === tourIdx ? 'active' : ''}" data-tidx="${i}" aria-label="Step ${i + 1}"></button>`)
+    .join('');
+  document.querySelectorAll('.tour-dot').forEach((d) =>
+    d.addEventListener('click', () => showTourStep(Number(d.dataset.tidx)))
+  );
+
+  tourOverlay.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    positionSpotlight(t.target);
+    runLiveDemo(key);
+    speakTutorial(key);
+  });
 }
 
 function openTutorial(key) {
-  const t = TUTORIALS[key];
-  if (!t) return;
-  stopVoice();
-  currentTutKey = key;
-  document.getElementById('tutTitle').textContent = t.title;
-  document.getElementById('tutText').textContent = t.text;
-  document.getElementById('tutExample').innerHTML = t.example;
-  tutModal.classList.remove('hidden');
-  speakTutorial();
+  if (!tourActive) {
+    savedSnapshot = {
+      page: state.page,
+      calcMode: state.calcMode,
+      weight: state.weight,
+      reps: state.reps,
+      bwp: state.bwp,
+      curve: state.curve,
+    };
+  }
+  tourActive = true;
+  const idx = Math.max(0, TOUR_ORDER.indexOf(key));
+  showTourStep(idx);
 }
 
 function closeTutorial() {
+  tourActive = false;
   stopVoice();
-  tutModal.classList.add('hidden');
+  clearDemo();
+  tourOverlay.classList.add('hidden');
+  if (savedSnapshot) {
+    Object.assign(state, savedSnapshot);
+    savedSnapshot = null;
+    renderAll();
+  }
 }
 
 function pickSynthVoice(voiceId) {
   const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
   const en = voices.filter((v) => /^en/i.test(v.lang));
-  if (voiceId === 'emma') {
-    return en.find((v) => /zira|samantha|aria|jenny|emma|female|us/i.test(v.name)) || en[0] || null;
+  if (voiceId === 'delia') {
+    return en.find((v) => /zira|samantha|aria|jenny|female|us/i.test(v.name)) || en[0] || null;
   }
   return en.find((v) => /david|guy|mark|alex|daniel|george|ryan|male/i.test(v.name)) || en[0] || null;
 }
 
-function speakTutorial() {
-  const t = TUTORIALS[currentTutKey];
+function speakTutorial(keyOverride) {
+  const key = keyOverride || TOUR_ORDER[tourIdx];
+  const t = TUTORIALS[key];
   if (!t) return;
   const btn = document.getElementById('btn-tut-speak');
-  const st = document.getElementById('tutAudioStatus');
-  if (btn.textContent === 'Stop') {
+
+  if (!keyOverride && btn.textContent === 'Pause') {
     stopVoice();
     return;
   }
   stopVoice();
-  btn.textContent = 'Stop';
-  if (st) st.textContent = 'Playing…';
+  btn.textContent = 'Pause';
 
-  // Plays real Phonon 31M WAV clips (audio/teddy/<key>.wav or audio/delia/<key>.wav)
   const voiceId = state.tutVoice === 'delia' ? 'delia' : 'teddy';
-  const audio = new Audio(`audio/${voiceId}/${currentTutKey}.wav`);
+  const audio = new Audio(`audio/${voiceId}/${key}.wav`);
   currentAudio = audio;
-  audio.onended = () => stopVoice();
+  audio.ontimeupdate = () => {
+    if (audio.duration > 0) {
+      tourProgFill.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
+    }
+  };
+  audio.onended = () => {
+    tourProgFill.style.width = '100%';
+    if (tourActive && tourIdx < TOUR_ORDER.length - 1) {
+      demoTimers.push(setTimeout(() => { if (tourActive) showTourStep(tourIdx + 1); }, 900));
+    } else {
+      stopVoice();
+    }
+  };
   audio.onerror = () => {
     currentAudio = null;
-    if (!('speechSynthesis' in window)) {
-      stopVoice();
-      return;
-    }
+    if (!('speechSynthesis' in window)) { stopVoice(); return; }
     const u = new SpeechSynthesisUtterance(t.voice);
     const chosen = pickSynthVoice(voiceId);
     if (chosen) u.voice = chosen;
-    u.rate = voiceId === 'teddy' ? 1.08 : 1.0;
-    u.pitch = voiceId === 'teddy' ? 0.95 : 1.08;
     u.onend = () => stopVoice();
-    u.onerror = () => stopVoice();
     window.speechSynthesis.speak(u);
   };
   audio.play().catch(() => audio.onerror());
@@ -1099,21 +1320,15 @@ document.querySelectorAll('.tut-btn').forEach((btn) => {
   });
 });
 
-document.getElementById('btn-close-tut').addEventListener('click', closeTutorial);
-tutModal.addEventListener('click', (e) => { if (e.target === tutModal) closeTutorial(); });
-document.getElementById('btn-tut-speak').addEventListener('click', speakTutorial);
-
-document.querySelectorAll('.v-pill').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    state.tutVoice = btn.dataset.voice;
-    save();
-    syncUI();
-    if (document.getElementById('btn-tut-speak').textContent === 'Stop') {
-      stopVoice();
-      speakTutorial();
-    }
-  });
+document.getElementById('btn-start-tour').addEventListener('click', () => {
+  closeSettings();
+  openTutorial('bw');
 });
+document.getElementById('btn-close-tut').addEventListener('click', closeTutorial);
+document.getElementById('btn-tut-speak').addEventListener('click', () => speakTutorial());
+document.getElementById('btn-tut-prev').addEventListener('click', () => showTourStep(tourIdx - 1));
+document.getElementById('btn-tut-next').addEventListener('click', () => showTourStep(tourIdx + 1));
+tourOverlay.addEventListener('click', (e) => { if (e.target === tourOverlay) closeTutorial(); });
 
 document.getElementById('in-scratch').addEventListener('input', (e) => {
   state.scratchExpr = e.target.value;

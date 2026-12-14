@@ -628,15 +628,70 @@ input[type="number"] { -moz-appearance: textfield; }
   color: var(--red);
 }
 
-/* Predicted Max */
+/* Predicted 1RM */
 .pred-grid {
   display: grid;
-  grid-template-columns: 116px 104px 104px;
-  row-gap: 4px;
-  column-gap: 6px;
+  grid-template-columns: 1fr 102px 102px;
+  column-gap: 8px;
   align-items: center;
+  margin-top: 8px;
+}
+
+.pred-lbl-col {
+  text-align: right;
+  padding-right: 2px;
+}
+
+.pred-sub {
+  font-size: 10px;
+  color: var(--subtle);
+  margin-top: 1px;
+}
+
+.pred-pill {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 5px 6px;
+  text-align: center;
+  opacity: 0.55;
+  transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.pred-pill.active {
+  opacity: 1;
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.pred-pill-hdr {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--terra);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pred-dot {
+  display: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.pred-pill.active .pred-dot {
+  display: inline-block;
+}
+
+.pred-custom {
+  display: flex;
   justify-content: center;
+  align-items: center;
+  gap: 6px;
   margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--red);
 }
 
 .terra-lbl {
@@ -646,22 +701,12 @@ input[type="number"] { -moz-appearance: textfield; }
   text-align: center;
 }
 
-.terra-lbl.right { text-align: right; padding-right: 4px; }
+.terra-lbl.right { text-align: right; padding-right: 0; }
 
 .val-strong {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--text);
-  text-align: center;
-}
-
-.active-1rm {
-  font-size: 15px;
-}
-
-.model-hint {
-  font-size: 10.5px;
-  color: var(--subtle);
   text-align: center;
 }
 
@@ -1641,57 +1686,213 @@ body.hide-tutorials .tut-inline-row {
   transform: translateX(18px);
 }
 
-/* Tutorial Popup Content */
-.tut-text {
-  font-size: 13px;
-  color: var(--text);
-  line-height: 1.55;
-  margin-bottom: 12px;
+/* ==================== INTERACTIVE SPOTLIGHT TUTORIAL PLAYER ==================== */
+.tour-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  pointer-events: auto;
 }
 
-.tut-example {
-  background: var(--surface);
-  border-left: 2px solid var(--red);
-  padding: 9px 12px;
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 14px;
-  line-height: 1.5;
+.tour-spotlight {
+  position: fixed;
+  border-radius: 10px;
+  border: 2px solid var(--red);
+  box-shadow: 0 0 0 9999px rgba(10, 12, 16, 0.76);
+  pointer-events: none;
+  transition: top 0.32s ease, left 0.32s ease, width 0.32s ease, height 0.32s ease;
+  z-index: 601;
 }
 
-.tut-example strong {
-  color: var(--text);
-  font-family: 'JetBrains Mono', monospace;
+.tour-ghost {
+  position: fixed;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(178, 31, 31, 0.25);
+  border: 2px solid #f26464;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 605;
+  transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), top 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 0 6px rgba(242, 100, 100, 0.16);
 }
 
-.tut-audio-bar {
+.tour-card {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 396px;
+  background: #14171f;
+  color: #eef1f6;
+  border: 1px solid #2b3140;
+  border-radius: 12px;
+  padding: 13px 14px 11px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5);
+  z-index: 610;
+  transition: top 0.28s ease, bottom 0.28s ease;
+}
+
+.tour-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
+  margin-bottom: 8px;
 }
 
-.tut-voice-switch {
-  display: inline-flex;
-  border: 1px solid var(--line);
-  border-radius: 7px;
+.tour-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.tour-step-badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: #f26464;
+  background: rgba(242, 100, 100, 0.15);
+  border: 1px solid rgba(242, 100, 100, 0.35);
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.tour-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.v-pill {
-  border: none;
-  background: var(--surface);
-  color: var(--muted);
+.tour-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid #2e3545;
+  background: #1c202b;
+  color: #9aa3b2;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.tour-close:hover { color: #ffffff; border-color: #f26464; }
+
+.tour-graphic {
+  background: #0e1016;
+  border: 1px solid #232836;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tour-graphic svg {
+  width: 100%;
+  max-height: 62px;
+  display: block;
+}
+
+.tour-text {
+  font-size: 12px;
+  color: #d4d9e3;
+  line-height: 1.48;
+  margin-bottom: 7px;
+}
+
+.tour-example {
+  font-size: 11.5px;
+  color: #9aa3b2;
+  border-left: 2px solid #f26464;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.03);
+  margin-bottom: 9px;
+  line-height: 1.4;
+}
+
+.tour-example strong {
+  color: #ffffff;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+}
+
+.tour-prog-track {
+  width: 100%;
+  height: 3px;
+  background: #252b38;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 9px;
+}
+
+.tour-prog-fill {
+  height: 100%;
+  width: 0%;
+  background: #f26464;
+  transition: width 0.15s linear;
+}
+
+.tour-controls {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tour-nav-btn,
+.tour-play-btn {
+  border: 1px solid #2e3545;
+  background: #1b202b;
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 5px 10px;
+  padding: 6px 8px;
+  border-radius: 7px;
   cursor: pointer;
 }
 
-.v-pill.active {
-  background: var(--text);
-  color: var(--bg);
+.tour-play-btn {
+  background: #b21f1f;
+  border-color: #b21f1f;
+  color: #ffffff;
+}
+
+.tour-nav-btn:hover { border-color: #f26464; }
+
+.tour-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tour-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: none;
+  background: #333b4d;
+  cursor: pointer;
+  padding: 0;
+}
+
+.tour-dot.active {
+  background: #f26464;
+  transform: scale(1.25);
 }
