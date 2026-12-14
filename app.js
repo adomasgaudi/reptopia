@@ -13,8 +13,8 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.26',
-  dial: 'v.dial.2.7',
+  app: 'v.app.1214.27',
+  dial: 'v.dial.3.0',
   presets: 'v.presets.1.1',
   calc: 'v.calc.2.0',
   diagrams: 'v.diagrams.1.0',
@@ -1112,7 +1112,7 @@ document.getElementById('out-unified')?.addEventListener('click', (e) => {
     renderAll(true);
     return;
   }
-  if (fxMode) return; // in fx mode, clicks trace formulas instead of editing
+  if (fxMode || suppressDialClick) return; // in fx mode or right after a dial drag, skip inline input
   const cell = e.target.closest('[data-edit-cell]');
   if (!cell || cell.querySelector('input')) return;
 
@@ -1209,7 +1209,7 @@ document.getElementById('out-unified')?.addEventListener('click', (e) => {
   const pill = document.getElementById(pid);
   if (!pill) return;
   pill.addEventListener('click', () => {
-    if (fxMode || pill.querySelector('input')) return;
+    if (fxMode || suppressDialClick || pill.querySelector('input')) return;
     const core = getCore();
     const valEl = pill.querySelector('.val-strong');
     if (!valEl) return;
@@ -1872,11 +1872,13 @@ const DRAG_CFG = {
 
 const dragHud = document.getElementById('dragHud');
 
-function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, halfWin, zoom, rect) {
+function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, halfWin, zoom, rect, compact = false) {
   const cfg = DRAG_CFG[key];
-  const core = getCore();
-  const left = Math.max(10, Math.min(window.innerWidth - 302, rect.left + rect.width / 2 - 146));
-  const top = Math.max(10, rect.top - 78);
+  const hudW = compact ? 232 : 292;
+  const hudH = compact ? 64 : 78;
+  const left = Math.max(10, Math.min(window.innerWidth - hudW - 10, rect.left + rect.width / 2 - hudW / 2));
+  const top = Math.max(10, rect.top - hudH);
+  dragHud.classList.toggle('compact', compact);
 
   // Deterministic world-fixed ticks based ONLY on zoom (halfWin) — never pop in/out while scrolling horizontally!
   const LADDER = key === 'bwp'
@@ -1970,75 +1972,170 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
   dragHud.classList.remove('hidden');
 }
 
-document.querySelectorAll('[data-drag]').forEach((pill) => {
-  pill.addEventListener('pointerdown', (e) => {
+// Universal v.dial.3.0 — every editable number in the entire app uses the exact same magnetic scale dial
+let suppressDialClick = false;
+
+function applyRowEdit(row, kind, v, curSolvedW) {
+  lastSolverErr = '';
+  const c = getCore();
+  const lock = state.lockVar || 'max';
+  if (kind === 'rm') {
+    row.rm = v;
+    row.pinnedW = null;
+    row.err = '';
+    if (lock === 'weight') {
+      const baseW = Number.isFinite(curSolvedW) ? curSolvedW : state.weight;
+      const nextMax = solveMaxForLift(baseW, v, c.intW, c.env);
+      state.weight = +baseW.toFixed(1);
+      state.reps = v;
+      state.customMax = '';
+      if (!Number.isFinite(nextMax)) lastSolverErr = `Impossible 1RM for ${state.weight} kg × ${v} reps`;
+    }
+  } else if (kind === 'w') {
+    if (lock === 'max') {
+      const solvedRm = solveRepsForWeight(v, c.intW, c.activeMax, c.rec20, c.env);
+      if (Number.isFinite(solvedRm) && solvedRm > 0) {
+        row.rm = +solvedRm.toFixed(1);
+        row.pinnedW = null;
+        row.err = '';
+      } else {
+        row.pinnedW = v;
+        row.err = `Impossible weight (${v} kg) for ${fmtKg(c.activeMax)} 1RM`;
+        lastSolverErr = row.err;
+      }
+    } else {
+      const nextMax = solveMaxForLift(v, row.rm, c.intW, c.env);
+      state.weight = v;
+      state.reps = row.rm;
+      state.customMax = '';
+      row.pinnedW = null;
+      row.err = '';
+      if (!Number.isFinite(nextMax)) lastSolverErr = `Impossible 1RM for ${v} kg × ${row.rm} reps`;
+    }
+  }
+}
+
+function applyMaxEdit(newMax) {
+  lastSolverErr = '';
+  const c = getCore();
+  const lock = state.lockVar || 'max';
+  if (lock === 'max') {
+    state.customMax = newMax;
+  } else if (lock === 'reps') {
+    const nextW = solveWeightForRm(state.reps, c.intW, newMax, newMax, c.env).val;
+    if (Number.isFinite(nextW)) {
+      state.weight = +nextW.toFixed(1);
+      state.customMax = '';
+    } else {
+      state.customMax = newMax;
+      lastSolverErr = `Impossible weight for ${newMax} kg 1RM at ${state.reps} reps`;
+    }
+  } else if (lock === 'weight') {
+    const nextR = solveRepsForWeight(state.weight, c.intW, newMax, newMax, c.env);
+    if (Number.isFinite(nextR) && nextR > 0) {
+      state.reps = +nextR.toFixed(1);
+      state.customMax = '';
+    } else {
+      state.customMax = newMax;
+      lastSolverErr = `Impossible reps for ${state.weight} kg at ${newMax} kg 1RM`;
+    }
+  }
+}
+
+function startUniversalDial(e, opts) {
+  const { targetEl, hudKey, startVal, cfg, stepLadder, onChange, onTap } = opts;
+  const startX = e.clientX;
+  const startY = e.clientY;
+  let lastX = startX;
+  let rawVal = startVal;
+  const effectiveSpan = cfg.spanFn(startVal);
+  const baseHalfWin = cfg.baseWinFn(effectiveSpan);
+  let dragged = false;
+  const initRect = targetEl.getBoundingClientRect();
+
+  try { targetEl.setPointerCapture(e.pointerId); } catch {}
+
+  const onMove = (ev) => {
+    const totalDx = ev.clientX - startX;
+    const distY = Math.abs(ev.clientY - startY);
+    if (!dragged) {
+      if (Math.abs(totalDx) < 6) return;
+      // For list/generic inputs with pan-y, only hijack if horizontal movement dominates
+      if (opts.horizontalFirst && distY > Math.abs(totalDx) * 1.15) return;
+      dragged = true;
+      targetEl.classList.add('dragging');
+    }
+
+    const zoom = distY <= 22 ? 1 : Math.min(12, 1 + (distY - 22) / 22);
+    const stepDx = ev.clientX - lastX;
+    lastX = ev.clientX;
+
+    rawVal = rawVal - (stepDx / 170) * (effectiveSpan / zoom);
+
+    const curHalfWin = baseHalfWin / zoom;
+    let activeStep = stepLadder[0];
+    for (const st of stepLadder) {
+      if ((st / (curHalfWin * 2)) * 100 <= 7.5) activeStep = st;
+    }
+    const activeTol = Math.min(cfg.tol / Math.sqrt(zoom), curHalfWin * 0.08);
+    let snapped = null, best = null, bestDist = Infinity;
+    for (const s of cfg.snaps) {
+      const d = Math.abs(rawVal - s);
+      if (d < bestDist) { bestDist = d; best = s; }
+    }
+    let nextVal;
+    if (bestDist <= activeTol) {
+      nextVal = best;
+      snapped = best;
+    } else {
+      nextVal = +(Math.round(rawVal / activeStep) * activeStep).toFixed(2);
+    }
+
+    onChange(nextVal);
+    showDragHud(hudKey, nextVal, rawVal, startVal, snapped, activeStep, curHalfWin, zoom, initRect, Boolean(opts.compact));
+  };
+
+  const onUp = () => {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    targetEl.classList.remove('dragging');
+    dragHud.classList.add('hidden');
+    if (dragged) {
+      suppressDialClick = true;
+      setTimeout(() => { suppressDialClick = false; }, 120);
+    } else if (onTap) {
+      onTap();
+    }
+  };
+
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+}
+
+// Delegated pointerdown: EVERY editable number uses v.dial.3.0
+document.addEventListener('pointerdown', (e) => {
+  if (e.button !== undefined && e.button !== 0) return;
+
+  // 1. Top 4 drag pills (bw, weight, reps, bwp)
+  const pill = e.target.closest('[data-drag]');
+  if (pill) {
     const key = pill.dataset.drag;
     const cfg = DRAG_CFG[key];
     const inp = document.getElementById(cfg.id);
     if (document.activeElement === inp) return;
-
-    const startX = e.clientX;
-    const startY = e.clientY;
-    let lastX = startX;
-    const startVal = state[key];
-    let rawVal = startVal;
-    const effectiveSpan = cfg.spanFn(startVal);
-    const baseHalfWin = cfg.baseWinFn(effectiveSpan);
-    let dragged = false;
-    pill.setPointerCapture(e.pointerId);
-
-    const onMove = (ev) => {
-      const totalDx = ev.clientX - startX;
-      const distY = Math.abs(ev.clientY - startY);
-      if (!dragged && Math.hypot(totalDx, distY) < 5) return;
-      dragged = true;
-      pill.classList.add('dragging');
-
-      // Wide & fast near the line (1x), smoothly zooms in up to 12x as finger moves away vertically
-      const zoom = distY <= 22 ? 1 : Math.min(12, 1 + (distY - 22) / 22);
-      const stepDx = ev.clientX - lastX;
-      lastX = ev.clientX;
-
-      rawVal = rawVal - (stepDx / 170) * (effectiveSpan / zoom);
-
-      const curHalfWin = baseHalfWin / zoom;
-      // Pick step proportionally to the visible window so 10 kg starts fine while 100 kg starts wide
-      const STEP_LADDER = key === 'bwp'
-        ? [0.01, 0.05, 0.1]
-        : key === 'reps'
-        ? [0.5, 1, 2]
-        : [0.5, 1, 2.5, 5, 10];
-      let activeStep = STEP_LADDER[0];
-      for (const st of STEP_LADDER) {
-        if ((st / (curHalfWin * 2)) * 100 <= 7.5) activeStep = st;
-      }
-      const activeTol = Math.min(cfg.tol / Math.sqrt(zoom), curHalfWin * 0.08);
-      let snapped = null, best = null, bestDist = Infinity;
-      for (const s of cfg.snaps) {
-        const d = Math.abs(rawVal - s);
-        if (d < bestDist) { bestDist = d; best = s; }
-      }
-      let nextVal;
-      if (bestDist <= activeTol) {
-        nextVal = best;
-        snapped = best;
-      } else {
-        nextVal = +(Math.round(rawVal / activeStep) * activeStep).toFixed(2);
-      }
-
-      state[key] = nextVal;
-      save();
-      renderAll();
-      showDragHud(key, state[key], rawVal, startVal, snapped, activeStep, baseHalfWin / zoom, zoom, pill.getBoundingClientRect());
-    };
-
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      pill.classList.remove('dragging');
-      dragHud.classList.add('hidden');
-
-      if (!dragged) {
+    const ladder = key === 'bwp' ? [0.01, 0.05, 0.1] : key === 'reps' ? [0.5, 1, 2] : [0.5, 1, 2.5, 5, 10];
+    startUniversalDial(e, {
+      targetEl: pill,
+      hudKey: key,
+      startVal: state[key],
+      cfg,
+      stepLadder: ladder,
+      onChange: (nextVal) => {
+        state[key] = nextVal;
+        save();
+        renderAll();
+      },
+      onTap: () => {
         inp.classList.add('editing');
         pill.classList.add('editing');
         inp.focus();
@@ -2048,17 +2145,99 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
           inp.removeEventListener('blur', done);
           inp.removeEventListener('keydown', onKey);
         };
-        const onKey = (ke) => {
-          if (ke.key === 'Enter') inp.blur();
-        };
+        const onKey = (ke) => { if (ke.key === 'Enter') inp.blur(); };
         inp.addEventListener('blur', done);
         inp.addEventListener('keydown', onKey);
-      }
-    };
+      },
+    });
+    return;
+  }
 
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-  });
+  // 2. Unified RM / Weight cells (in 123 mode)
+  const uniCell = !fxMode ? e.target.closest('[data-edit-cell]') : null;
+  if (uniCell && !uniCell.querySelector('input')) {
+    const kind = uniCell.dataset.editCell;
+    const row = state.uniRows.find((r) => r.id === uniCell.dataset.rowId);
+    if (!row) return;
+    const core = getCore();
+    const curSolvedW = solveWeightForRm(row.rm, core.intW, core.activeMax, core.rec20, core.env).val;
+    const startVal = kind === 'rm'
+      ? (Number.isFinite(row.rm) ? row.rm : 5)
+      : (Number.isFinite(row.pinnedW) ? row.pinnedW : (Number.isFinite(curSolvedW) ? +curSolvedW.toFixed(1) : state.weight));
+    const hudKey = kind === 'rm' ? 'reps' : 'weight';
+    const ladder = kind === 'rm' ? [0.5, 1, 2] : [0.5, 1, 2.5, 5, 10];
+    startUniversalDial(e, {
+      targetEl: uniCell,
+      hudKey,
+      startVal,
+      cfg: DRAG_CFG[hudKey],
+      stepLadder: ladder,
+      horizontalFirst: true,
+      compact: true,
+      onChange: (nextVal) => {
+        applyRowEdit(row, kind, nextVal, curSolvedW);
+        save();
+        renderAll();
+      },
+    });
+    return;
+  }
+
+  // 3. Predicted 1RM pills (in 123 mode)
+  const predPill = !fxMode ? e.target.closest('#pred-col-14, #pred-col-20') : null;
+  if (predPill && !predPill.querySelector('input')) {
+    const core = getCore();
+    const startVal = Number.isFinite(core.activeMax) ? +core.activeMax.toFixed(1) : 100;
+    startUniversalDial(e, {
+      targetEl: predPill,
+      hudKey: 'weight',
+      startVal,
+      cfg: DRAG_CFG.weight,
+      stepLadder: [0.5, 1, 2.5, 5, 10],
+      horizontalFirst: true,
+      onChange: (nextVal) => {
+        applyMaxEdit(nextVal);
+        save();
+        renderAll();
+      },
+    });
+    return;
+  }
+
+  // 4. Any other numeric .red-in input (Intervals, Drop-Set, % Table, Groups, Settings, Levels)
+  const numIn = e.target.closest('input.red-in[type="number"]');
+  if (numIn && document.activeElement !== numIn && !numIn.closest('[data-drag]')) {
+    const stepAttr = Number(numIn.step) || 1;
+    const isFine = stepAttr <= 0.1;
+    const isRep = stepAttr === 0.5 && /rm|rep|ease|level/i.test(numIn.id + ' ' + (numIn.getAttribute('aria-label') || ''));
+    const hudKey = isFine ? 'bwp' : isRep ? 'reps' : 'weight';
+    const curVal = numIn.value.trim() === '' ? (getCore().activeMax || 100) : Number(numIn.value);
+    const startVal = Number.isFinite(curVal) ? curVal : 0;
+    const ladder = isFine ? [0.01, 0.05, 0.1, 0.5] : isRep ? [0.5, 1, 2] : [0.5, 1, 2.5, 5, 10];
+    const dynCfg = {
+      ...DRAG_CFG[hudKey],
+      unit: '',
+      snaps: [],
+      tol: 0,
+      labels: null,
+      spanFn: (v) => isFine ? Math.max(0.5, Math.abs(v) * 1.2) : Math.max(10, Math.abs(v) * 1.4),
+      baseWinFn: (span) => span * 0.55,
+    };
+    startUniversalDial(e, {
+      targetEl: numIn,
+      hudKey,
+      startVal,
+      cfg: dynCfg,
+      stepLadder: ladder,
+      horizontalFirst: true,
+      compact: true,
+      onChange: (nextVal) => {
+        numIn.value = nextVal;
+        numIn.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+      onTap: () => numIn.focus(),
+    });
+  }
 });
 
 document.querySelectorAll('.tab-item[data-page]').forEach((btn) =>

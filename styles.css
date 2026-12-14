@@ -950,7 +950,28 @@ input[type="number"] { -moz-appearance: textfield; }
   color: var(--red);
 }
 
-/* Predicted 1RM */
+/* Compact scale dial for inline table cells & secondary inputs */
+.drag-hud.compact {
+  width: 232px;
+  height: 56px;
+  padding: 3px 6px 5px;
+}
+
+.drag-hud.compact .hud-mini-val {
+  height: 13px;
+  line-height: 13px;
+  font-size: 11px;
+}
+
+.drag-hud.compact .hud-ruler {
+  height: 30px;
+}
+
+/* Predicted 1RM (hidden in clean 123 mode; shown in fx mode for formula tracing) */
+body:not(.fx-mode) .pred-grid {
+  display: none;
+}
+
 .pred-grid {
   display: grid;
   grid-template-columns: 1fr 102px 102px;
@@ -1177,10 +1198,23 @@ body.dark .uni-row {
 }
 
 .uni-cell-edit {
-  cursor: pointer;
+  cursor: ew-resize;
   border-radius: 5px;
   padding: 2px 4px;
+  touch-action: pan-y;
+  user-select: none;
   transition: background 0.12s;
+}
+
+.pred-pill.editable-max {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+input.red-in[type="number"]:not(:focus) {
+  cursor: ew-resize;
+  touch-action: pan-y;
 }
 
 .uni-cell-edit:hover {
