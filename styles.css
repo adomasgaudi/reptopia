@@ -130,11 +130,16 @@ body[data-hand="left"] .tabbar {
   position: relative;
 }
 
-/* Minimal Top Nav Bar (123/fx Switch left + Settings Icon & Version right) */
-.top-settings-dock {
+/* Sticky Top Stack (Navbar + Top Formula Bar) */
+.top-sticky {
   position: sticky;
   top: 0;
   z-index: 40;
+  background: var(--bg);
+}
+
+/* Minimal Top Nav Bar (123/fx Switch left + Settings Icon & Version right) */
+.top-settings-dock {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -173,11 +178,8 @@ body[data-hand="left"] .tabbar {
   color: #ffffff;
 }
 
-/* F1 + F4: Sticky Top Function Line & Color-Coded Variable Tracing */
+/* F1 + F4: Top Function Line & Color-Coded Variable Tracing */
 .fx-bar {
-  position: sticky;
-  top: 52px;
-  z-index: 39;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   padding: 8px 12px;

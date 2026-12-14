@@ -22,41 +22,43 @@
     <div class="v-rail" aria-hidden="true"></div>
 
     <div class="app-body">
-      <!-- Minimal Top Nav Bar (123/fx X-Ray Switch + Settings Icon + Version) -->
-      <header id="topSettingsDock" class="top-settings-dock">
-        <div class="fx-switch" id="fxSwitch" role="group" aria-label="Formula X-Ray Mode">
-          <button type="button" class="fx-sw-btn active" data-fx-mode="123">123</button>
-          <button type="button" class="fx-sw-btn mono" data-fx-mode="fx">fx</button>
-        </div>
-        <div class="top-settings-inner">
-          <button type="button" id="btn-open-settings" class="gear-btn" aria-label="Open Settings" title="Settings">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-          </button>
-          <span class="top-ver mono" data-ver="app">v.app.1214.22</span>
-        </div>
-      </header>
-
-      <!-- Top Formula Bar (visible in fx mode — F1 + F4 Color-Coded Variable Tracing) -->
-      <div id="fxBar" class="fx-bar hidden dev-anchor">
-        <span class="dev-ver mono" data-ver="formulas">v.formulas.2.0</span>
-        <div class="fx-bar-top">
-          <span class="fx-badge mono">fx</span>
-          <div id="fxBarExpr" class="fx-bar-expr mono">Tap any number to trace</div>
-          <div id="fxBarVal" class="fx-bar-val mono"></div>
-          <button type="button" id="btn-fx-edit" class="fx-edit-btn">Edit</button>
-        </div>
-        <div id="fxBarVars" class="fx-bar-vars mono"></div>
-        <form id="fxBarEditor" class="fx-bar-editor hidden">
-          <div class="fx-ed-sig mono" id="fxEdSig"></div>
-          <input id="fxEdInput" class="fx-ed-in mono" type="text" spellcheck="false" />
-          <div class="fx-ed-acts">
-            <button type="submit" class="fx-save-btn">Save</button>
-            <button type="button" id="btn-fx-cancel" class="fx-cancel-btn">Cancel</button>
+      <!-- Sticky Header Stack (Navbar + Top Formula Bar) -->
+      <div class="top-sticky">
+        <header id="topSettingsDock" class="top-settings-dock">
+          <div class="fx-switch" id="fxSwitch" role="group" aria-label="Formula X-Ray Mode">
+            <button type="button" class="fx-sw-btn active" data-fx-mode="123">123</button>
+            <button type="button" class="fx-sw-btn mono" data-fx-mode="fx">fx</button>
           </div>
-        </form>
+          <div class="top-settings-inner">
+            <button type="button" id="btn-open-settings" class="gear-btn" aria-label="Open Settings" title="Settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </button>
+            <span class="top-ver mono" data-ver="app">v.app.1214.23</span>
+          </div>
+        </header>
+
+        <!-- Top Formula Bar (visible in fx mode — F1 + F4 Color-Coded Variable Tracing) -->
+        <div id="fxBar" class="fx-bar hidden dev-anchor">
+          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.0</span>
+          <div class="fx-bar-top">
+            <span class="fx-badge mono">fx</span>
+            <div id="fxBarExpr" class="fx-bar-expr mono">Tap any number to trace</div>
+            <div id="fxBarVal" class="fx-bar-val mono"></div>
+            <button type="button" id="btn-fx-edit" class="fx-edit-btn">Edit</button>
+          </div>
+          <div id="fxBarVars" class="fx-bar-vars mono"></div>
+          <form id="fxBarEditor" class="fx-bar-editor hidden">
+            <div class="fx-ed-sig mono" id="fxEdSig"></div>
+            <input id="fxEdInput" class="fx-ed-in mono" type="text" spellcheck="false" />
+            <div class="fx-ed-acts">
+              <button type="submit" class="fx-save-btn">Save</button>
+              <button type="button" id="btn-fx-cancel" class="fx-cancel-btn">Cancel</button>
+            </div>
+          </form>
+        </div>
       </div>
 
       <!-- ==================== STARTING PAGE: ERGONOMIC SETUP & INSTALL ==================== -->
@@ -129,7 +131,7 @@
             </div>
           </details>
 
-          <div class="ver-tag mono" data-ver="app">v.app.1214.22</div>
+          <div class="ver-tag mono" data-ver="app">v.app.1214.23</div>
         </div>
       </main>
 
