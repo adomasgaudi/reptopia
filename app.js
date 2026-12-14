@@ -13,8 +13,8 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.12',
-  dial: 'v.dial.2.1',
+  app: 'v.app.1214.13',
+  dial: 'v.dial.2.2',
   presets: 'v.presets.1.0',
   calc: 'v.calc.1.0',
   diagrams: 'v.diagrams.1.0',
@@ -1241,59 +1241,62 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
   const left = Math.max(10, Math.min(window.innerWidth - 302, rect.left + rect.width / 2 - 146));
   const top = Math.max(10, rect.top - 102);
 
-  // Build candidate ticks, always prioritizing the current value first, with strict anti-overlap (>=15% spacing)
-  const candidates = [];
-  const valLabel = key === 'bwp' ? displayVal.toFixed(2) : (displayVal % 1 === 0 ? String(displayVal) : displayVal.toFixed(1));
-  const curPct = 50 + ((displayVal - gridVal) / (halfWin * 2)) * 100;
-  if (curPct >= 4 && curPct <= 96) {
-    candidates.push({ val: displayVal, pct: curPct, label: cfg.labels?.[displayVal] ?? valLabel, locked: true, prio: 0 });
+  // Deterministic world-fixed ticks based ONLY on zoom (halfWin) — never pop in/out while scrolling horizontally!
+  const LADDER = key === 'bwp'
+    ? [0.01, 0.05, 0.1, 0.2, 0.25, 0.5]
+    : key === 'reps'
+    ? [0.5, 1, 2, 5, 10, 20]
+    : [0.5, 1, 2.5, 5, 10, 20, 40, 50, 100];
+
+  let labelStep = LADDER[LADDER.length - 1];
+  for (const cand of LADDER) {
+    if ((cand / (halfWin * 2)) * 100 >= 16) {
+      labelStep = cand;
+      break;
+    }
   }
 
+  // Fixed world-space labeled ticks on multiples of labelStep
+  const worldTicks = [];
+  const wStart = Math.ceil((gridVal - halfWin) / labelStep) * labelStep;
+  for (let t = wStart; t <= gridVal + halfWin; t = +(t + labelStep).toFixed(4)) {
+    const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
+    if (pct < 2 || pct > 98) continue;
+    const lbl = cfg.labels?.[t] ?? (key === 'bwp' ? t.toFixed(2) : (t % 1 === 0 ? String(t) : t.toFixed(1)));
+    worldTicks.push({ val: t, pct, label: lbl });
+  }
+
+  // Include named snaps (e.g. pull = 0.95) deterministically only when zoom gives them >= 14% room from fixed ticks
   for (const s of cfg.snaps) {
+    if (!cfg.labels?.[s]) continue;
     const pct = 50 + ((s - gridVal) / (halfWin * 2)) * 100;
-    if (pct >= 5 && pct <= 95 && Math.abs(s - displayVal) >= 1e-6) {
-      candidates.push({ val: s, pct, label: cfg.labels?.[s] ?? String(s), locked: false, prio: 1 });
+    if (pct < 4 || pct > 96) continue;
+    if (worldTicks.some((wt) => Math.abs(wt.val - s) < 1e-4)) continue;
+    const minDistVal = Math.min(...worldTicks.map((wt) => Math.abs(wt.val - s)), Infinity);
+    if ((minDistVal / (halfWin * 2)) * 100 >= 13) {
+      worldTicks.push({ val: s, pct, label: cfg.labels[s] });
     }
   }
 
-  // Dynamic step ticks when zoomed in
-  const stepWidthPct = (activeStep / (halfWin * 2)) * 100;
-  if (stepWidthPct >= 14) {
-    const tStart = Math.ceil((gridVal - halfWin) / activeStep) * activeStep;
-    for (let t = tStart; t <= gridVal + halfWin; t = +(t + activeStep).toFixed(3)) {
-      const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
-      if (pct >= 5 && pct <= 95 && Math.abs(t - displayVal) >= 1e-6) {
-        const lbl = key === 'bwp' ? t.toFixed(2) : (t % 1 === 0 ? String(t) : t.toFixed(1));
-        candidates.push({ val: t, pct, label: lbl, locked: false, prio: 2 });
-      }
-    }
-  }
-
-  // Greedily place labels with >= 16% horizontal separation so text NEVER overlaps at any zoom/weight
-  const placed = [];
-  candidates.sort((a, b) => a.prio - b.prio || Math.abs(a.pct - 50) - Math.abs(b.pct - 50));
-  for (const c of candidates) {
-    if (placed.every((p) => Math.abs(p.pct - c.pct) >= 16)) {
-      placed.push(c);
-    }
-  }
-
-  // Clean minor tick marks (minimum 3.5% spacing so they never blur together)
+  // Clean minor tick marks (fixed world step, minimum 3.5% spacing)
   let minorStep = activeStep;
   while ((minorStep / (halfWin * 2)) * 100 < 3.5) minorStep *= 2;
   let minorTicks = '';
   const mStart = Math.ceil((gridVal - halfWin) / minorStep) * minorStep;
-  for (let t = mStart; t <= gridVal + halfWin; t = +(t + minorStep).toFixed(3)) {
+  for (let t = mStart; t <= gridVal + halfWin; t = +(t + minorStep).toFixed(4)) {
     const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
     if (pct >= 2 && pct <= 98) {
       minorTicks += `<div style="position:absolute;left:${pct}%;bottom:0;width:1px;height:5px;background:#e0e2e7;"></div>`;
     }
   }
 
-  const ticks = placed
-    .map((item) => `<div class="hud-tick ${item.locked ? 'locked' : ''}" style="left:${item.pct}%">
+  const ticks = worldTicks
+    .map((item) => {
+      const locked = Math.abs(item.val - displayVal) < 1e-4;
+      return `<div class="hud-tick ${locked ? 'locked' : ''}" style="left:${item.pct}%">
         <span class="mono">${item.label}</span><i></i>
-      </div>`)
+      </div>`;
+    })
     .join('');
 
   const valStr = key === 'bwp' ? displayVal.toFixed(2) : (displayVal % 1 === 0 ? String(displayVal) : displayVal.toFixed(1));
