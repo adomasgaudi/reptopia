@@ -1,5 +1,5 @@
-const CACHE = 'reptopia-pwa-v1214.56';
-const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'formulas.js', 'formulaEngine.js', 'mathDisplay.js', 'settingsExamples.js', 'manifest.json', 'icon.svg'];
+const CACHE = 'reptopia-pwa-v1214.79';
+const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'formulas.js', 'formulaEngine.js', 'mathDisplay.js', 'settingsExamples.js', 'formulaChooser.js', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

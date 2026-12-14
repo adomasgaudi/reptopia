@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="hide-dev-ver">
   <div class="app">
     <!-- Vertical left lines (matching sheet aesthetic) -->
     <div class="v-rail" aria-hidden="true"></div>
@@ -31,19 +31,19 @@
           </div>
           <div id="pinnedSettings" class="pinned-settings hidden" role="group" aria-label="Pinned settings"></div>
           <div class="top-settings-inner">
-            <button type="button" id="btn-open-settings" class="gear-btn" aria-label="Open Settings" title="Settings">
+            <button type="button" id="btn-open-settings" class="gear-btn" aria-label="Open Settings" title="Settings" aria-haspopup="dialog" aria-controls="settingsModal">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
               </svg>
             </button>
-            <span class="top-ver mono" data-ver="app">v.app.1214.56</span>
+            <span class="top-ver mono" data-ver="app">v.app.1214.79</span>
           </div>
         </header>
 
         <!-- Top Formula Bar (visible in fx mode — F1 + F4 Color-Coded Variable Tracing) -->
         <div id="fxBar" class="fx-bar hidden dev-anchor">
-          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.9</span>
+          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.10</span>
           <div class="fx-bar-top">
             <span class="fx-badge mono">fx</span>
             <div id="fxBarExpr" class="fx-bar-expr mono">Select a cell</div>
@@ -60,8 +60,10 @@
           <div id="bwPinned">
             <div id="bwControl">
               <div class="bw-hdr">
-                Body weight
-                <button type="button" class="tut-btn" data-tut="bw" aria-label="Body weight and Internal W tutorial">?</button>
+                <span class="bw-hdr-title">
+                  Body weight
+                  <button type="button" class="tut-btn" data-tut="bw" aria-label="Body weight and Internal W tutorial">?</button>
+                </span>
                 <button type="button" id="toggleBwPin" class="bw-pin-btn" aria-label="Unpin body weight" title="Unpin body weight">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 9V4l1-1H7l1 1v5l-3 4v2h14v-2zM12 15v6"/></svg>
                 </button>
@@ -81,7 +83,7 @@
           </button>
 
           <div class="best-card dev-anchor" id="bestResultCard" role="group" aria-labelledby="bestResultTitle">
-            <span class="dev-ver mono" data-ver="dial">v.dial.3.5</span>
+            <span class="dev-ver mono" data-ver="dial">v.dial.3.19</span>
             <div class="best-card-hdr">
               <h2 id="bestResultTitle" class="best-card-title">Best result</h2>
             </div>
@@ -141,7 +143,7 @@
                   <button type="button" class="lift-pill" data-bwp="0.95" data-curve="B50" data-dial-label="pull" data-fx-id="preset-pull" aria-pressed="false"><span class="lift-name">Pull-up</span><em class="mono">.95</em></button>
                   <button type="button" class="lift-pill" data-bwp="1" data-curve="B50" data-dial-label="dip" data-fx-id="preset-dip" aria-pressed="false"><span class="lift-name">Dip</span><em class="mono">1.0</em></button>
                 </div>
-                <span class="dev-ver mono" data-ver="presets">v.presets.1.4</span>
+                <span class="dev-ver mono" data-ver="presets">v.presets.1.5</span>
               </div>
             </div>
           </div>
@@ -160,12 +162,17 @@
 
         <!-- ===== MODE A: TABLE (SINGLE UNBROKEN SOLVER LIST) ===== -->
         <div id="mode-reptopia" class="table-panel dev-anchor">
-          <span class="dev-ver mono" data-ver="table">v.table.2.16</span>
+          <span class="dev-ver mono" data-ver="table">v.table.2.31</span>
 
           <div id="solverErrBanner" class="solver-err hidden mono"></div>
 
-          <section class="rm-spectrum" id="rmSpectrum" aria-label="RM difficulty">
-            <div class="rm-spectrum-bands" role="group" aria-label="RM band"></div>
+          <div class="rm-spectrum-card" role="group" aria-label="RM difficulty">
+            <section class="rm-spectrum" id="rmSpectrum" aria-label="1, 2, and 3 RM difficulty">
+              <div class="rm-spectrum-bands"></div>
+            </section>
+            <section class="rm-spectrum" id="higherRmSpectrum" aria-label="4, 6, and 8 RM difficulty">
+              <div class="rm-spectrum-bands"></div>
+            </section>
             <div class="rm-spectrum-ruler" id="rmSpectrumRuler" popover="manual">
               <span class="rm-spectrum-ruler-label">Reps:</span>
               <div class="rm-spectrum-points" id="rmSpectrumPoints" role="group" aria-label="RM difficulty points"></div>
@@ -174,18 +181,7 @@
                 <span class="rm-spectrum-goal-description"></span>
               </div>
             </div>
-          </section>
-          <section class="rm-spectrum" id="higherRmSpectrum" aria-label="4, 6, and 8 RM difficulty">
-            <div class="rm-spectrum-bands" role="group" aria-label="4, 6, and 8 RM bands"></div>
-            <div class="rm-spectrum-ruler" id="higherRmSpectrumRuler" popover="manual">
-              <span class="rm-spectrum-ruler-label">Reps:</span>
-              <div class="rm-spectrum-points" id="higherRmSpectrumPoints" role="group" aria-label="4, 6, and 8 RM difficulty points"></div>
-              <div class="rm-spectrum-goal hidden" aria-live="polite">
-                <strong class="rm-spectrum-goal-result"></strong>
-                <span class="rm-spectrum-goal-description"></span>
-              </div>
-            </div>
-          </section>
+          </div>
           <div id="out-unified">
             <div class="uni-list" id="standardRmRows"></div>
             <div id="enduranceRmSection">
@@ -203,7 +199,7 @@
             <h2 class="sub-h2">Graph</h2>
             <button type="button" class="fn-mini-btn" data-back-calc>&larr; Calc</button>
           </div>
-          <span class="dev-ver mono" data-ver="graph">v.graph.1.6</span>
+          <span class="dev-ver mono" data-ver="graph">v.graph.1.7</span>
 
           <div class="graph-options" role="group" aria-label="Chart to display">
             <button type="button" class="graph-option" data-graph-view="list" aria-pressed="true" aria-controls="calcGraph">Active List</button>
@@ -317,7 +313,7 @@
           Table
         </button>
       </div>
-      <button type="button" class="tutorial-launch" data-start-tour>Tutorials <span class="dev-ver mono" data-ver="tutorials">v.tut.2.14</span></button>
+      <button type="button" class="tutorial-launch" data-start-tour>Tutorials <span class="dev-ver mono" data-ver="tutorials">v.tut.2.17</span></button>
       <button type="button" id="toggle-context-help" class="footer-tool" aria-label="Show contextual help" title="Show contextual help" aria-pressed="true">?</button>
       <button type="button" id="toggle-quick-reach" class="footer-tool" aria-label="One-handed layout on tall phones" title="One-handed layout on tall phones" aria-pressed="false"><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M12 14h8m-3-3 3 3-3 3"/></svg></button>
     </nav>
@@ -325,7 +321,7 @@
 
   <dialog id="pinnedSettingPopup" class="pinned-setting-popup" aria-label="Pinned setting">
     <div id="pinnedSettingControl"></div>
-    <button type="button" class="setting-icon-button pinned-setting-close" aria-label="Close pinned setting">
+    <button type="button" class="setting-icon-button pinned-setting-close" aria-label="Close pinned setting" autofocus>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
     </button>
   </dialog>
@@ -337,11 +333,13 @@
         <h2 id="settingsModalTitle" class="sub-h2"><svg class="settings-head-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="3"></circle>
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-              </svg>Settings <span class="settings-version dev-ver mono" data-ver="settings">v.settings.1.5</span></h2>
+              </svg>Settings <span class="settings-version dev-ver mono" data-ver="settings">v.settings.1.14</span></h2>
         <button type="button" id="btn-close-settings" class="modal-close" aria-label="Close settings">×</button>
       </div>
       <div class="modal-body">
-        <div class="settings-list">
+        <details id="generalSettings" class="clean-drawer settings-drawer" open>
+          <summary class="drawer-sum"><span class="drawer-title"><svg class="drawer-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01m3 0h.01"/></svg>General settings</span></summary>
+          <div class="drawer-body">
           <div class="set-row">
             <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>Theme</strong></div>
             <div class="tut-voice-switch" role="group" aria-label="Theme">
@@ -392,9 +390,10 @@
               <span class="toggle-track"></span>
             </label>
           </div>
-        </div>
+          </div>
+        </details>
 
-        <details id="moreSettings" class="clean-drawer settings-experiments settings-secondary">
+        <details id="moreSettings" class="clean-drawer settings-drawer">
           <summary class="drawer-sum"><span class="drawer-title"><svg class="drawer-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>UI settings</span></summary>
           <div class="drawer-body">
             <div class="set-row">
@@ -418,9 +417,9 @@
               <input id="in-set-drop" aria-label="Lower top reach" class="ergo-slider sm" type="range" min="0" max="160" step="10" value="0" />
             </div>
             <div class="set-row">
-              <div><strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>Dev Version Badges</strong></div>
+              <div><strong id="devModeLabel"><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 4l-4 16"/></svg>Dev Mode</strong></div>
               <label class="toggle-switch">
-                <input id="in-dev-mode" aria-label="Dev version badges" type="checkbox" checked />
+                <input id="in-dev-mode" aria-labelledby="devModeLabel" aria-controls="experimentalSettings" type="checkbox" role="switch" />
                 <span class="toggle-track"></span>
               </label>
             </div>
@@ -476,7 +475,7 @@
               </label>
             </div>
           <div class="io-row dev-anchor" style="margin-top: 14px;">
-            <span class="dev-ver mono" data-ver="tutorials">v.tut.2.14</span>
+            <span class="dev-ver mono" data-ver="tutorials">v.tut.2.17</span>
             <button type="button" class="reset-btn" data-start-tour>Tutorials</button>
             <button type="button" id="btn-show-install" class="reset-btn">Setup &amp; Install</button>
           </div>
@@ -486,7 +485,7 @@
           </div>
         </details>
 
-        <details id="advancedSettings" class="clean-drawer settings-experiments settings-secondary">
+        <details id="advancedSettings" class="clean-drawer settings-drawer">
           <summary class="drawer-sum"><span class="drawer-title"><svg class="drawer-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3m4 0h9M4 17h9m4 0h3"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Advanced calculations</span></summary>
           <div class="drawer-body">
             <div class="set-row">
@@ -517,13 +516,13 @@
           </div>
         </details>
 
-        <details id="hiddenSettings" class="clean-drawer settings-experiments settings-secondary hidden">
+        <details id="hiddenSettings" class="clean-drawer settings-drawer hidden">
           <summary class="drawer-sum"><span class="drawer-title"><svg class="drawer-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 6.1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.1 3.2m-3 2.1a10 10 0 0 1-3.9.7c-6 0-10-6-10-6a18 18 0 0 1 4.2-4.1"/></svg>Hidden settings</span></summary>
           <div id="hiddenSettingsRows" class="drawer-body"></div>
         </details>
 
-        <details id="experimentalSettings" class="clean-drawer settings-experiments">
-          <summary class="drawer-sum dev-anchor"><span class="drawer-title"><svg class="drawer-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6m-5 0v7l-6 9a1.2 1.2 0 0 0 1 2h14a1.2 1.2 0 0 0 1-2l-6-9V3M7 15h10"/></svg>Experimental</span> <span class="dev-ver mono" data-ver="experimental">v.experimental.1.1</span></summary>
+        <details id="experimentalSettings" class="clean-drawer settings-drawer hidden">
+          <summary class="drawer-sum dev-anchor"><span class="drawer-title"><svg class="drawer-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6m-5 0v7l-6 9a1.2 1.2 0 0 0 1 2h14a1.2 1.2 0 0 0 1-2l-6-9V3M7 15h10"/></svg>Experimental</span> <span class="dev-ver mono" data-ver="experimental">v.experimental.1.2</span></summary>
           <div class="drawer-body">
             <div class="set-row">
               <strong><svg class="setting-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M6 15l4-5 4 2 6-7"/></svg>Graph</strong>
@@ -588,8 +587,8 @@
         </details>
 
         <!-- Formulas & Named Variables (inside Settings) -->
-        <details id="settingsFormulasDrawer" class="clean-drawer" style="margin-top:14px;">
-          <summary class="drawer-sum dev-anchor"><span class="drawer-title"><span class="drawer-fx mono" aria-hidden="true">fx</span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.9</span></summary>
+        <details id="settingsFormulasDrawer" class="clean-drawer settings-drawer">
+          <summary class="drawer-sum dev-anchor"><span class="drawer-title"><span class="drawer-fx mono" aria-hidden="true">fx</span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.10</span></summary>
           <div class="drawer-body">
             <div class="sub-block">
               <h2 class="sub-h2">Formula Scratchpad</h2>
@@ -630,7 +629,7 @@
           </div>
         </details>
 
-        <div class="ver-tag mono" data-ver="app">v.app.1214.56</div>
+        <div class="ver-tag mono" data-ver="app">v.app.1214.79</div>
       </div>
     </div>
   </div>
@@ -751,7 +750,17 @@
   </div>
 
   <!-- Floating Magnetic Drag-to-Aim Popup -->
-  <div id="dragHud" class="drag-hud hidden" aria-hidden="true"></div>
+  <div id="dragHud" class="drag-hud" popover="manual" aria-hidden="true"></div>
+
+  <dialog id="rangeCutoffWarning" class="range-cutoff-warning" role="alertdialog" aria-labelledby="rangeCutoffTitle" aria-describedby="rangeCutoffChange rangeCutoffDescription">
+    <h3 id="rangeCutoffTitle"></h3>
+    <p id="rangeCutoffChange" class="range-cutoff-change"></p>
+    <p id="rangeCutoffDescription"></p>
+    <form method="dialog" class="range-cutoff-actions">
+      <button value="cancel" autofocus>Cancel</button>
+      <button value="apply">Apply change</button>
+    </form>
+  </dialog>
 
   <script type="module" src="app.js"></script>
 </body>
