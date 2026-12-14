@@ -249,10 +249,13 @@ body.dark :is([data-fx-color], [data-fx-trace]) {
   outline-offset: 1px;
 }
 
-/* FX uses neutral controls until the selected formula identifies its inputs. */
-body.fx-mode :is(.red-in, .red-unit, .uni-rm, .uni-inline-in) {
-  color: var(--text);
-  caret-color: var(--text);
+/* FX foreground colors distinguish numeric values from calculated results. */
+body.fx-mode :is(.red-in, .red-unit, [data-fx-number], .uni-inline-in, .lift-pill em),
+body.fx-mode :is(.lift-pill.active em, .lift-pill:hover em),
+.fx-number-value,
+.fx-legend span:last-child {
+  color: var(--red);
+  caret-color: var(--red);
 }
 
 body.fx-mode :is(.red-in, .drag-pill, .lift-pill) {
@@ -264,8 +267,8 @@ body.fx-mode .drag-pill {
 }
 
 body.fx-mode .drag-pill .red-in::selection {
-  background: var(--line);
-  color: var(--text);
+  background: var(--red-soft);
+  color: var(--red);
 }
 
 body.fx-mode .step-btn:is(:hover, :active) .step-amt {
@@ -275,11 +278,10 @@ body.fx-mode .step-btn:is(:hover, :active) .step-amt {
 body.fx-mode :is(.red-in.box-sm, .red-in:focus, .drag-pill:hover, .drag-pill.editing, .drag-pill.dragging, .step-btn:hover, .step-btn:active, .uni-cell-edit:hover, .lift-pill.active, .lift-pill:hover) {
   border-color: var(--line);
   background: var(--surface);
-  color: var(--text);
   box-shadow: none;
 }
 
-body.fx-mode :is(.lift-pill em, .best-like-tag) {
+body.fx-mode .best-like-tag {
   color: var(--muted);
 }
 
@@ -305,6 +307,7 @@ body.fx-mode .drag-pill[data-fx-trace]::after {
 }
 
 body.fx-mode [data-fx-fn] {
+  color: var(--blue);
   cursor: pointer;
   border: 1px dashed var(--line);
   border-radius: 6px;
@@ -316,7 +319,7 @@ body.fx-mode :is(.uni-w, .uni-bp)[data-fx-fn]::before {
   font-style: italic;
   font-weight: 600;
   font-size: 10.5px;
-  color: var(--muted);
+  color: var(--blue);
 }
 
 body.fx-mode [data-fx-fn]:hover {
@@ -326,7 +329,24 @@ body.fx-mode [data-fx-fn]:hover {
 
 body.fx-mode [data-fx-fn].fx-selected {
   background: var(--surface);
-  border: 1px solid var(--text);
+  border: 1px solid var(--blue);
+}
+
+.fx-legend {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.fx-legend span:first-child,
+.fx-function-value,
+.fx-definition {
+  color: var(--blue);
+}
+
+body.fx-mode .fx-selected:not([data-fx-fn]) {
+  outline: 1px solid var(--red);
+  outline-offset: 1px;
 }
 
 .top-settings-inner {
@@ -2239,7 +2259,7 @@ body.hide-tutorials .tut-inline-row {
   position: fixed;
   border-radius: 10px;
   border: 2px solid var(--red);
-  box-shadow: 0 0 0 9999px rgba(10, 12, 16, 0.66);
+  box-shadow: 0 0 0 9999px rgba(10, 12, 16, 0.58);
   pointer-events: none;
   transition: top 0.32s ease, left 0.32s ease, width 0.32s ease, height 0.32s ease;
   z-index: 601;
@@ -2249,7 +2269,7 @@ body.hide-tutorials .tut-inline-row {
   inset: 0;
   border: none;
   border-radius: 0;
-  background: rgba(10, 12, 16, 0.66);
+  background: rgba(10, 12, 16, 0.58);
   box-shadow: none;
 }
 
@@ -2398,21 +2418,7 @@ body.hide-tutorials .tut-inline-row {
   background: rgba(10, 12, 16, 0.6);
 }
 
-.tutorial-lessons {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
-  grid-auto-columns: max-content;
-  gap: 5px;
-  overflow-x: auto;
-  padding: 2px 2px 8px;
-  margin-bottom: 10px;
-  scroll-snap-type: x proximity;
-}
-
-.tutorial-lessons button,
 .profile-pill {
-  scroll-snap-align: start;
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 5px 8px;
@@ -2423,9 +2429,49 @@ body.hide-tutorials .tut-inline-row {
   cursor: pointer;
 }
 
-.tutorial-lessons button:hover {
-  color: var(--red);
-  border-color: var(--red-line);
+.tour-segments {
+  display: flex;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+.tour-segments button {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tour-segments button::before,
+.tour-segments button::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  height: 3px;
+  border-radius: 3px;
+}
+
+.tour-segments button::before {
+  width: 100%;
+  background: rgba(235, 238, 246, 0.35);
+}
+
+.tour-segments button::after {
+  width: var(--tour-progress, 0%);
+  background: #f7f8fb;
+}
+
+.tour-segments button[aria-current="step"]::before {
+  background: rgba(235, 238, 246, 0.6);
+}
+
+.tour-segments button:focus-visible {
+  outline: 1px solid #fff;
+  outline-offset: -2px;
 }
 
 .profile-pill[aria-pressed="true"] {

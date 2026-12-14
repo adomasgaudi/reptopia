@@ -36,17 +36,18 @@
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
               </svg>
             </button>
-            <span class="top-ver mono" data-ver="app">v.app.1214.39</span>
+            <span class="top-ver mono" data-ver="app">v.app.1214.40</span>
           </div>
         </header>
 
         <!-- Top Formula Bar (visible in fx mode — F1 + F4 Color-Coded Variable Tracing) -->
         <div id="fxBar" class="fx-bar hidden dev-anchor">
-          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.5</span>
+          <span class="dev-ver mono" data-ver="formulas">v.formulas.2.6</span>
           <div class="fx-bar-top">
             <span class="fx-badge mono">fx</span>
-            <div id="fxBarExpr" class="fx-bar-expr mono">Tap any number to trace</div>
+            <div id="fxBarExpr" class="fx-bar-expr mono">Select a cell</div>
           </div>
+          <p id="fxLegend" class="fx-legend"><span>Blue values are functions</span> and <span>red values are numbers.</span></p>
           <div id="fxDefinition" class="fx-definition mono hidden"></div>
         </div>
       </div>
@@ -121,7 +122,7 @@
             </div>
           </details>
 
-          <div class="ver-tag mono" data-ver="app">v.app.1214.39</div>
+          <div class="ver-tag mono" data-ver="app">v.app.1214.40</div>
         </div>
       </main>
 
@@ -185,11 +186,11 @@
                   </div>
                 </div>
                 <div class="lift-presets" id="liftPresets" role="group" aria-label="Internal W exercise presets">
-                  <button type="button" class="lift-pill" data-bwp="0" data-curve="B50" data-dial-label="bench" aria-pressed="false"><span class="lift-name">Bench</span><em class="mono">0</em></button>
-                  <button type="button" class="lift-pill" data-bwp="0.3" data-curve="L50" data-dial-label="dl" aria-pressed="false"><span class="lift-name">Deadlift</span><em class="mono">.30</em></button>
-                  <button type="button" class="lift-pill" data-bwp="0.6" data-curve="L50" data-dial-label="sq" aria-pressed="false"><span class="lift-name">Squat</span><em class="mono">.60</em></button>
-                  <button type="button" class="lift-pill" data-bwp="0.95" data-curve="B50" data-dial-label="pull" aria-pressed="false"><span class="lift-name">Pull-up</span><em class="mono">.95</em></button>
-                  <button type="button" class="lift-pill" data-bwp="1" data-curve="B50" data-dial-label="dip" aria-pressed="false"><span class="lift-name">Dip</span><em class="mono">1.0</em></button>
+                  <button type="button" class="lift-pill" data-bwp="0" data-curve="B50" data-dial-label="bench" data-fx-id="preset-bench" aria-pressed="false"><span class="lift-name">Bench</span><em class="mono">0</em></button>
+                  <button type="button" class="lift-pill" data-bwp="0.3" data-curve="L50" data-dial-label="dl" data-fx-id="preset-dl" aria-pressed="false"><span class="lift-name">Deadlift</span><em class="mono">.30</em></button>
+                  <button type="button" class="lift-pill" data-bwp="0.6" data-curve="L50" data-dial-label="sq" data-fx-id="preset-sq" aria-pressed="false"><span class="lift-name">Squat</span><em class="mono">.60</em></button>
+                  <button type="button" class="lift-pill" data-bwp="0.95" data-curve="B50" data-dial-label="pull" data-fx-id="preset-pull" aria-pressed="false"><span class="lift-name">Pull-up</span><em class="mono">.95</em></button>
+                  <button type="button" class="lift-pill" data-bwp="1" data-curve="B50" data-dial-label="dip" data-fx-id="preset-dip" aria-pressed="false"><span class="lift-name">Dip</span><em class="mono">1.0</em></button>
                 </div>
                 <span class="dev-ver mono" data-ver="presets">v.presets.1.4</span>
               </div>
@@ -237,7 +238,7 @@
 
         <!-- ===== MODE A: TABLE (SINGLE UNBROKEN SOLVER LIST) ===== -->
         <div id="mode-reptopia" class="mode-panel active dev-anchor">
-          <span class="dev-ver mono" data-ver="table">v.table.2.4</span>
+          <span class="dev-ver mono" data-ver="table">v.table.2.5</span>
 
           <div id="solverErrBanner" class="solver-err hidden mono"></div>
 
@@ -359,7 +360,7 @@
     </div>
 
     <footer id="tutorialFooter" class="tutorial-footer">
-      <button type="button" class="tutorial-launch" data-start-tour aria-haspopup="dialog">Tutorials <span class="dev-ver mono" data-ver="tutorials">v.tut.2.9</span></button>
+      <button type="button" class="tutorial-launch" data-start-tour >Tutorials <span class="dev-ver mono" data-ver="tutorials">v.tut.2.10</span></button>
     </footer>
   </div>
 
@@ -551,7 +552,7 @@
 
         <!-- Formulas & Named Variables (inside Settings) -->
         <details id="settingsFormulasDrawer" class="clean-drawer" style="margin-top:14px;">
-          <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.5</span></summary>
+          <summary class="drawer-sum dev-anchor"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span><span class="dev-ver mono" data-ver="formulas">v.formulas.2.6</span></summary>
           <div class="drawer-body">
             <div class="sub-block">
               <h2 class="sub-h2">Formula Scratchpad</h2>
@@ -593,14 +594,14 @@
         </details>
 
         <div class="io-row dev-anchor" style="margin-top: 14px;">
-          <span class="dev-ver mono" data-ver="tutorials">v.tut.2.9</span>
+          <span class="dev-ver mono" data-ver="tutorials">v.tut.2.10</span>
           <button type="button" class="reset-btn" data-start-tour>Tutorials</button>
           <button type="button" id="btn-show-install" class="reset-btn">Setup &amp; Install</button>
         </div>
         <div style="margin-top:8px;">
           <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
         </div>
-        <div class="ver-tag mono" data-ver="app">v.app.1214.39</div>
+        <div class="ver-tag mono" data-ver="app">v.app.1214.40</div>
       </div>
     </div>
   </div>
@@ -614,16 +615,6 @@
   </dialog>
 
   <!-- ==================== INTERACTIVE SPOTLIGHT TUTORIAL PLAYER ==================== -->
-  <dialog id="tutorialIndex" class="tutorial-index" aria-labelledby="tutorialIndexTitle">
-    <header class="sub-head-row">
-      <h2 id="tutorialIndexTitle" class="sub-h2">Tutorials</h2>
-      <form method="dialog"><button class="fn-mini-btn" aria-label="Close tutorials">&times;</button></form>
-    </header>
-    <p id="tutorialCount" class="sub-p"></p>
-    <div id="tutorialLessons" class="tutorial-lessons" role="group" aria-label="Tutorial topics"></div>
-    <button id="btn-play-tour" type="button" class="mini-action-btn">Play all</button>
-  </dialog>
-
   <div id="tourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle" aria-describedby="tutText">
     <div id="tourSpotlight" class="tour-spotlight" aria-hidden="true"></div>
     <div id="tourGhost" class="tour-ghost hidden" aria-hidden="true"></div>
@@ -652,6 +643,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </div>
+      <div id="tourSegments" class="tour-segments" role="group" aria-label="Tutorial progress"></div>
     </div>
   </div>
 

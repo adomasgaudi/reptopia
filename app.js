@@ -13,17 +13,17 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.39',
+  app: 'v.app.1214.40',
   dial: 'v.dial.3.1',
   presets: 'v.presets.1.4',
-  table: 'v.table.2.4',
+  table: 'v.table.2.5',
   graph: 'v.graph.1.3',
-  formulas: 'v.formulas.2.5',
+  formulas: 'v.formulas.2.6',
   groups: 'v.groups.1.1',
   protocols: 'v.protocols.1.0',
   ladder: 'v.ladder.1.0',
   levels: 'v.levels.1.1',
-  tutorials: 'v.tut.2.9',
+  tutorials: 'v.tut.2.10',
   ergo: 'v.ergo.1.1',
   experimental: 'v.experimental.1.0',
 };
@@ -385,7 +385,10 @@ function renderCalc(core) {
           ? fmtKg(displayW)
           : `<span class="cell-err" title="Impossible value for ${solved.fn}">Err</span>`;
         const bpAttrs = bpStr ? ` data-fx-id="bp-${row.id}" data-fx-fn="MAX_REPS_BP" data-fx-call="MAX_REPS_BP(rowWeight, intW, predMax)"` : '';
-        const weightAttrs = hasPinnedErr ? '' : ` data-fx-id="uni-${row.id}" data-fx-fn="${solved.fn}" data-fx-call="${solved.call}"`;
+        const weightAttrs = hasPinnedErr
+          ? ` data-fx-id="number-weight-${row.id}" data-fx-number="${displayW}"`
+          : ` data-fx-id="uni-${row.id}" data-fx-fn="${solved.fn}" data-fx-call="${solved.call}"`;
+        const rmNumber = rmOk ? ` data-fx-id="number-rm-${row.id}" data-fx-number="${row.rm}"` : '';
         const fixed = row === fixed1RmRow;
         const editable = fixed ? '' : ' uni-cell-edit';
         const rmEdit = fixed ? '' : ` data-edit-cell="rm" data-row-id="${row.id}"`;
@@ -393,7 +396,7 @@ function renderCalc(core) {
         return `
           <div class="uni-row${fixed ? ' uni-row-fixed' : ''}" data-row-id="${row.id}">
             <div class="uni-rm-cell">
-              <div class="uni-rm${editable}"${rmEdit}>${rmHtml}</div>
+              <div class="uni-rm${editable}"${rmEdit}${rmNumber}>${rmHtml}</div>
               <div class="uni-zone">
                 ${row.zone ? `<span>${row.zone}</span>` : ''}
                 <span class="uni-fn-tag mono">${solved.fn}</span>
@@ -1376,6 +1379,7 @@ const tourNote = document.getElementById('tourNote');
 const tourDock = document.getElementById('tourDock');
 const tourPrev = document.getElementById('btn-tut-prev');
 const tourNext = document.getElementById('btn-tut-next');
+const tourSegments = document.getElementById('tourSegments');
 const tourApp = document.querySelector('.app');
 let tourReturnFocus = null;
 
@@ -1390,6 +1394,9 @@ let captionCues = [];
 let narrationHasStarted = false;
 let playbackAttempt = 0;
 let narrationAdvanceTimer;
+let readingFrame;
+let readingStart = null;
+let readingElapsed = 0;
 let demoTimers = [];
 let demoRaf = null;
 let savedSnapshot = null;
@@ -1409,7 +1416,7 @@ function setAudioStatus(message = '') {
 
 function setNarrationPlaying(playing) {
   tutorialPlayButton.dataset.playing = String(playing);
-  tutorialPlayButton.setAttribute('aria-label', playing ? 'Pause narration' : 'Play narration');
+  tutorialPlayButton.setAttribute('aria-label', playing ? 'Pause tutorial' : 'Play tutorial');
 }
 
 function setCaption(text = '') {
@@ -1419,6 +1426,9 @@ function setCaption(text = '') {
 function stopVoice() {
   playbackAttempt++;
   clearTimeout(narrationAdvanceTimer);
+  cancelAnimationFrame(readingFrame);
+  readingStart = null;
+  readingElapsed = 0;
   tutorialAudio.pause();
   tutorialAudio.removeAttribute('src');
   tutorialAudio.load();
@@ -1595,6 +1605,11 @@ function showTourStep(idx) {
   document.getElementById('tutText').textContent = t.hint;
   tourPrev.disabled = tourIdx === 0;
   tourNext.disabled = tourIdx === tourOrder.length - 1;
+  for (const [index, segment] of Array.from(tourSegments.children).entries()) {
+    if (index === tourIdx) segment.setAttribute('aria-current', 'step');
+    else segment.removeAttribute('aria-current');
+    segment.style.setProperty('--tour-progress', index < tourIdx ? '100%' : '0%');
+  }
 
   tourOverlay.classList.remove('hidden');
   tutorialPlayButton.hidden = !t.voice && tourIdx === tourOrder.length - 1;
@@ -1632,6 +1647,15 @@ function openTutorial(key, order = CALC_TOUR.includes(key) ? CALC_TOUR : [key]) 
   const singleStep = tourOrder.length === 1;
   tourPrev.hidden = singleStep;
   tourNext.hidden = singleStep;
+  tourSegments.classList.toggle('hidden', singleStep);
+  tourSegments.replaceChildren(...tourOrder.map((lesson, index) => {
+    const segment = document.createElement('button');
+    segment.type = 'button';
+    segment.title = TUTORIALS[lesson].title;
+    segment.setAttribute('aria-label', `${index + 1} of ${tourOrder.length}: ${TUTORIALS[lesson].title}`);
+    segment.addEventListener('click', () => showTourStep(index));
+    return segment;
+  }));
   const idx = tourOrder.indexOf(key);
   showTourStep(idx);
 }
@@ -1691,9 +1715,14 @@ function captionPhrases(transcript) {
   });
 }
 
+function setTourProgress(progress) {
+  tourSegments.children[tourIdx]?.style.setProperty('--tour-progress', `${Math.min(1, progress) * 100}%`);
+}
+
 function updateCaption() {
   const { currentTime, duration } = tutorialAudio;
   if (!narrationHasStarted || !Number.isFinite(duration) || duration <= 0) return;
+  setTourProgress(currentTime / duration);
   const cue = captionCues.find(({ through }) => currentTime < through * duration);
   setCaption(cue?.text);
 }
@@ -1706,6 +1735,7 @@ tutorialAudio.addEventListener('timeupdate', updateCaption);
 tutorialAudio.addEventListener('seeked', updateCaption);
 
 tutorialAudio.addEventListener('ended', () => {
+  setTourProgress(1);
   narrationHasStarted = false;
   setCaption();
   setNarrationPlaying(false);
@@ -1717,14 +1747,24 @@ tutorialAudio.addEventListener('ended', () => {
 function speakTutorial(keyOverride) {
   const key = keyOverride || tourOrder[tourIdx];
   if (!TUTORIALS[key].voice) {
-    const pause = !keyOverride && tutorialPlayButton.dataset.playing === 'true';
-    clearTimeout(narrationAdvanceTimer);
-    const playing = !pause && tourIdx < tourOrder.length - 1;
-    setNarrationPlaying(playing);
-    if (playing) {
-      const readingTime = Math.max(7000, TUTORIALS[key].hint.split(/\s+/).length * 330);
-      narrationAdvanceTimer = setTimeout(() => showTourStep(tourIdx + 1), readingTime);
+    if (tourIdx === tourOrder.length - 1) return;
+    if (readingStart !== null) {
+      readingElapsed += performance.now() - readingStart;
+      readingStart = null;
+      cancelAnimationFrame(readingFrame);
+      setNarrationPlaying(false);
+      return;
     }
+    const duration = Math.max(7000, TUTORIALS[key].hint.split(/\s+/).length * 330);
+    readingStart = performance.now();
+    setNarrationPlaying(true);
+    function tick(now) {
+      const elapsed = readingElapsed + now - readingStart;
+      setTourProgress(elapsed / duration);
+      if (elapsed >= duration) showTourStep(tourIdx + 1);
+      else readingFrame = requestAnimationFrame(tick);
+    }
+    readingFrame = requestAnimationFrame(tick);
     return;
   }
 
@@ -1765,32 +1805,12 @@ document.querySelectorAll('.tut-btn').forEach((btn) => {
   });
 });
 
-const tutorialIndex = document.getElementById('tutorialIndex');
 const allTutorials = [...CALC_TOUR, ...Object.keys(TUTORIALS).filter((key) => !CALC_TOUR.includes(key))];
-document.getElementById('tutorialCount').textContent = `${allTutorials.length} lessons`;
-const topicLabels = {
-  overview: 'Overview', bw: 'Bodyweight', inputs: 'Controls', halfreps: 'Reps',
-  predmax: '1RM', zones: 'Table', highreps: 'Endurance', formulas: 'Formulas',
-  lookup: 'Ladder', coach: 'Groups', levels: 'Levels',
-};
-
-function playFromTopic(key) {
-  tutorialIndex.close();
-  closeSettings();
-  openTutorial(key, allTutorials);
-}
-
-document.getElementById('tutorialLessons').replaceChildren(...allTutorials.map((key) => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = topicLabels[key];
-  button.title = TUTORIALS[key].title;
-  button.addEventListener('click', () => playFromTopic(key));
-  return button;
-}));
-document.getElementById('btn-play-tour').addEventListener('click', () => playFromTopic(allTutorials[0]));
 document.querySelectorAll('[data-start-tour]').forEach((button) => {
-  button.addEventListener('click', () => tutorialIndex.showModal());
+  button.addEventListener('click', () => {
+    closeSettings();
+    openTutorial(allTutorials[0], allTutorials);
+  });
 });
 document.getElementById('btn-close-tut').addEventListener('click', closeTutorial);
 document.getElementById('btn-tut-speak').addEventListener('click', () => speakTutorial());
@@ -2251,6 +2271,7 @@ let fxSelectedId = null;
 const fxBar = document.getElementById('fxBar');
 const fxBarExpr = document.getElementById('fxBarExpr');
 const fxDefinition = document.getElementById('fxDefinition');
+const fxLegend = document.getElementById('fxLegend');
 
 const liftInputs = ['intW', 'weight', 'reps'];
 const fxVariables = {
@@ -2274,8 +2295,9 @@ const fxIdentifier = /\b[A-Za-z_][A-Za-z_0-9]*\b/g;
 
 function getSelectedFxResult() {
   if (!fxSelectedId) return null;
-  const result = document.querySelector(`[data-fx-id="${CSS.escape(fxSelectedId)}"]`);
-  return result?.closest('.page:not(.active), .mode-panel:not(.active)') ? null : result;
+  const result = document.querySelector(`[data-fx-id="${CSS.escape(fxSelectedId)}"]`)
+    || document.getElementById(fxSelectedId);
+  return result?.closest('.page:not(.active), .mode-panel:not(.active), .modal-backdrop.hidden') ? null : result;
 }
 
 function clearFxTraces() {
@@ -2351,16 +2373,27 @@ function refreshFxBar(core) {
     return;
   }
   fxBar.classList.remove('hidden');
+  fxBarExpr.classList.remove('fx-number-value', 'fx-function-value');
+  fxDefinition.classList.add('hidden');
 
   const el = getSelectedFxResult();
+  fxLegend.classList.toggle('hidden', Boolean(el));
   if (!el) {
     fxSelectedId = null;
-    fxBarExpr.textContent = 'Tap any ƒ result to trace its formula';
-    fxDefinition.classList.add('hidden');
+    fxBarExpr.textContent = 'Select a cell';
     return;
   }
 
-  el.classList.add('fx-selected');
+  const selection = el.closest('[data-drag]') || el;
+  selection.classList.add('fx-selected');
+  if (!el.dataset.fxFn) {
+    const value = el.dataset.fxNumber ?? el.dataset.bwp ?? el.value;
+    fxBarExpr.classList.add('fx-number-value');
+    fxBarExpr.textContent = `=${value}`;
+    return;
+  }
+
+  fxBarExpr.classList.add('fx-function-value');
   const fnName = el.dataset.fxFn;
   const callStr = el.dataset.fxCall;
   const { direct, names } = getFxVariables(callStr, core);
@@ -2387,12 +2420,22 @@ document.querySelectorAll('#fxSwitch .fx-sw-btn').forEach((btn) =>
   btn.addEventListener('click', () => setFxMode(btn.dataset.fxMode === 'fx'))
 );
 
-document.addEventListener('click', (e) => {
+document.addEventListener('focusin', (event) => {
+  const input = event.target.closest('.red-in[type="number"][id]');
+  if (!fxMode || !input || fxSelectedId === input.id) return;
+  fxSelectedId = input.id;
+  refreshFxBar();
+});
+
+document.addEventListener('click', (event) => {
   if (!fxMode) return;
-  const target = e.target.closest('[data-fx-fn]');
-  if (!target) return;
-  e.preventDefault();
-  fxSelectedId = fxSelectedId === target.dataset.fxId ? null : target.dataset.fxId;
+  const target = event.target.closest('[data-fx-fn], [data-fx-number], .lift-pill[data-fx-id], .red-in[type="number"][id], [data-drag]');
+  const cell = target?.matches('[data-drag]') ? target.querySelector('input') : target;
+  if (!cell) return;
+
+  if (cell.dataset.fxFn) event.preventDefault();
+  const id = cell.dataset.fxId || cell.id;
+  fxSelectedId = cell.dataset.fxFn && fxSelectedId === id ? null : id;
   refreshFxBar(getCore());
 });
 
