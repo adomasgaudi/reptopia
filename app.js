@@ -52,13 +52,15 @@ function loadState() {
     if (!raw) return structuredClone(DEFAULT_STATE);
     const p = JSON.parse(raw);
     const seen = isStandalone || Boolean(p.seenStart);
-    const validPages = ['start', 'calc', 'benchmarks', 'settings'];
+    const validPages = ['start', 'calc', 'group', 'benchmarks', 'settings'];
     const rawPage = seen && p.page === 'start' ? 'calc' : (p.page || (seen ? 'calc' : 'start'));
+    const validModes = ['reptopia', 'table'];
     return {
       ...structuredClone(DEFAULT_STATE),
       ...p,
       seenStart: seen,
       page: validPages.includes(rawPage) ? rawPage : 'calc',
+      calcMode: validModes.includes(p.calcMode) ? p.calcMode : 'reptopia',
       group: { ...DEFAULT_STATE.group, ...(p.group || {}) },
       benchmarks: Array.isArray(p.benchmarks) ? p.benchmarks : structuredClone(DEFAULT_BENCHMARKS),
       namedVars: Array.isArray(p.namedVars) ? p.namedVars : structuredClone(DEFAULT_NAMED_VARS),
@@ -913,25 +915,42 @@ document.querySelectorAll('[data-nudge]').forEach((btn) => {
   });
 });
 
-// Magnetic Drag-to-Aim Ruler + Live 1RM HUD for red pills (tap to type custom)
+// D1 Magnetic Tape Ruler + Proportional Sensitivity HUD for red pills (tap to type custom)
 const DRAG_CFG = {
-  bw: { id: 'in-bw', unit: 'kg', min: 30, max: 180, step: 1, span: 60, halfWin: 20, snaps: [50, 60, 70, 75, 80, 85, 90, 100, 110], tol: 1.5 },
-  weight: { id: 'in-weight', unit: 'kg', min: -60, max: 260, step: 2.5, span: 120, halfWin: 32, snaps: [0, 20, 40, 60, 80, 90, 100, 120, 140, 160, 180, 200], tol: 3.2 },
-  reps: { id: 'in-reps', unit: '', min: 1, max: 40, step: 1, span: 24, halfWin: 8, snaps: [1, 3, 5, 8, 10, 12, 15, 20, 25, 30], tol: 0.65 },
-  bwp: { id: 'in-bwp', unit: '', min: 0, max: 1, step: 0.05, span: 1.0, halfWin: 0.42, snaps: [0, 0.2, 0.6, 0.95, 1], tol: 0.045, labels: { 0: 'bar', 0.2: 'dl', 0.6: 'sq', 0.95: 'pull', 1: 'bw' } },
+  bw: {
+    id: 'in-bw', unit: 'kg', min: 30, max: 180, step: 1,
+    spanFn: (v) => Math.max(30, Math.abs(v) * 0.55),
+    snaps: [50, 60, 70, 75, 80, 85, 90, 100, 110], tol: 1.5,
+  },
+  weight: {
+    id: 'in-weight', unit: 'kg', min: -60, max: 260, step: 2.5,
+    spanFn: (v) => Math.max(45, Math.abs(v) * 0.75),
+    snaps: [0, 20, 40, 60, 80, 90, 100, 120, 140, 160, 180, 200], tol: 3.0,
+  },
+  reps: {
+    id: 'in-reps', unit: '', min: 1, max: 40, step: 1,
+    spanFn: (v) => Math.max(12, Math.abs(v) * 1.4),
+    snaps: [1, 3, 5, 8, 10, 12, 15, 20, 25, 30], tol: 0.65,
+  },
+  bwp: {
+    id: 'in-bwp', unit: '', min: 0, max: 1, step: 0.05,
+    spanFn: () => 0.85,
+    snaps: [0, 0.2, 0.6, 0.95, 1], tol: 0.045,
+    labels: { 0: 'bar', 0.2: 'dl', 0.6: 'sq', 0.95: 'pull', 1: 'bw' },
+  },
 };
 
 const dragHud = document.getElementById('dragHud');
 
-function showDragHud(key, val, snapped, rect) {
+function showDragHud(key, val, startVal, snapped, halfWin, rect) {
   const cfg = DRAG_CFG[key];
   const core = getCore();
   const left = Math.max(10, Math.min(window.innerWidth - 286, rect.left + rect.width / 2 - 138));
-  const top = Math.max(10, rect.top - 98);
+  const top = Math.max(10, rect.top - 102);
 
   const ticks = cfg.snaps
     .map((s) => {
-      const pct = 50 + ((s - val) / (cfg.halfWin * 2)) * 100;
+      const pct = 50 + ((s - val) / (halfWin * 2)) * 100;
       if (pct < 4 || pct > 96) return '';
       const locked = snapped === s;
       return `<div class="hud-tick ${locked ? 'locked' : ''}" style="left:${pct}%">
@@ -941,12 +960,21 @@ function showDragHud(key, val, snapped, rect) {
     .join('');
 
   const valStr = key === 'bwp' ? val.toFixed(2) : (val % 1 === 0 ? String(val) : val.toFixed(1));
+  const delta = +(val - startVal).toFixed(2);
+  const deltaStr = delta === 0 ? '0' : (delta > 0 ? `+${delta}` : `${delta}`);
+  const statusBadge = snapped !== null
+    ? `<span class="hud-snap mono">SNAP ${cfg.labels?.[snapped] || snapped}</span>`
+    : `<span class="hud-delta mono">${deltaStr}</span>`;
+
   dragHud.style.left = `${left}px`;
   dragHud.style.top = `${top}px`;
   dragHud.innerHTML = `
     <div class="hud-top">
-      <span class="hud-val mono">${valStr}${cfg.unit ? ' ' + cfg.unit : ''}</span>
-      <span class="hud-1rm mono">→ 1RM ${fmtKg(core.activeMax)}</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="hud-val mono">${valStr}${cfg.unit ? ' ' + cfg.unit : ''}</span>
+        ${statusBadge}
+      </div>
+      <span class="hud-1rm mono">1RM ${fmtKg(core.activeMax)}</span>
     </div>
     <div class="hud-ruler">
       ${ticks}
@@ -965,6 +993,8 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
 
     const startX = e.clientX;
     const startVal = state[key];
+    const effectiveSpan = cfg.spanFn(startVal);
+    const halfWin = key === 'bwp' ? 0.42 : Math.max(key === 'reps' ? 6 : 18, effectiveSpan * 0.4);
     let dragged = false;
     pill.setPointerCapture(e.pointerId);
 
@@ -974,7 +1004,8 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
       dragged = true;
       pill.classList.add('dragging');
 
-      const raw = Math.max(cfg.min, Math.min(cfg.max, startVal + (dx / 180) * cfg.span));
+      // 230px travel per effectiveSpan (slightly gentler sensitivity, proportional to startVal)
+      const raw = Math.max(cfg.min, Math.min(cfg.max, startVal - (dx / 230) * effectiveSpan));
       let snapped = null, best = null, bestDist = Infinity;
       for (const s of cfg.snaps) {
         const d = Math.abs(raw - s);
@@ -991,7 +1022,7 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
       state[key] = Math.max(cfg.min, Math.min(cfg.max, nextVal));
       save();
       renderAll();
-      showDragHud(key, state[key], snapped, pill.getBoundingClientRect());
+      showDragHud(key, state[key], startVal, snapped, halfWin, pill.getBoundingClientRect());
     };
 
     const onUp = () => {
@@ -1002,13 +1033,19 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
 
       if (!dragged) {
         inp.classList.add('editing');
+        pill.classList.add('editing');
         inp.focus();
-        inp.select();
         const done = () => {
           inp.classList.remove('editing');
+          pill.classList.remove('editing');
           inp.removeEventListener('blur', done);
+          inp.removeEventListener('keydown', onKey);
+        };
+        const onKey = (ke) => {
+          if (ke.key === 'Enter') inp.blur();
         };
         inp.addEventListener('blur', done);
+        inp.addEventListener('keydown', onKey);
       }
     };
 
@@ -1047,5 +1084,17 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   save();
   renderAll();
 });
+
+// Auto-blur input when mobile on-screen keyboard is dismissed
+if (window.visualViewport) {
+  let prevH = window.visualViewport.height;
+  window.visualViewport.addEventListener('resize', () => {
+    const curH = window.visualViewport.height;
+    if (curH - prevH > 100 && document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
+      document.activeElement.blur();
+    }
+    prevH = curH;
+  });
+}
 
 renderAll();

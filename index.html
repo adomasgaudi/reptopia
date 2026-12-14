@@ -57,7 +57,7 @@
           </div>
 
           <button id="btn-enter-app" class="enter-btn" type="button">Open Calculator</button>
-          <div class="ver-tag mono">v.app.1214.2</div>
+          <div class="ver-tag mono">v.app.1214.3</div>
         </div>
       </main>
 
@@ -144,11 +144,10 @@
           <div id="out-pinned" class="pinned-grid"></div>
         </section>
 
-        <!-- Minimal Mode Switcher: Reptopia | % Table | Group Reps -->
-        <div class="mode-bar" role="tablist" aria-label="View mode">
+        <!-- Minimal Mode Switcher: Reptopia | % Table -->
+        <div class="mode-bar two-col" role="tablist" aria-label="View mode">
           <button type="button" class="mode-btn active" data-mode="reptopia">Reptopia</button>
           <button type="button" class="mode-btn" data-mode="table">% Table</button>
-          <button type="button" class="mode-btn" data-mode="group">Group Reps</button>
         </div>
 
         <!-- ===== MODE A: REPTOPIA ===== -->
@@ -223,19 +222,6 @@
               <svg id="bpChartInline" viewBox="0 0 420 205" preserveAspectRatio="xMidYMid meet"></svg>
             </div>
           </div>
-        </div>
-
-        <!-- ===== MODE C: GROUP REPS ===== -->
-        <div id="mode-group" class="mode-panel">
-          <div class="group-in-row">
-            <label><span>Start</span><input id="in-g-start" class="red-in sm box-sm" type="number" step="1" value="30" /><em>kg</em></label>
-            <label><span>Step</span><input id="in-g-step" class="red-in sm box-sm" type="number" step="1" min="1" value="10" /><em>kg</em></label>
-            <label><span>Fixed</span><input id="in-g-fixed" class="red-in sm box-sm" type="number" step="5" value="45" /><em>kg</em></label>
-          </div>
-          <div class="micro-lbl" style="margin: 10px 0 4px;">Target Weights (X-RM)</div>
-          <div class="tbl-scroll"><table class="clean-tbl" id="out-group-w"></table></div>
-          <div class="micro-lbl" style="margin: 16px 0 4px;">Predicted Reps at Fixed Loads</div>
-          <div class="tbl-scroll"><table class="clean-tbl" id="out-group-r"></table></div>
         </div>
 
         <!-- ===== INLINE DIAGRAMS (ON MAIN PAGE) ===== -->
@@ -361,7 +347,26 @@
         </div>
       </main>
 
-      <!-- ==================== PAGE 2: BENCHMARKS ==================== -->
+      <!-- ==================== PAGE 2: COACH / GROUP SESSIONS ==================== -->
+      <main id="page-group" class="page">
+        <div class="sub-wrap">
+          <div class="sub-block">
+            <h2 class="sub-h2">Coach · Group Sessions</h2>
+            <p class="sub-p">Compare target loads &amp; reps across a group using your current body weight, reps, and curve.</p>
+            <div class="group-in-row" style="margin-bottom: 12px;">
+              <label><span>Start</span><input id="in-g-start" class="red-in sm box-sm" type="number" step="1" value="30" /><em>kg</em></label>
+              <label><span>Step</span><input id="in-g-step" class="red-in sm box-sm" type="number" step="1" min="1" value="10" /><em>kg</em></label>
+              <label><span>Fixed</span><input id="in-g-fixed" class="red-in sm box-sm" type="number" step="5" value="45" /><em>kg</em></label>
+            </div>
+            <div class="micro-lbl" style="margin: 10px 0 4px;">Target Weights (X-RM)</div>
+            <div class="tbl-scroll"><table class="clean-tbl" id="out-group-w"></table></div>
+            <div class="micro-lbl" style="margin: 16px 0 4px;">Predicted Reps at Fixed Loads</div>
+            <div class="tbl-scroll"><table class="clean-tbl" id="out-group-r"></table></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- ==================== PAGE 3: BENCHMARKS ==================== -->
       <main id="page-benchmarks" class="page">
         <div class="sub-wrap">
           <div class="sub-block">
@@ -436,14 +441,15 @@
             <button type="button" id="btn-show-install" class="reset-btn">Install on Phone</button>
             <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
           </div>
-          <div class="ver-tag mono">v.app.1214.2</div>
+          <div class="ver-tag mono">v.app.1214.3</div>
         </div>
       </main>
     </div>
 
-    <!-- Minimal 3-Tab Bottom Bar -->
+    <!-- Minimal 4-Tab Bottom Bar -->
     <nav id="tabbar" class="tabbar" role="tablist" aria-label="Main navigation">
       <button class="tab-item active" data-page="calc" role="tab" aria-selected="true">Calc</button>
+      <button class="tab-item" data-page="group" role="tab" aria-selected="false">Coach</button>
       <button class="tab-item" data-page="benchmarks" role="tab" aria-selected="false">Levels</button>
       <button class="tab-item" data-page="settings" role="tab" aria-selected="false">Settings</button>
     </nav>
