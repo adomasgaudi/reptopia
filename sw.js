@@ -1,4 +1,4 @@
-const CACHE = 'reptopia-pwa-v1214.53';
+const CACHE = 'reptopia-pwa-v1214.54';
 const ASSETS = ['./', 'index.html', 'styles.css', 'app.js', 'formulas.js', 'formulaEngine.js', 'mathDisplay.js', 'settingsExamples.js', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (e) => {

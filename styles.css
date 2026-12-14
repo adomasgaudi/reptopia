@@ -2745,12 +2745,15 @@ body.hide-tutorials .tut-inline-row {
 .calc-mini-label { font-weight: 600; }
 .calc-mini-value { font-size: 12px; font-weight: 700; }
 .calc-mini:not(.calc-mini-multi) .calc-mini-label { font-size: 11px; }
-.calc-mini-unit { color: var(--muted); font-size: 10px; }
+.calc-mini-unit { font-size: 10px; }
 .calc-mini-number { color: var(--red); }
 .fx-mode .calc-mini-function { color: var(--blue); }
 .calc-mini-multi {
+  grid-template-columns: minmax(0, 1fr) 8px;
   padding-block: 5px;
 }
+.calc-mini-multi::after { grid-column: 2; }
+.calc-mini-multi .calc-mini-value { white-space: nowrap; }
 .calc-mini-stats {
   grid-column: 1 / -1;
   display: flex;

@@ -15,11 +15,11 @@ import { installTechnicalSettingExamples } from './settingsExamples.js';
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.53',
+  app: 'v.app.1214.54',
   settings: 'v.settings.1.3',
   dial: 'v.dial.3.5',
   presets: 'v.presets.1.4',
-  table: 'v.table.2.15',
+  table: 'v.table.2.16',
   graph: 'v.graph.1.6',
   formulas: 'v.formulas.2.9',
   groups: 'v.groups.1.1',
@@ -1921,14 +1921,7 @@ function createCalculatorDock(key, label, compactLabel = label) {
   const singleValue = key === 'bestResult';
   preview.className = singleValue ? 'calc-mini-value calc-mini-number mono' : 'calc-mini-stats';
   trigger.classList.toggle('calc-mini-multi', !singleValue);
-  trigger.append(heading);
-  if (!singleValue) {
-    const unit = document.createElement('span');
-    unit.className = 'calc-mini-unit';
-    unit.textContent = 'kg';
-    trigger.append(unit);
-  }
-  trigger.append(preview);
+  trigger.append(heading, preview);
 
   function updatePreview(values) {
     if (singleValue) {
@@ -1946,7 +1939,14 @@ function createCalculatorDock(key, label, compactLabel = label) {
       const result = document.createElement('strong');
       result.className = 'calc-mini-value mono';
       result.classList.add(isNumber ? 'calc-mini-number' : 'calc-mini-function');
-      result.textContent = value.replace(/ kg$/, '');
+      result.textContent = value;
+      if (value.endsWith(' kg')) {
+        const unit = document.createElement('span');
+        unit.className = 'calc-mini-unit';
+        unit.textContent = ' kg';
+        result.textContent = value.slice(0, -3);
+        result.append(unit);
+      }
       pair.append(name, result);
       return pair;
     }));
