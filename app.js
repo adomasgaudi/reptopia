@@ -52,11 +52,13 @@ function loadState() {
     if (!raw) return structuredClone(DEFAULT_STATE);
     const p = JSON.parse(raw);
     const seen = isStandalone || Boolean(p.seenStart);
+    const validPages = ['start', 'calc', 'benchmarks', 'settings'];
+    const rawPage = seen && p.page === 'start' ? 'calc' : (p.page || (seen ? 'calc' : 'start'));
     return {
       ...structuredClone(DEFAULT_STATE),
       ...p,
       seenStart: seen,
-      page: seen && p.page === 'start' ? 'calc' : (p.page || (seen ? 'calc' : 'start')),
+      page: validPages.includes(rawPage) ? rawPage : 'calc',
       group: { ...DEFAULT_STATE.group, ...(p.group || {}) },
       benchmarks: Array.isArray(p.benchmarks) ? p.benchmarks : structuredClone(DEFAULT_BENCHMARKS),
       namedVars: Array.isArray(p.namedVars) ? p.namedVars : structuredClone(DEFAULT_NAMED_VARS),

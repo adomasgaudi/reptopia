@@ -995,6 +995,42 @@ input[type="number"] { -moz-appearance: textfield; }
 }
 .reset-btn:hover { border-color: var(--red-line); color: var(--red); }
 
+/* Main Page Collapsible Drawers (Diagrams & Formulas) */
+.main-extra-wrap {
+  padding: 4px 16px 20px;
+}
+
+.clean-drawer {
+  border-top: 1px solid var(--line);
+}
+
+.drawer-sum {
+  padding: 13px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.drawer-sum::after {
+  content: '+';
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--subtle);
+  font-size: 15px;
+}
+
+.clean-drawer[open] .drawer-sum::after {
+  content: '−';
+}
+
+.drawer-body {
+  padding-bottom: 16px;
+}
+
 /* Minimal Bottom Tab Bar */
 .tabbar {
   position: fixed;
@@ -1007,7 +1043,7 @@ input[type="number"] { -moz-appearance: textfield; }
   backdrop-filter: blur(8px);
   border-top: 1px solid var(--line);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   padding: 4px 0 calc(4px + env(safe-area-inset-bottom, 0px));
   z-index: 100;
 }
