@@ -24,6 +24,7 @@ const DEFAULT_STATE = {
   protoTab: 'upper',
   showTutorials: true,
   tutVoice: 'teddy',
+  theme: 'light',
   bw: 74,
   weight: 100,
   reps: 5,
@@ -739,8 +740,10 @@ function syncUI() {
   document.getElementById('in-scratch').value = state.scratchExpr;
   document.getElementById('in-show-tuts').checked = Boolean(state.showTutorials);
   document.getElementById('in-tut-voice').value = state.tutVoice || 'teddy';
+  document.documentElement.dataset.theme = state.theme || 'light';
   document.body.classList.toggle('hide-tutorials', !state.showTutorials);
   document.querySelectorAll('.v-pill').forEach((b) => b.classList.toggle('active', b.dataset.voice === state.tutVoice));
+  document.querySelectorAll('.theme-pill').forEach((b) => b.classList.toggle('active', b.dataset.theme === (state.theme || 'light')));
 
   const bwpNames = { 0: 'barbell', 0.2: 'deadlift', 0.6: 'squat', 0.95: 'pull-up', 1: 'bodywt' };
   const hintEl = document.getElementById('bwpHint');
@@ -752,6 +755,7 @@ function syncUI() {
 
   const isStart = state.page === 'start';
   document.getElementById('tabbar').classList.toggle('hidden', isStart);
+  document.getElementById('topSettingsDock').classList.toggle('hidden', isStart);
 
   document.querySelectorAll('.tab-item').forEach((b) => {
     const a = b.dataset.page === state.page;
@@ -865,6 +869,14 @@ document.getElementById('in-tut-voice').addEventListener('change', (e) => {
   state.tutVoice = e.target.value;
   save();
   syncUI();
+});
+
+document.querySelectorAll('.theme-pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.theme = btn.dataset.theme;
+    save();
+    syncUI();
+  });
 });
 
 // ==================== CONTEXTUAL TUTORIALS + 2-VOICE NARRATION ====================
@@ -1112,26 +1124,30 @@ document.querySelectorAll('[data-nudge]').forEach((btn) => {
   });
 });
 
-// D1 Magnetic Tape Ruler + Proportional Sensitivity HUD for red pills (tap to type custom)
+// D1 Magnetic Tape Ruler + Wide Default Sweep + Vertical-Distance Precision Zoom (1x -> 12x)
 const DRAG_CFG = {
   bw: {
-    id: 'in-bw', unit: 'kg', min: 30, max: 180, step: 1,
-    spanFn: (v) => Math.max(30, Math.abs(v) * 0.55),
-    snaps: [50, 60, 70, 75, 80, 85, 90, 100, 110], tol: 1.5,
+    id: 'in-bw', unit: 'kg', min: 30, max: 180, step: 1, fine: 0.5, ultra: 0.1,
+    spanFn: (v) => Math.max(80, Math.abs(v) * 1.1),
+    baseWinFn: () => 45,
+    snaps: [50, 60, 70, 75, 80, 85, 90, 100, 110, 120], tol: 1.8,
   },
   weight: {
-    id: 'in-weight', unit: 'kg', min: -60, max: 260, step: 2.5,
-    spanFn: (v) => Math.max(45, Math.abs(v) * 0.75),
-    snaps: [0, 20, 40, 60, 80, 90, 100, 120, 140, 160, 180, 200], tol: 3.0,
+    id: 'in-weight', unit: 'kg', min: -60, max: 260, step: 5, fine: 1, ultra: 0.5,
+    spanFn: (v) => Math.max(140, Math.abs(v) * 1.8),
+    baseWinFn: (span) => Math.max(85, span * 0.55),
+    snaps: [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220], tol: 4.0,
   },
   reps: {
-    id: 'in-reps', unit: '', min: 1, max: 40, step: 1,
-    spanFn: (v) => Math.max(12, Math.abs(v) * 1.4),
-    snaps: [1, 3, 5, 8, 10, 12, 15, 20, 25, 30], tol: 0.65,
+    id: 'in-reps', unit: '', min: 1, max: 40, step: 1, fine: 0.5, ultra: 0.5,
+    spanFn: (v) => Math.max(24, Math.abs(v) * 2.2),
+    baseWinFn: () => 14,
+    snaps: [1, 3, 5, 8, 10, 12, 15, 20, 25, 30], tol: 0.7,
   },
   bwp: {
-    id: 'in-bwp', unit: '', min: 0, max: 1, step: 0.05,
-    spanFn: () => 0.85,
+    id: 'in-bwp', unit: '', min: 0, max: 1, step: 0.05, fine: 0.01, ultra: 0.01,
+    spanFn: () => 1.1,
+    baseWinFn: () => 0.55,
     snaps: [0, 0.2, 0.6, 0.95, 1], tol: 0.045,
     labels: { 0: 'bar', 0.2: 'dl', 0.6: 'sq', 0.95: 'pull', 1: 'bw' },
   },
@@ -1139,12 +1155,13 @@ const DRAG_CFG = {
 
 const dragHud = document.getElementById('dragHud');
 
-function showDragHud(key, val, startVal, snapped, halfWin, rect) {
+function showDragHud(key, val, startVal, snapped, halfWin, zoom, rect) {
   const cfg = DRAG_CFG[key];
   const core = getCore();
   const left = Math.max(10, Math.min(window.innerWidth - 286, rect.left + rect.width / 2 - 138));
   const top = Math.max(10, rect.top - 102);
 
+  // Render major snap ticks
   const ticks = cfg.snaps
     .map((s) => {
       const pct = 50 + ((s - val) / (halfWin * 2)) * 100;
@@ -1156,12 +1173,24 @@ function showDragHud(key, val, startVal, snapped, halfWin, rect) {
     })
     .join('');
 
+  // Render subtle fine tick marks along the zoomed ruler so zoom-in is visually unmistakable
+  const fineTickStep = zoom >= 2.2 ? cfg.fine : cfg.step;
+  let minorTicks = '';
+  const tStart = Math.ceil((val - halfWin) / fineTickStep) * fineTickStep;
+  for (let t = tStart; t <= val + halfWin; t = +(t + fineTickStep).toFixed(3)) {
+    const pct = 50 + ((t - val) / (halfWin * 2)) * 100;
+    if (pct >= 2 && pct <= 98) {
+      minorTicks += `<div style="position:absolute;left:${pct}%;bottom:0;width:1px;height:5px;background:#e0e2e7;"></div>`;
+    }
+  }
+
   const valStr = key === 'bwp' ? val.toFixed(2) : (val % 1 === 0 ? String(val) : val.toFixed(1));
   const delta = +(val - startVal).toFixed(2);
   const deltaStr = delta === 0 ? '0' : (delta > 0 ? `+${delta}` : `${delta}`);
   const statusBadge = snapped !== null
     ? `<span class="hud-snap mono">SNAP ${cfg.labels?.[snapped] || snapped}</span>`
     : `<span class="hud-delta mono">${deltaStr}</span>`;
+  const zoomTag = zoom > 1.2 ? `<span class="hud-delta mono">${zoom.toFixed(1)}×</span>` : '';
 
   dragHud.style.left = `${left}px`;
   dragHud.style.top = `${top}px`;
@@ -1170,10 +1199,12 @@ function showDragHud(key, val, startVal, snapped, halfWin, rect) {
       <div style="display:flex;align-items:center;gap:6px;">
         <span class="hud-val mono">${valStr}${cfg.unit ? ' ' + cfg.unit : ''}</span>
         ${statusBadge}
+        ${zoomTag}
       </div>
       <span class="hud-1rm mono">1RM ${fmtKg(core.activeMax)}</span>
     </div>
     <div class="hud-ruler">
+      ${minorTicks}
       ${ticks}
       <div class="hud-needle"></div>
     </div>
@@ -1189,37 +1220,48 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
     if (document.activeElement === inp) return;
 
     const startX = e.clientX;
+    const startY = e.clientY;
+    let lastX = startX;
     const startVal = state[key];
+    let rawVal = startVal;
     const effectiveSpan = cfg.spanFn(startVal);
-    const halfWin = key === 'bwp' ? 0.42 : Math.max(key === 'reps' ? 6 : 18, effectiveSpan * 0.4);
+    const baseHalfWin = cfg.baseWinFn(effectiveSpan);
     let dragged = false;
     pill.setPointerCapture(e.pointerId);
 
     const onMove = (ev) => {
-      const dx = ev.clientX - startX;
-      if (!dragged && Math.abs(dx) < 5) return;
+      const totalDx = ev.clientX - startX;
+      const distY = Math.abs(ev.clientY - startY);
+      if (!dragged && Math.hypot(totalDx, distY) < 5) return;
       dragged = true;
       pill.classList.add('dragging');
 
-      // 230px travel per effectiveSpan (slightly gentler sensitivity, proportional to startVal)
-      const raw = Math.max(cfg.min, Math.min(cfg.max, startVal - (dx / 230) * effectiveSpan));
+      // Wide & fast near the line (1x), smoothly zooms in up to 12x as finger moves away vertically
+      const zoom = distY <= 22 ? 1 : Math.min(12, 1 + (distY - 22) / 22);
+      const stepDx = ev.clientX - lastX;
+      lastX = ev.clientX;
+
+      rawVal = Math.max(cfg.min, Math.min(cfg.max, rawVal - (stepDx / 170) * (effectiveSpan / zoom)));
+
+      const activeStep = zoom >= 4.0 ? cfg.ultra : zoom >= 1.8 ? cfg.fine : cfg.step;
+      const activeTol = cfg.tol / zoom;
       let snapped = null, best = null, bestDist = Infinity;
       for (const s of cfg.snaps) {
-        const d = Math.abs(raw - s);
+        const d = Math.abs(rawVal - s);
         if (d < bestDist) { bestDist = d; best = s; }
       }
       let nextVal;
-      if (bestDist <= cfg.tol) {
+      if (bestDist <= activeTol) {
         nextVal = best;
         snapped = best;
       } else {
-        nextVal = +(Math.round(raw / cfg.step) * cfg.step).toFixed(2);
+        nextVal = +(Math.round(rawVal / activeStep) * activeStep).toFixed(2);
       }
 
       state[key] = Math.max(cfg.min, Math.min(cfg.max, nextVal));
       save();
       renderAll();
-      showDragHud(key, state[key], startVal, snapped, halfWin, pill.getBoundingClientRect());
+      showDragHud(key, state[key], startVal, snapped, baseHalfWin / zoom, zoom, pill.getBoundingClientRect());
     };
 
     const onUp = () => {

@@ -22,6 +22,19 @@
     <div class="v-rail" aria-hidden="true"></div>
 
     <div class="app-body">
+      <!-- Minimal Top Nav Bar (Settings Icon + Version) -->
+      <header id="topSettingsDock" class="top-settings-dock">
+        <div class="top-settings-inner">
+          <button type="button" id="btn-open-settings" class="gear-btn" aria-label="Open Settings" title="Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+          <span class="top-ver mono">v.app.1214.5</span>
+        </div>
+      </header>
+
       <!-- ==================== STARTING PAGE: INSTALL ON PHONE ==================== -->
       <main id="page-start" class="page">
         <div class="start-wrap">
@@ -57,7 +70,7 @@
           </div>
 
           <button id="btn-enter-app" class="enter-btn" type="button">Open Calculator</button>
-          <div class="ver-tag mono">v.app.1214.4</div>
+          <div class="ver-tag mono">v.app.1214.5</div>
         </div>
       </main>
 
@@ -394,11 +407,10 @@
       <!-- Settings is now a floating modal popup (see #settingsModal below) -->
     </div>
 
-    <!-- Minimal 3-Tab Bottom Bar -->
+    <!-- Minimal 2-Tab Bottom Bar -->
     <nav id="tabbar" class="tabbar" role="tablist" aria-label="Main navigation">
       <button class="tab-item active" data-page="calc" role="tab" aria-selected="true">Calc</button>
       <button class="tab-item" data-page="group" role="tab" aria-selected="false">for Groups</button>
-      <button class="tab-item" id="btn-open-settings" type="button">Settings</button>
     </nav>
   </div>
 
@@ -411,6 +423,13 @@
       </div>
       <div class="modal-body">
         <div class="settings-list">
+          <div class="set-row">
+            <div><strong>Theme</strong><span>Light or Dark interface</span></div>
+            <div class="tut-voice-switch" role="group" aria-label="Theme">
+              <button type="button" class="theme-pill active" data-theme="light">Light</button>
+              <button type="button" class="theme-pill" data-theme="dark">Dark</button>
+            </div>
+          </div>
           <div class="set-row">
             <div><strong>Tutorial Buttons (?)</strong><span>Show contextual help &amp; voice examples across app</span></div>
             <label class="toggle-switch">
@@ -480,7 +499,7 @@
           <button type="button" id="btn-show-install" class="reset-btn">Install on Phone</button>
           <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
         </div>
-        <div class="ver-tag mono">v.app.1214.4</div>
+        <div class="ver-tag mono">v.app.1214.5</div>
       </div>
     </div>
   </div>
