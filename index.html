@@ -31,7 +31,7 @@
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </button>
-          <span class="top-ver mono" data-ver="app">v.app.1214.19</span>
+          <span class="top-ver mono" data-ver="app">v.app.1214.20</span>
         </div>
       </header>
 
@@ -105,7 +105,7 @@
             </div>
           </details>
 
-          <div class="ver-tag mono" data-ver="app">v.app.1214.19</div>
+          <div class="ver-tag mono" data-ver="app">v.app.1214.20</div>
         </div>
       </main>
 
@@ -126,26 +126,16 @@
             <button type="button" class="step-btn" data-nudge="bw" data-delta="1" aria-label="Increase body weight">+</button>
           </div>
 
-          <!-- Exercise Preset Strip -->
-          <div class="lift-presets" id="liftPresets" role="group" aria-label="Exercise presets">
-            <button type="button" class="lift-pill" data-bwp="0" data-curve="B50">Bench</button>
-            <button type="button" class="lift-pill" data-bwp="0.6" data-curve="L50">Squat</button>
-            <button type="button" class="lift-pill" data-bwp="0.2" data-curve="L50">Deadlift</button>
-            <button type="button" class="lift-pill" data-bwp="0.95" data-curve="B50">Pull-up</button>
-            <button type="button" class="lift-pill" data-bwp="1" data-curve="B50">BW Dip</button>
-            <span class="dev-ver mono" data-ver="presets">v.presets.1.0</span>
-          </div>
-
           <div class="rec-rows">
             <div class="rec-row">
               <label class="rec-lbl" for="in-weight">Weight</label>
               <div class="ctrl-group">
-                <button type="button" class="step-btn" data-nudge="weight" data-delta="-2.5" aria-label="Decrease weight">−</button>
+                <button type="button" class="step-btn has-step" data-nudge="weight" data-delta="-2.5" aria-label="Decrease weight by 2.5"><span class="step-sign">−</span><span class="step-amt">2.5</span></button>
                 <div class="drag-pill" data-drag="weight">
                   <input id="in-weight" class="red-in med" type="number" step="0.5" inputmode="decimal" value="100" />
                   <span class="red-unit med">kg</span>
                 </div>
-                <button type="button" class="step-btn" data-nudge="weight" data-delta="2.5" aria-label="Increase weight">+</button>
+                <button type="button" class="step-btn has-step" data-nudge="weight" data-delta="2.5" aria-label="Increase weight by 2.5"><span class="step-sign">+</span><span class="step-amt">2.5</span></button>
               </div>
             </div>
 
@@ -163,19 +153,29 @@
             <div class="rec-row">
               <label class="rec-lbl" for="in-bwp">Internal W <span id="bwpHint" class="bwp-hint">barbell</span></label>
               <div class="ctrl-group">
-                <button type="button" class="step-btn" data-nudge="bwp" data-delta="-0.05" aria-label="Decrease internal weight">−</button>
+                <button type="button" class="step-btn has-step" data-nudge="bwp" data-delta="-0.05" aria-label="Decrease internal weight by 0.05"><span class="step-sign">−</span><span class="step-amt">.05</span></button>
                 <div class="drag-pill" data-drag="bwp">
                   <input id="in-bwp" class="red-in med" type="number" step="0.05" min="0" inputmode="decimal" value="0" />
                 </div>
-                <button type="button" class="step-btn" data-nudge="bwp" data-delta="0.05" aria-label="Increase internal weight">+</button>
+                <button type="button" class="step-btn has-step" data-nudge="bwp" data-delta="0.05" aria-label="Increase internal weight by 0.05"><span class="step-sign">+</span><span class="step-amt">.05</span></button>
               </div>
             </div>
+          </div>
+
+          <!-- Exercise Preset Strip (directly below Internal W) -->
+          <div class="lift-presets" id="liftPresets" role="group" aria-label="Exercise presets">
+            <button type="button" class="lift-pill" data-bwp="0" data-curve="B50">Bench</button>
+            <button type="button" class="lift-pill" data-bwp="0.6" data-curve="L50">Squat</button>
+            <button type="button" class="lift-pill" data-bwp="0.2" data-curve="L50">Deadlift</button>
+            <button type="button" class="lift-pill" data-bwp="0.95" data-curve="B50">Pull-up</button>
+            <button type="button" class="lift-pill" data-bwp="1" data-curve="B50">BW Dip</button>
+            <span class="dev-ver mono" data-ver="presets">v.presets.1.1</span>
           </div>
 
           <div class="drag-cue">
             Drag red values to aim &amp; snap · tap to type
             <button type="button" class="tut-btn" data-tut="inputs" aria-label="Drag and presets tutorial">?</button>
-            <span class="dev-ver mono" data-ver="dial">v.dial.2.6</span>
+            <span class="dev-ver mono" data-ver="dial">v.dial.2.7</span>
           </div>
 
           <!-- Predicted 1RM (active rep-range formula highlighted) -->

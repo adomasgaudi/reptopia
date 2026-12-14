@@ -461,6 +461,33 @@ input[type="number"] { -moz-appearance: textfield; }
   color: var(--red);
 }
 
+.step-btn.has-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1;
+}
+
+.step-sign {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.step-amt {
+  font-size: 8.5px;
+  font-weight: 600;
+  color: var(--subtle);
+  line-height: 1;
+}
+
+.step-btn.has-step:hover .step-amt,
+.step-btn.has-step:active .step-amt {
+  color: var(--red);
+}
+
 /* Clear, minimalistic draggable & tappable red pill */
 .drag-pill {
   min-width: 96px;

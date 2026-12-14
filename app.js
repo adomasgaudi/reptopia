@@ -13,9 +13,9 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.19',
-  dial: 'v.dial.2.6',
-  presets: 'v.presets.1.0',
+  app: 'v.app.1214.20',
+  dial: 'v.dial.2.7',
+  presets: 'v.presets.1.1',
   calc: 'v.calc.1.1',
   diagrams: 'v.diagrams.1.0',
   formulas: 'v.formulas.1.0',
