@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="REPTOPIA" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>REPTOPIA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Vertical left lines (matching sheet aesthetic) -->
+    <div class="v-rail" aria-hidden="true"></div>
+
+    <div class="app-body">
+      <!-- ==================== STARTING PAGE: INSTALL ON PHONE ==================== -->
+      <main id="page-start" class="page">
+        <div class="start-wrap">
+          <div class="start-mark">R</div>
+          <h1 class="start-title">Install on your phone</h1>
+          <p class="start-sub">Add this calculator to your home screen so it opens full-screen like a native app — works offline too.</p>
+
+          <div id="wifiBox" class="wifi-box hidden">
+            <span class="micro-lbl">Open on your phone (same Wi-Fi)</span>
+            <div id="wifiUrl" class="wifi-url mono"></div>
+          </div>
+
+          <button id="btn-pwa-install" class="primary-btn full-btn hidden" type="button">Install App Now</button>
+
+          <div class="install-steps">
+            <div class="step-card">
+              <div class="step-os">iPhone (Safari)</div>
+              <ol>
+                <li>Open this page in <strong>Safari</strong></li>
+                <li>Tap the <strong>Share</strong> icon (square with arrow)</li>
+                <li>Scroll down and tap <strong>Add to Home Screen</strong></li>
+              </ol>
+            </div>
+
+            <div class="step-card">
+              <div class="step-os">Android (Chrome)</div>
+              <ol>
+                <li>Open this page in <strong>Chrome</strong></li>
+                <li>Tap the <strong>⋮ Menu</strong> in the top-right corner</li>
+                <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong></li>
+              </ol>
+            </div>
+          </div>
+
+          <button id="btn-enter-app" class="enter-btn" type="button">Open Calculator</button>
+          <div class="ver-tag mono">v.app.1214.1</div>
+        </div>
+      </main>
+
+      <!-- ==================== PAGE 1: MINIMALISTIC CALCULATOR ==================== -->
+      <main id="page-calc" class="page">
+        <!-- Top Vertical Inputs (Matching User's Screenshot) -->
+        <section class="top-block">
+          <div class="bw-hdr">Body weight (kg)</div>
+          <div class="bw-val">
+            <input id="in-bw" class="red-in big" type="number" step="0.5" inputmode="decimal" value="74" aria-label="Body weight kg" />
+            <span class="red-unit big">kg</span>
+          </div>
+
+          <div class="rec-hdr">Record Lift</div>
+          <div class="rec-rows">
+            <label class="rec-lbl" for="in-weight">Weight</label>
+            <div class="rec-in-wrap">
+              <input id="in-weight" class="red-in med" type="number" step="0.5" inputmode="decimal" value="100" />
+              <span class="red-unit med">kg</span>
+            </div>
+
+            <label class="rec-lbl" for="in-reps">Reps</label>
+            <div class="rec-in-wrap">
+              <input id="in-reps" class="red-in med" type="number" step="0.5" min="1" inputmode="decimal" value="5" />
+            </div>
+
+            <label class="rec-lbl" for="in-bwp">Internal W</label>
+            <div class="rec-in-wrap">
+              <input id="in-bwp" class="red-in med" type="number" step="0.05" min="0" inputmode="decimal" value="0" />
+            </div>
+          </div>
+
+          <div class="chip-row center" id="bwpChips">
+            <button type="button" class="preset-chip" data-bwp="0" data-curve="B50">0.0</button>
+            <button type="button" class="preset-chip" data-bwp="0.2" data-curve="L50">0.2</button>
+            <button type="button" class="preset-chip" data-bwp="0.6" data-curve="L50">0.6</button>
+            <button type="button" class="preset-chip" data-bwp="0.95" data-curve="B50">0.95</button>
+            <button type="button" class="preset-chip" data-bwp="1" data-curve="B50">1.0</button>
+          </div>
+
+          <!-- Predicted Max -->
+          <div class="pred-grid">
+            <div></div>
+            <div class="terra-lbl">1-14RM</div>
+            <div class="terra-lbl">5-20RM</div>
+
+            <div class="terra-lbl right">Predicted max</div>
+            <div id="out-rec14" class="val-strong mono">114.1 kg</div>
+            <div id="out-rec20" class="val-strong mono">111.8 kg</div>
+
+            <div></div>
+            <div id="out-active-max" class="val-strong active-1rm mono">114.1 kg</div>
+            <div id="out-model-tag" class="model-hint"></div>
+          </div>
+        </section>
+
+        <!-- Optional Pinned Custom Formulas -->
+        <section id="pinned-card" class="flat-section hidden">
+          <div class="sec-title">Custom</div>
+          <div id="out-pinned" class="pinned-grid"></div>
+        </section>
+
+        <!-- Minimal Mode Switcher: Reptopia | % Table | Group Reps -->
+        <div class="mode-bar" role="tablist" aria-label="View mode">
+          <button type="button" class="mode-btn active" data-mode="reptopia">Reptopia</button>
+          <button type="button" class="mode-btn" data-mode="table">% Table</button>
+          <button type="button" class="mode-btn" data-mode="group">Group Reps</button>
+        </div>
+
+        <!-- ===== MODE A: REPTOPIA ===== -->
+        <div id="mode-reptopia" class="mode-panel active">
+          <!-- Strength Zones (super max .. easy 5) -->
+          <div class="zones-list" id="out-zones"></div>
+
+          <!-- Weight -> Reps Lookup & Drop-Set Ladder -->
+          <div class="lookup-list">
+            <div id="out-lk0-a" class="lk-rm-dark mono">17.7-RM</div>
+            <div class="lk-in-wrap">
+              <input id="in-lk0" class="red-in sm" type="number" step="0.5" inputmode="decimal" value="72" aria-label="Target weight" />
+              <span class="red-unit sm">kg</span>
+            </div>
+            <div></div>
+            <div id="out-lk0-v" class="lk-v3 mono">17.0</div>
+
+            <div id="out-lk1-a" class="lk-rm-dash mono">--</div>
+            <div class="lk-in-wrap">
+              <input id="in-lk1" class="red-in sm" type="number" step="1" inputmode="decimal" value="32" aria-label="Drop start weight" />
+              <span class="red-unit sm">kg</span>
+            </div>
+            <div class="lk-in-wrap">
+              <input id="in-lkstep" class="red-in sm" type="number" step="0.5" min="0.5" inputmode="decimal" value="5" aria-label="Drop step" />
+              <span class="red-unit sm">kg</span>
+            </div>
+            <div id="out-lk1-v" class="lk-v3 mono">45.8</div>
+          </div>
+          <div class="lookup-ladder-rows" id="out-ladder-rows"></div>
+
+          <!-- Mid-Range Rep Maxes (6.0-RM .. 20.0-RM) -->
+          <div class="midrm-list" id="out-midrm"></div>
+
+          <!-- High Reps -->
+          <div class="high-hdr">High reps</div>
+          <div class="high-list-hdr">
+            <div class="terra-lbl">Untrained</div>
+            <div></div>
+            <div class="bp-hdr">Max Reps (BP)</div>
+          </div>
+          <div class="high-list" id="out-highrm"></div>
+
+          <!-- Minimal Interactive Curve -->
+          <div class="mini-chart-block">
+            <div class="mini-chart-top">
+              <span class="micro-lbl">Curve</span>
+              <span id="miniHoverReadout" class="hover-readout mono">Tap or hover</span>
+            </div>
+            <div class="svg-wrap" id="miniChartWrap">
+              <svg id="miniChart" viewBox="0 0 400 155" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== MODE B: % TABLE ===== -->
+        <div id="mode-table" class="mode-panel">
+          <div class="mode-top-row">
+            <span class="micro-lbl">% of 1RM → BPreps</span>
+            <label class="inline-override">
+              <span>Custom 1RM</span>
+              <input id="in-table-custom" class="red-in sm box-sm" type="number" step="0.5" placeholder="Auto" />
+              <span class="red-unit sm">kg</span>
+            </label>
+          </div>
+          <table class="clean-tbl" id="out-pct-table"></table>
+          <div class="mini-chart-block">
+            <div class="legend-row">
+              <span><i class="swatch c-amber"></i> BPreps</span>
+              <span><i class="swatch c-teal"></i> BPreps 95%</span>
+            </div>
+            <div class="svg-wrap">
+              <svg id="bpChartInline" viewBox="0 0 420 205" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== MODE C: GROUP REPS ===== -->
+        <div id="mode-group" class="mode-panel">
+          <div class="group-in-row">
+            <label><span>Start</span><input id="in-g-start" class="red-in sm box-sm" type="number" step="1" value="30" /><em>kg</em></label>
+            <label><span>Step</span><input id="in-g-step" class="red-in sm box-sm" type="number" step="1" min="1" value="10" /><em>kg</em></label>
+            <label><span>Fixed</span><input id="in-g-fixed" class="red-in sm box-sm" type="number" step="5" value="45" /><em>kg</em></label>
+          </div>
+          <div class="micro-lbl" style="margin: 10px 0 4px;">Target Weights (X-RM)</div>
+          <div class="tbl-scroll"><table class="clean-tbl" id="out-group-w"></table></div>
+          <div class="micro-lbl" style="margin: 16px 0 4px;">Predicted Reps at Fixed Loads</div>
+          <div class="tbl-scroll"><table class="clean-tbl" id="out-group-r"></table></div>
+        </div>
+      </main>
+
+      <!-- ==================== PAGE 2: DIAGRAMS ==================== -->
+      <main id="page-diagrams" class="page">
+        <div class="sub-wrap">
+          <div class="sub-block">
+            <h2 class="sub-h2">Multi-Model Strength Curve</h2>
+            <p class="sub-p">1–14RM, 5–20RM, and <span id="diagCurveName">B50</span> endurance from 1 to 55 reps.</p>
+            <div class="legend-row">
+              <span><i class="swatch c-red"></i> 1–14RM</span>
+              <span><i class="swatch c-blue"></i> 5–20RM</span>
+              <span><i class="swatch c-amber"></i> Endurance</span>
+            </div>
+            <div class="svg-wrap" id="fullChartWrap">
+              <svg id="fullChart" viewBox="0 0 420 225" preserveAspectRatio="xMidYMid meet"></svg>
+              <div id="fullChartTip" class="chart-tip hidden"></div>
+            </div>
+          </div>
+
+          <div class="hairline"></div>
+
+          <div class="sub-block">
+            <h2 class="sub-h2">% of 1RM → Max Reps</h2>
+            <div class="legend-row">
+              <span><i class="swatch c-amber"></i> BPreps</span>
+              <span><i class="swatch c-teal"></i> BPreps 95%</span>
+            </div>
+            <div class="svg-wrap">
+              <svg id="bpChart" viewBox="0 0 420 210" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+          </div>
+
+          <div class="hairline"></div>
+
+          <div class="sub-block">
+            <h2 class="sub-h2">Training Protocols</h2>
+            <div class="proto-tabs">
+              <button type="button" class="proto-pill active" data-proto="upper">Upper</button>
+              <button type="button" class="proto-pill" data-proto="lower">Lower</button>
+              <button type="button" class="proto-pill" data-proto="long">Long Strength</button>
+              <button type="button" class="proto-pill" data-proto="accel">Endurance</button>
+            </div>
+            <table class="clean-tbl" id="out-proto"></table>
+          </div>
+        </div>
+      </main>
+
+      <!-- ==================== PAGE 3: BENCHMARKS ==================== -->
+      <main id="page-benchmarks" class="page">
+        <div class="sub-wrap">
+          <div class="sub-block">
+            <h2 class="sub-h2">Strength Benchmarks</h2>
+            <div class="group-in-row" style="margin: 10px 0 14px;">
+              <label><span>At Level</span><input id="in-atlevel" class="red-in sm box-sm" type="number" step="0.1" min="0.5" max="3" value="1.3" /></label>
+              <label><span>Target RM</span><input id="in-benchxrm" class="red-in sm box-sm" type="number" step="1" min="1" max="30" value="10" /></label>
+            </div>
+            <div id="out-benchmarks" class="bench-list"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- ==================== PAGE 4: FORMULAS ==================== -->
+      <main id="page-formulas" class="page">
+        <div class="sub-wrap">
+          <div class="sub-block">
+            <h2 class="sub-h2">Formula Scratchpad</h2>
+            <div class="edit-box full">
+              <input id="in-scratch" type="text" class="mono" value="RECV3H(intW, reps, weight)" />
+            </div>
+            <div class="scratch-bar">
+              <div id="out-scratch" class="scratch-result mono">= 114.1</div>
+              <button type="button" id="btn-pin-scratch" class="mini-action-btn">+ Pin to Calc</button>
+            </div>
+            <div id="out-pinned-manage" class="pinned-manage"></div>
+          </div>
+
+          <div class="hairline"></div>
+
+          <div class="sub-block">
+            <h2 class="sub-h2">Live System Variables</h2>
+            <div id="out-sysvars" class="sysvar-chips"></div>
+          </div>
+
+          <div class="hairline"></div>
+
+          <div class="sub-block">
+            <div class="sub-head-row">
+              <h2 class="sub-h2">Named Variables</h2>
+              <button type="button" id="btn-toggle-addvar" class="mini-action-btn">+ Variable</button>
+            </div>
+            <form id="form-add-var" class="add-form hidden">
+              <div class="add-row">
+                <div class="edit-box"><input id="new-var-name" type="text" class="mono" placeholder="name" required /></div>
+                <div class="edit-box"><input id="new-var-val" type="text" class="mono" placeholder="value / expr" required /></div>
+              </div>
+              <div class="add-actions">
+                <button type="submit" class="primary-btn">Add</button>
+                <button type="button" id="btn-cancel-var" class="ghost-btn">Cancel</button>
+              </div>
+            </form>
+            <div id="out-named-vars" class="fn-list"></div>
+          </div>
+
+          <div class="hairline"></div>
+
+          <div class="sub-block">
+            <div class="sub-head-row">
+              <h2 class="sub-h2">Named Functions</h2>
+              <button type="button" id="btn-toggle-addfn" class="mini-action-btn">+ Function</button>
+            </div>
+            <p class="sub-p">Supports <code>^</code>, <code>ln</code>, <code>exp</code>, <code>sqrt</code>, <code>floor</code>, <code>IF</code>, <code>IFS</code> &amp; calling other functions.</p>
+            <form id="form-add-fn" class="add-form hidden">
+              <div class="add-row">
+                <div class="edit-box"><input id="new-fn-name" type="text" class="mono" placeholder="NAME" required /></div>
+                <div class="edit-box"><input id="new-fn-params" type="text" class="mono" placeholder="params (w, r)" /></div>
+              </div>
+              <div class="edit-box full" style="margin-top:6px;">
+                <textarea id="new-fn-expr" rows="2" class="mono" placeholder="expression" required></textarea>
+              </div>
+              <div class="add-actions">
+                <button type="submit" class="primary-btn">Add</button>
+                <button type="button" id="btn-cancel-fn" class="ghost-btn">Cancel</button>
+              </div>
+            </form>
+            <div id="out-named-fns" class="fn-list"></div>
+          </div>
+
+          <div class="io-row">
+            <button type="button" id="btn-export-formulas" class="reset-btn">Export JSON</button>
+            <button type="button" id="btn-reset-formulas" class="reset-btn">Reset Formulas</button>
+          </div>
+        </div>
+      </main>
+
+      <!-- ==================== PAGE 5: SETTINGS ==================== -->
+      <main id="page-settings" class="page">
+        <div class="sub-wrap">
+          <div class="sub-block">
+            <h2 class="sub-h2">Settings</h2>
+            <div class="settings-list">
+              <div class="set-row">
+                <div><strong>Curve Profile</strong><span>Fatigue curve for high-rep &amp; record models</span></div>
+                <select id="in-curve" class="clean-select">
+                  <option value="B50">B50 — Upper</option>
+                  <option value="L50">L50 — Lower</option>
+                  <option value="L00">L00 — Hybrid</option>
+                </select>
+              </div>
+              <div class="curve-explain">
+                <div><strong>B50</strong> — Upper body (bench, press, pull-up, row). Steeper drop-off as reps increase.</div>
+                <div><strong>L50</strong> — Lower body (squat, deadlift). Allows more reps at a given % of 1RM.</div>
+                <div><strong>L00</strong> — Hybrid curve between upper and lower body fatigue profiles.</div>
+              </div>
+              <div class="set-row">
+                <div><strong>Body Fat (%)</strong><span>15% lean-weight normalization</span></div>
+                <div class="set-in"><input id="in-bf" class="red-in sm box-sm" type="number" step="1" min="0" max="60" value="0" /><em>%</em></div>
+              </div>
+              <div class="set-row">
+                <div><strong>Rounding Interval</strong><span>Floor step for high reps</span></div>
+                <div class="set-in"><input id="in-interval" class="red-in sm box-sm" type="number" step="0.1" min="0.05" value="0.1" /><em>kg</em></div>
+              </div>
+              <div class="set-row">
+                <div><strong>Ease Offset</strong><span>Rep offset</span></div>
+                <div class="set-in"><input id="in-ease" class="red-in sm box-sm" type="number" step="0.5" value="0" /><em>reps</em></div>
+              </div>
+              <div class="set-row">
+                <div><strong>Weight Addition</strong><span>Fixed weight offset</span></div>
+                <div class="set-in"><input id="in-addition" class="red-in sm box-sm" type="number" step="0.5" value="0" /><em>kg</em></div>
+              </div>
+              <div class="set-row">
+                <div><strong>Custom 1RM Override</strong><span>Blank for auto</span></div>
+                <div class="set-in"><input id="in-custommax" class="red-in sm box-sm" type="number" step="0.5" placeholder="Auto" /><em>kg</em></div>
+              </div>
+              <div class="set-row">
+                <div><strong>Custom Benchmark (LVL 2)</strong><span>Active lift multiplier</span></div>
+                <div class="set-in"><input id="in-benchmark" class="red-in sm box-sm" type="number" step="0.05" value="2.2" /></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hairline"></div>
+
+          <div class="sub-block">
+            <h2 class="sub-h2">Details</h2>
+            <div class="kv-list">
+              <div><span>Lean Weight (15% BF)</span><strong id="set-leanw" class="mono">87.1 kg</strong></div>
+              <div><span>Internal Weight (Int W)</span><strong id="set-intw" class="mono">0.0 kg</strong></div>
+              <div><span>Total Weight (Tot W)</span><strong id="set-totw" class="mono">100.0 kg</strong></div>
+            </div>
+          </div>
+
+          <div class="io-row" style="margin-top: 16px;">
+            <button type="button" id="btn-show-install" class="reset-btn">Install on Phone</button>
+            <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
+          </div>
+          <div class="ver-tag mono">v.app.1214.1</div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Minimal Bottom Tab Bar (hidden on Start page) -->
+    <nav id="tabbar" class="tabbar" role="tablist" aria-label="Main navigation">
+      <button class="tab-item active" data-page="calc" role="tab" aria-selected="true">Calc</button>
+      <button class="tab-item" data-page="diagrams" role="tab" aria-selected="false">Diagrams</button>
+      <button class="tab-item" data-page="benchmarks" role="tab" aria-selected="false">Levels</button>
+      <button class="tab-item" data-page="formulas" role="tab" aria-selected="false">Formulas</button>
+      <button class="tab-item" data-page="settings" role="tab" aria-selected="false">Settings</button>
+    </nav>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
