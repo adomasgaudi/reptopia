@@ -13,12 +13,12 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.25',
+  app: 'v.app.1214.26',
   dial: 'v.dial.2.7',
   presets: 'v.presets.1.1',
   calc: 'v.calc.2.0',
   diagrams: 'v.diagrams.1.0',
-  formulas: 'v.formulas.2.1',
+  formulas: 'v.formulas.2.2',
   groups: 'v.groups.1.0',
   levels: 'v.levels.1.0',
   tutorials: 'v.tut.2.0',
@@ -2119,15 +2119,16 @@ const btnFxEdit = document.getElementById('btn-fx-edit');
 
 function clearFxTraces() {
   document.querySelectorAll('.fx-selected').forEach((el) => el.classList.remove('fx-selected'));
-  document.querySelectorAll('.fx-trace-weight, .fx-trace-reps, .fx-trace-intW, .fx-trace-predMax, .fx-trace-rec20')
-    .forEach((el) => el.classList.remove('fx-trace-weight', 'fx-trace-reps', 'fx-trace-intW', 'fx-trace-predMax', 'fx-trace-rec20'));
+  document.querySelectorAll('.fx-trace-bw, .fx-trace-weight, .fx-trace-reps, .fx-trace-intW, .fx-trace-predMax, .fx-trace-rec20')
+    .forEach((el) => el.classList.remove('fx-trace-bw', 'fx-trace-weight', 'fx-trace-reps', 'fx-trace-intW', 'fx-trace-predMax', 'fx-trace-rec20'));
 }
 
 function colorizeCall(callStr) {
-  return callStr.replace(/\b(weight|reps|intW|predMax|rec20)\b/g, (m) => `<span class="fx-c-${m}">${m}</span>`);
+  return callStr.replace(/\b(bw|weight|reps|intW|predMax|rec20)\b/g, (m) => `<span class="fx-c-${m}">${m}</span>`);
 }
 
 function getVarDisplayVal(varName, core) {
+  if (varName === 'bw') return `${state.bw}kg`;
   if (varName === 'weight') return `${state.weight}kg`;
   if (varName === 'reps') return `${state.reps}`;
   if (varName === 'intW') return `${core.intW.toFixed(1)}kg`;
@@ -2142,10 +2143,10 @@ function applyVarTraces(vars) {
     if (v === 'reps') document.querySelector('[data-drag="reps"]')?.classList.add('fx-trace-reps');
     if (v === 'intW') {
       document.querySelector('[data-drag="bwp"]')?.classList.add('fx-trace-intW');
-      document.querySelector('[data-drag="bw"]')?.classList.add('fx-trace-intW');
+      document.querySelector('[data-drag="bw"]')?.classList.add('fx-trace-bw');
     }
     if (v === 'predMax') {
-      const activePred = state.reps <= 14 ? '#pred-col-14' : '#pred-col-20';
+      const activePred = state.reps <= (state.ranges?.heavyMax ?? 14) ? '#pred-col-14' : '#pred-col-20';
       document.querySelector(activePred)?.classList.add('fx-trace-predMax');
     }
     if (v === 'rec20') {

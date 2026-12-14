@@ -308,38 +308,40 @@ body[data-hand="left"] .tabbar {
   color: var(--muted);
 }
 
-/* Variable Trace Palette (Light + Dark readable) */
-.fx-c-weight { color: #2563eb; }
-.fx-c-reps   { color: #059669; }
-.fx-c-intW   { color: #d97706; }
-.fx-c-predMax,
-.fx-c-rec20  { color: #7c3aed; }
+/* Variable Trace Palette — every variable has its own unique color */
+.fx-c-bw      { color: #0d9488; }
+.fx-c-weight  { color: #2563eb; }
+.fx-c-reps    { color: #059669; }
+.fx-c-intW    { color: #d97706; }
+.fx-c-predMax { color: #7c3aed; }
+.fx-c-rec20   { color: #db2777; }
 
-body.dark .fx-c-weight { color: #60a5fa; }
-body.dark .fx-c-reps   { color: #34d399; }
-body.dark .fx-c-intW   { color: #fbbf24; }
-body.dark .fx-c-predMax,
-body.dark .fx-c-rec20  { color: #a78bfa; }
+body.dark .fx-c-bw      { color: #2dd4bf; }
+body.dark .fx-c-weight  { color: #60a5fa; }
+body.dark .fx-c-reps    { color: #34d399; }
+body.dark .fx-c-intW    { color: #fbbf24; }
+body.dark .fx-c-predMax { color: #a78bfa; }
+body.dark .fx-c-rec20   { color: #f472b6; }
 
-/* Highlighted inputs during F4 Variable Tracing */
-.fx-trace-weight { box-shadow: 0 0 0 2px #2563eb !important; border-color: #2563eb !important; position: relative; }
-.fx-trace-reps   { box-shadow: 0 0 0 2px #059669 !important; border-color: #059669 !important; position: relative; }
-.fx-trace-intW   { box-shadow: 0 0 0 2px #d97706 !important; border-color: #d97706 !important; position: relative; }
-.fx-trace-predMax,
-.fx-trace-rec20  { box-shadow: 0 0 0 2px #7c3aed !important; border-color: #7c3aed !important; position: relative; }
+/* Highlighted inputs during F4 Variable Tracing (unique color per variable) */
+.fx-trace-bw      { box-shadow: 0 0 0 2px #0d9488 !important; border-color: #0d9488 !important; position: relative; }
+.fx-trace-weight  { box-shadow: 0 0 0 2px #2563eb !important; border-color: #2563eb !important; position: relative; }
+.fx-trace-reps    { box-shadow: 0 0 0 2px #059669 !important; border-color: #059669 !important; position: relative; }
+.fx-trace-intW    { box-shadow: 0 0 0 2px #d97706 !important; border-color: #d97706 !important; position: relative; }
+.fx-trace-predMax { box-shadow: 0 0 0 2px #7c3aed !important; border-color: #7c3aed !important; position: relative; }
+.fx-trace-rec20   { box-shadow: 0 0 0 2px #db2777 !important; border-color: #db2777 !important; position: relative; }
 
-body.dark .fx-trace-weight { box-shadow: 0 0 0 2px #60a5fa !important; border-color: #60a5fa !important; }
-body.dark .fx-trace-reps   { box-shadow: 0 0 0 2px #34d399 !important; border-color: #34d399 !important; }
-body.dark .fx-trace-intW   { box-shadow: 0 0 0 2px #fbbf24 !important; border-color: #fbbf24 !important; }
-body.dark .fx-trace-predMax,
-body.dark .fx-trace-rec20  { box-shadow: 0 0 0 2px #a78bfa !important; border-color: #a78bfa !important; }
+body.dark .fx-trace-bw      { box-shadow: 0 0 0 2px #2dd4bf !important; border-color: #2dd4bf !important; }
+body.dark .fx-trace-weight  { box-shadow: 0 0 0 2px #60a5fa !important; border-color: #60a5fa !important; }
+body.dark .fx-trace-reps    { box-shadow: 0 0 0 2px #34d399 !important; border-color: #34d399 !important; }
+body.dark .fx-trace-intW    { box-shadow: 0 0 0 2px #fbbf24 !important; border-color: #fbbf24 !important; }
+body.dark .fx-trace-predMax { box-shadow: 0 0 0 2px #a78bfa !important; border-color: #a78bfa !important; }
+body.dark .fx-trace-rec20   { box-shadow: 0 0 0 2px #f472b6 !important; border-color: #f472b6 !important; }
 
-/* Clear visual distinction in fx mode: Raw Inputs (var) vs Function Outputs (ƒ) */
+/* Clear visual distinction in fx mode: Raw Inputs (unique var colors) vs Function Outputs (ƒ) */
 body.fx-mode .drag-pill {
   position: relative;
   border-style: solid;
-  border-color: rgba(37, 99, 235, 0.35);
-  background: rgba(37, 99, 235, 0.05);
 }
 
 body.fx-mode .drag-pill::after {
@@ -350,7 +352,6 @@ body.fx-mode .drag-pill::after {
   font-family: 'JetBrains Mono', monospace;
   font-size: 8.5px;
   font-weight: 700;
-  color: #2563eb;
   background: var(--bg);
   padding: 0 3px;
   border-radius: 3px;
@@ -358,9 +359,19 @@ body.fx-mode .drag-pill::after {
   pointer-events: none;
 }
 
-body.dark.fx-mode .drag-pill::after {
-  color: #60a5fa;
-}
+body.fx-mode .drag-pill[data-drag="bw"]     { border-color: rgba(13, 148, 136, 0.45); background: rgba(13, 148, 136, 0.05); }
+body.fx-mode .drag-pill[data-drag="bw"]::after     { color: #0d9488; }
+body.fx-mode .drag-pill[data-drag="weight"] { border-color: rgba(37, 99, 235, 0.45); background: rgba(37, 99, 235, 0.05); }
+body.fx-mode .drag-pill[data-drag="weight"]::after { color: #2563eb; }
+body.fx-mode .drag-pill[data-drag="reps"]   { border-color: rgba(5, 150, 105, 0.45); background: rgba(5, 150, 105, 0.05); }
+body.fx-mode .drag-pill[data-drag="reps"]::after   { color: #059669; }
+body.fx-mode .drag-pill[data-drag="bwp"]    { border-color: rgba(217, 119, 6, 0.45); background: rgba(217, 119, 6, 0.05); }
+body.fx-mode .drag-pill[data-drag="bwp"]::after    { color: #d97706; }
+
+body.dark.fx-mode .drag-pill[data-drag="bw"]::after     { color: #2dd4bf; }
+body.dark.fx-mode .drag-pill[data-drag="weight"]::after { color: #60a5fa; }
+body.dark.fx-mode .drag-pill[data-drag="reps"]::after   { color: #34d399; }
+body.dark.fx-mode .drag-pill[data-drag="bwp"]::after    { color: #fbbf24; }
 
 body.fx-mode [data-fx-fn] {
   cursor: pointer;
