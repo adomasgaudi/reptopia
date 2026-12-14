@@ -13,9 +13,9 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.27',
+  app: 'v.app.1214.28',
   dial: 'v.dial.3.0',
-  presets: 'v.presets.1.1',
+  presets: 'v.presets.1.2',
   calc: 'v.calc.2.0',
   diagrams: 'v.diagrams.1.0',
   formulas: 'v.formulas.2.2',
@@ -102,7 +102,7 @@ function loadState() {
     const seen = isStandalone || Boolean(p.seenStart);
     const validPages = ['start', 'calc', 'group', 'benchmarks'];
     const rawPage = seen && p.page === 'start' ? 'calc' : (p.page || (seen ? 'calc' : 'start'));
-    const validModes = ['reptopia', 'table'];
+    const validModes = ['reptopia', 'graph'];
     const savedFns = Array.isArray(p.namedFunctions) ? p.namedFunctions : structuredClone(DEFAULT_NAMED_FUNCTIONS);
     // Ensure any newly added built-in named functions appear automatically
     for (const def of DEFAULT_NAMED_FUNCTIONS) {
@@ -409,20 +409,23 @@ function renderCalc(core) {
 
   renderMiniChart(env, intW, activeMax, rec20);
 
-  // Mode B: % Table (uses editable PCT_WEIGHT)
-  document.getElementById('out-pct-table').innerHTML = `
-    <thead><tr><th>%</th><th class="num">kg</th><th class="num">BPreps</th><th class="num">BPreps95</th></tr></thead>
-    <tbody>
-      ${PERCENTAGE_TABLE_ROWS.map((r) => {
-        const kg = env.PCT_WEIGHT(r.pct, intW, activeMax);
-        return `<tr>
-          <td class="mono muted">${r.pct}</td>
-          <td class="num mono" data-fx-id="pct-${r.pct}" data-fx-fn="PCT_WEIGHT" data-fx-call="PCT_WEIGHT(${r.pct}, intW, predMax)" data-fx-vars="intW,predMax"><strong>${fmtKg(kg, 0)}</strong></td>
-          <td class="num mono">${r.bpReps < 10 ? r.bpReps.toFixed(1) : Math.round(r.bpReps)}</td>
-          <td class="num mono muted">${r.bpReps95 === null ? '—' : r.bpReps95 < 10 ? r.bpReps95.toFixed(1) : Math.round(r.bpReps95)}</td>
-        </tr>`;
-      }).join('')}
-    </tbody>`;
+  // Mode B (% Table removed — guarded if present)
+  const pctTbl = document.getElementById('out-pct-table');
+  if (pctTbl) {
+    pctTbl.innerHTML = `
+      <thead><tr><th>%</th><th class="num">kg</th><th class="num">BPreps</th><th class="num">BPreps95</th></tr></thead>
+      <tbody>
+        ${PERCENTAGE_TABLE_ROWS.map((r) => {
+          const kg = env.PCT_WEIGHT(r.pct, intW, activeMax);
+          return `<tr>
+            <td class="mono muted">${r.pct}</td>
+            <td class="num mono" data-fx-id="pct-${r.pct}" data-fx-fn="PCT_WEIGHT" data-fx-call="PCT_WEIGHT(${r.pct}, intW, predMax)" data-fx-vars="intW,predMax"><strong>${fmtKg(kg, 0)}</strong></td>
+            <td class="num mono">${r.bpReps < 10 ? r.bpReps.toFixed(1) : Math.round(r.bpReps)}</td>
+            <td class="num mono muted">${r.bpReps95 === null ? '—' : r.bpReps95 < 10 ? r.bpReps95.toFixed(1) : Math.round(r.bpReps95)}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>`;
+  }
   renderBpChart('bpChartInline', env, intW, activeMax);
 
   // Mode C: Group Reps
@@ -953,7 +956,8 @@ function syncUI() {
   document.getElementById('in-ease').value = state.ease;
   document.getElementById('in-addition').value = state.addition;
   document.getElementById('in-custommax').value = state.customMax;
-  document.getElementById('in-table-custom').value = state.customMax;
+  const tblCustom = document.getElementById('in-table-custom');
+  if (tblCustom) tblCustom.value = state.customMax;
   document.getElementById('in-benchmark').value = state.benchmark;
   document.getElementById('in-g-start').value = state.group.start;
   document.getElementById('in-g-step').value = state.group.step;
@@ -1279,12 +1283,13 @@ bindNum('in-g-fixed', (v) => (state.group.fixedTop = v));
 const syncCustomMax = (e) => {
   state.customMax = e.target.value.trim() === '' ? '' : Number(e.target.value);
   document.getElementById('in-custommax').value = state.customMax;
-  document.getElementById('in-table-custom').value = state.customMax;
+  const tblCustom = document.getElementById('in-table-custom');
+  if (tblCustom) tblCustom.value = state.customMax;
   save();
   renderAll(true);
 };
 document.getElementById('in-custommax').addEventListener('input', syncCustomMax);
-document.getElementById('in-table-custom').addEventListener('input', syncCustomMax);
+document.getElementById('in-table-custom')?.addEventListener('input', syncCustomMax);
 
 document.getElementById('in-curve').addEventListener('change', (e) => {
   state.curve = e.target.value;
