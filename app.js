@@ -13,8 +13,8 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.11',
-  dial: 'v.dial.2.0',
+  app: 'v.app.1214.12',
+  dial: 'v.dial.2.1',
   presets: 'v.presets.1.0',
   calc: 'v.calc.1.0',
   diagrams: 'v.diagrams.1.0',
@@ -1238,7 +1238,7 @@ const dragHud = document.getElementById('dragHud');
 function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, halfWin, zoom, rect) {
   const cfg = DRAG_CFG[key];
   const core = getCore();
-  const left = Math.max(10, Math.min(window.innerWidth - 286, rect.left + rect.width / 2 - 138));
+  const left = Math.max(10, Math.min(window.innerWidth - 302, rect.left + rect.width / 2 - 146));
   const top = Math.max(10, rect.top - 102);
 
   // Build candidate ticks, always prioritizing the current value first, with strict anti-overlap (>=15% spacing)
@@ -1308,18 +1308,17 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
   dragHud.style.top = `${top}px`;
   dragHud.innerHTML = `
     <div class="hud-top">
-      <div style="display:flex;align-items:center;gap:6px;">
-        <span class="hud-val mono">${valStr}${cfg.unit ? ' ' + cfg.unit : ''}</span>
-        ${statusBadge}
-        ${zoomTag}
-      </div>
-      <span class="hud-1rm mono">1RM ${fmtKg(core.activeMax)} ${state.devMode ? `<span class="dev-ver">${COMPONENT_VERSIONS.dial}</span>` : ''}</span>
+      <div class="hud-val mono">${valStr}${cfg.unit ? ' ' + cfg.unit : ''}</div>
+      <div class="hud-slot-snap">${statusBadge}</div>
+      <div class="hud-delta mono">${zoom > 1.2 ? zoom.toFixed(1) + '×' : ''}</div>
+      <div class="hud-1rm mono">1RM ${fmt(core.activeMax, 1)}</div>
     </div>
     <div class="hud-ruler">
       ${minorTicks}
       ${ticks}
       <div class="hud-needle"></div>
     </div>
+    <div class="hud-foot">${state.devMode ? `<span class="dev-ver mono">${COMPONENT_VERSIONS.dial}</span>` : ''}</div>
   `;
   dragHud.classList.remove('hidden');
 }
