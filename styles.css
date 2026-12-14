@@ -70,8 +70,9 @@ code {
   border-radius: 3px;
 }
 
-/* Mobile-first pure white canvas with vertical left rail lines */
+/* Mobile-first canvas with vertical left rail lines + ergonomic width & one-handed docking */
 .app {
+  width: var(--app-width, 100%);
   max-width: 440px;
   min-height: 100vh;
   margin: 0 auto;
@@ -80,6 +81,39 @@ code {
   position: relative;
   border-left: 1px solid var(--line);
   border-right: 1px solid var(--line);
+  transition: width 0.16s ease, margin 0.16s ease;
+}
+
+body[data-hand="right"] .app {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+body[data-hand="left"] .app {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+body[data-hand="left"] .top-settings-dock {
+  justify-content: flex-start;
+}
+
+body[data-hand="right"] .tabbar {
+  left: auto;
+  right: 0;
+  transform: none;
+  width: var(--app-width, 100%);
+}
+
+body[data-hand="left"] .tabbar {
+  left: 0;
+  right: auto;
+  transform: none;
+  width: var(--app-width, 100%);
+}
+
+.top-block {
+  padding: calc(16px + var(--top-drop, 0px)) 16px 12px;
 }
 
 .v-rail {
@@ -319,7 +353,7 @@ input[type="number"] { -moz-appearance: textfield; }
 }
 
 /* ==================== MAIN CALC (ULTRA-MINIMALISTIC VERTICAL FLOW) ==================== */
-.top-block {
+.top-block-unused {
   padding: 20px 16px 12px;
 }
 
@@ -1331,12 +1365,99 @@ input[type="number"] { -moz-appearance: textfield; }
 }
 
 /* Minimal Bottom Tab Bar */
+/* Ergonomic Setup Controls on Start Page & Settings */
+.ergo-card {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  background: var(--surface);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.ergo-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ergo-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+}
+
+.ergo-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ergo-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.hand-pill {
+  border: none;
+  background: var(--bg);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 7px 6px;
+  cursor: pointer;
+}
+
+.hand-pill.active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.ergo-slider {
+  width: 100%;
+  accent-color: var(--red);
+  cursor: pointer;
+}
+
+.ergo-slider.sm {
+  width: 112px;
+}
+
+.start-install-drawer {
+  width: 100%;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  text-align: left;
+}
+
+.start-install-drawer summary {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+  text-align: center;
+}
+
+.start-install-body {
+  margin-top: 12px;
+}
+
 .tabbar {
   position: fixed;
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 100%;
+  width: var(--app-width, 100%);
   max-width: 440px;
   background: var(--tab-bg);
   backdrop-filter: blur(8px);

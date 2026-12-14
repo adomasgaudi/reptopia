@@ -24,6 +24,9 @@ const DEFAULT_STATE = {
   showTutorials: true,
   tutVoice: 'teddy',
   theme: 'light',
+  handMode: 'center',
+  screenWidth: 100,
+  topDrop: 0,
   bw: 74,
   weight: 100,
   reps: 5,
@@ -744,9 +747,24 @@ function syncUI() {
   document.getElementById('in-show-tuts').checked = Boolean(state.showTutorials);
   document.getElementById('in-tut-voice').value = state.tutVoice || 'teddy';
   document.documentElement.dataset.theme = state.theme || 'light';
+  document.body.dataset.hand = state.handMode || 'center';
+  document.documentElement.style.setProperty('--app-width', `${state.screenWidth || 100}%`);
+  document.documentElement.style.setProperty('--top-drop', `${state.topDrop || 0}px`);
+
+  document.getElementById('in-screen-width').value = state.screenWidth || 100;
+  document.getElementById('in-set-width').value = state.screenWidth || 100;
+  document.getElementById('startWidthVal').textContent = `${state.screenWidth || 100}%`;
+  document.getElementById('setWidthVal').textContent = `${state.screenWidth || 100}%`;
+
+  document.getElementById('in-top-drop').value = state.topDrop || 0;
+  document.getElementById('in-set-drop').value = state.topDrop || 0;
+  document.getElementById('startDropVal').textContent = `${state.topDrop || 0} px`;
+  document.getElementById('setDropVal').textContent = `${state.topDrop || 0}px`;
+
   document.body.classList.toggle('hide-tutorials', !state.showTutorials);
   document.querySelectorAll('.v-pill').forEach((b) => b.classList.toggle('active', b.dataset.voice === state.tutVoice));
   document.querySelectorAll('.theme-pill').forEach((b) => b.classList.toggle('active', b.dataset.theme === (state.theme || 'light')));
+  document.querySelectorAll('.hand-pill').forEach((b) => b.classList.toggle('active', b.dataset.hand === (state.handMode || 'center')));
 
   const bwpNames = { 0: 'barbell', 0.2: 'deadlift', 0.6: 'squat', 0.95: 'pull-up', 1: 'bodywt' };
   const hintEl = document.getElementById('bwpHint');
@@ -881,6 +899,33 @@ document.querySelectorAll('.theme-pill').forEach((btn) => {
     syncUI();
   });
 });
+
+document.querySelectorAll('.hand-pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.handMode = btn.dataset.hand;
+    if (state.handMode !== 'center' && state.screenWidth === 100) {
+      state.screenWidth = 86;
+    }
+    save();
+    syncUI();
+  });
+});
+
+const onWidthChange = (e) => {
+  state.screenWidth = Number(e.target.value);
+  save();
+  syncUI();
+};
+document.getElementById('in-screen-width').addEventListener('input', onWidthChange);
+document.getElementById('in-set-width').addEventListener('input', onWidthChange);
+
+const onDropChange = (e) => {
+  state.topDrop = Number(e.target.value);
+  save();
+  syncUI();
+};
+document.getElementById('in-top-drop').addEventListener('input', onDropChange);
+document.getElementById('in-set-drop').addEventListener('input', onDropChange);
 
 // ==================== CONTEXTUAL TUTORIALS + 2-VOICE NARRATION ====================
 const TUTORIALS = {
