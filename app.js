@@ -13,12 +13,12 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.24',
+  app: 'v.app.1214.25',
   dial: 'v.dial.2.7',
   presets: 'v.presets.1.1',
   calc: 'v.calc.2.0',
   diagrams: 'v.diagrams.1.0',
-  formulas: 'v.formulas.2.0',
+  formulas: 'v.formulas.2.1',
   groups: 'v.groups.1.0',
   levels: 'v.levels.1.0',
   tutorials: 'v.tut.2.0',
@@ -371,12 +371,13 @@ function renderCalc(core) {
           ? fmtKg(displayW)
           : `<span class="cell-err" title="Impossible value for ${solved.fn}">Err</span>`;
         const delBtn = row.custom ? `<button type="button" class="uni-del" data-del-row="${row.id}" aria-label="Remove row">×</button>` : '';
+        const bpAttrs = bpStr ? ` data-fx-id="bp-${row.id}" data-fx-fn="MAX_REPS_BP" data-fx-call="MAX_REPS_BP(w, intW, predMax)" data-fx-vars="intW,predMax"` : '';
         return `
           <div class="uni-row" data-row-id="${row.id}">
             <div class="uni-rm uni-cell-edit" data-edit-cell="rm" data-row-id="${row.id}">${rmHtml}</div>
             <div class="uni-zone"><span>${row.zone || ''}</span><span class="uni-fn-tag mono">${solved.fn}</span></div>
             <div class="uni-w uni-cell-edit mono" data-edit-cell="w" data-row-id="${row.id}" data-fx-id="uni-${row.id}" data-fx-fn="${solved.fn}" data-fx-call="${solved.call}" data-fx-vars="${solved.vars}">${wHtml}</div>
-            <div class="uni-bp mono">${bpStr}${delBtn}</div>
+            <div class="uni-bp mono"${bpAttrs}>${bpStr}${delBtn}</div>
           </div>`;
       })
       .join('');
@@ -2164,9 +2165,9 @@ function refreshFxBar(core) {
 
   const el = fxSelectedId ? document.querySelector(`[data-fx-id="${fxSelectedId}"]`) : null;
   if (!el) {
-    fxBarExpr.textContent = 'Tap any calculated number to trace its formula';
+    fxBarExpr.textContent = 'Tap any ƒ result to trace its formula';
     fxBarVal.textContent = '';
-    fxBarVars.innerHTML = '';
+    fxBarVars.innerHTML = `<span class="fx-legend"><span class="fx-leg-var">var</span> raw input <span class="fx-leg-fn">ƒ</span> computed function</span>`;
     btnFxEdit.classList.add('hidden');
     fxBarEditor.classList.add('hidden');
     return;
@@ -2201,12 +2202,9 @@ function setFxMode(on) {
   document.querySelectorAll('#fxSwitch .fx-sw-btn').forEach((b) =>
     b.classList.toggle('active', (b.dataset.fxMode === 'fx') === fxMode)
   );
-  if (fxMode && !fxSelectedId) {
-    fxSelectedId = state.reps <= 14 ? 'rec14' : 'rec20';
-  }
-  if (!fxMode) {
-    fxBarEditor.classList.add('hidden');
-  }
+  // Never auto-select a function when toggling fx on; let the user see inputs vs outputs first
+  fxSelectedId = null;
+  fxBarEditor.classList.add('hidden');
   refreshFxBar(getCore());
 }
 
@@ -2219,7 +2217,7 @@ document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-fx-fn]');
   if (!target) return;
   e.preventDefault();
-  fxSelectedId = target.dataset.fxId;
+  fxSelectedId = fxSelectedId === target.dataset.fxId ? null : target.dataset.fxId;
   fxBarEditor.classList.add('hidden');
   refreshFxBar(getCore());
 });
