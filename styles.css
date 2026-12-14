@@ -252,39 +252,229 @@ input[type="number"] { -moz-appearance: textfield; }
 
 .bw-val {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
+  gap: 8px;
   margin-bottom: 14px;
 }
 
-.rec-hdr {
-  text-align: center;
-  font-size: 15px;
-  font-weight: 700;
-  color: #555555;
-  margin-bottom: 8px;
+.lift-presets {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.lift-pill {
+  border: 1px solid var(--line);
+  background: #fafafa;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.lift-pill.active,
+.lift-pill:hover {
+  border-color: var(--red-line);
+  background: var(--red-soft);
+  color: var(--red);
 }
 
 .rec-rows {
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  row-gap: 6px;
-  column-gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+  margin: 0 auto 6px;
+}
+
+.rec-row {
+  display: flex;
   align-items: center;
-  max-width: 250px;
-  margin: 0 auto 10px;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .rec-lbl {
   font-size: 13.5px;
   font-weight: 600;
-  color: #888888;
+  color: #666666;
 }
 
-.rec-in-wrap {
+.bwp-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--subtle);
+  margin-left: 4px;
+}
+
+.ctrl-group {
   display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Generous thumb-friendly 36x36 steppers */
+.step-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #fafafa;
+  color: #555555;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 17px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.step-btn:hover,
+.step-btn:active {
+  border-color: var(--red-line);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+/* Clear, minimalistic draggable & tappable red pill */
+.drag-pill {
+  min-width: 96px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--red-line);
+  background: var(--red-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.drag-pill.big {
+  min-width: 108px;
+  height: 40px;
+}
+
+.drag-pill:hover,
+.drag-pill.dragging {
+  border-color: var(--red);
+  box-shadow: 0 0 0 2px rgba(178, 31, 31, 0.12);
+}
+
+.drag-pill .red-in {
+  border-bottom: none;
+  pointer-events: none;
+  width: 56px;
+  text-align: center;
+}
+
+.drag-pill .red-in.editing {
+  pointer-events: auto;
+}
+
+.drag-cue {
+  text-align: center;
+  font-size: 11px;
+  color: var(--subtle);
+  margin: 4px 0 12px;
+}
+
+/* Floating Magnetic Drag-to-Aim HUD */
+.drag-hud {
+  position: fixed;
+  z-index: 999;
+  pointer-events: none;
+  width: 276px;
+  background: #ffffff;
+  border: 1px solid #d5d9e2;
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  padding: 10px 12px;
+}
+
+.hud-top {
+  display: flex;
   align-items: baseline;
-  justify-content: flex-end;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.hud-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--red);
+}
+
+.hud-1rm {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hud-ruler {
+  position: relative;
+  height: 36px;
+  background: #fafafa;
+  border: 1px solid #eceef2;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.hud-needle {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--red);
+  transform: translateX(-50%);
+}
+
+.hud-tick {
+  position: absolute;
+  bottom: 2px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hud-tick span {
+  font-size: 9.5px;
+  color: #888;
+  line-height: 1;
+}
+
+.hud-tick i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #bbb;
+  margin: 3px 0 2px;
+  display: block;
+}
+
+.hud-tick.locked span {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.hud-tick.locked i {
+  background: var(--red);
+  transform: scale(1.4);
 }
 
 .chip-row {

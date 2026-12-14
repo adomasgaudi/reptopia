@@ -734,7 +734,11 @@ function syncUI() {
   document.getElementById('in-g-fixed').value = state.group.fixedTop;
   document.getElementById('in-scratch').value = state.scratchExpr;
 
-  document.querySelectorAll('#bwpChips .preset-chip').forEach((c) => {
+  const bwpNames = { 0: 'barbell', 0.2: 'deadlift', 0.6: 'squat', 0.95: 'pull-up', 1: 'bodywt' };
+  const hintEl = document.getElementById('bwpHint');
+  if (hintEl) hintEl.textContent = bwpNames[state.bwp] || `${Math.round(state.bwp * 100)}% BW`;
+
+  document.querySelectorAll('#liftPresets .lift-pill').forEach((c) => {
     c.classList.toggle('active', Math.abs(Number(c.dataset.bwp) - state.bwp) < 1e-6);
   });
 
@@ -886,7 +890,7 @@ document.getElementById('btn-reset-formulas').addEventListener('click', () => {
   renderAll(true);
 });
 
-document.querySelectorAll('#bwpChips .preset-chip').forEach((btn) =>
+document.querySelectorAll('#liftPresets .lift-pill').forEach((btn) =>
   btn.addEventListener('click', () => {
     state.bwp = Number(btn.dataset.bwp);
     if (btn.dataset.curve) state.curve = btn.dataset.curve;
@@ -894,6 +898,124 @@ document.querySelectorAll('#bwpChips .preset-chip').forEach((btn) =>
     renderAll();
   })
 );
+
+// Thumb-sized − / + stepper buttons
+document.querySelectorAll('[data-nudge]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.nudge;
+    const delta = Number(btn.dataset.delta);
+    if (key === 'bw') state.bw = Math.max(20, +(state.bw + delta).toFixed(1));
+    if (key === 'weight') state.weight = +(state.weight + delta).toFixed(1);
+    if (key === 'reps') state.reps = Math.max(1, +(state.reps + delta).toFixed(1));
+    if (key === 'bwp') state.bwp = Math.max(0, Math.min(1.5, +(state.bwp + delta).toFixed(2)));
+    save();
+    renderAll();
+  });
+});
+
+// Magnetic Drag-to-Aim Ruler + Live 1RM HUD for red pills (tap to type custom)
+const DRAG_CFG = {
+  bw: { id: 'in-bw', unit: 'kg', min: 30, max: 180, step: 1, span: 60, halfWin: 20, snaps: [50, 60, 70, 75, 80, 85, 90, 100, 110], tol: 1.5 },
+  weight: { id: 'in-weight', unit: 'kg', min: -60, max: 260, step: 2.5, span: 120, halfWin: 32, snaps: [0, 20, 40, 60, 80, 90, 100, 120, 140, 160, 180, 200], tol: 3.2 },
+  reps: { id: 'in-reps', unit: '', min: 1, max: 40, step: 1, span: 24, halfWin: 8, snaps: [1, 3, 5, 8, 10, 12, 15, 20, 25, 30], tol: 0.65 },
+  bwp: { id: 'in-bwp', unit: '', min: 0, max: 1, step: 0.05, span: 1.0, halfWin: 0.42, snaps: [0, 0.2, 0.6, 0.95, 1], tol: 0.045, labels: { 0: 'bar', 0.2: 'dl', 0.6: 'sq', 0.95: 'pull', 1: 'bw' } },
+};
+
+const dragHud = document.getElementById('dragHud');
+
+function showDragHud(key, val, snapped, rect) {
+  const cfg = DRAG_CFG[key];
+  const core = getCore();
+  const left = Math.max(10, Math.min(window.innerWidth - 286, rect.left + rect.width / 2 - 138));
+  const top = Math.max(10, rect.top - 98);
+
+  const ticks = cfg.snaps
+    .map((s) => {
+      const pct = 50 + ((s - val) / (cfg.halfWin * 2)) * 100;
+      if (pct < 4 || pct > 96) return '';
+      const locked = snapped === s;
+      return `<div class="hud-tick ${locked ? 'locked' : ''}" style="left:${pct}%">
+        <span class="mono">${cfg.labels?.[s] || s}</span><i></i>
+      </div>`;
+    })
+    .join('');
+
+  const valStr = key === 'bwp' ? val.toFixed(2) : (val % 1 === 0 ? String(val) : val.toFixed(1));
+  dragHud.style.left = `${left}px`;
+  dragHud.style.top = `${top}px`;
+  dragHud.innerHTML = `
+    <div class="hud-top">
+      <span class="hud-val mono">${valStr}${cfg.unit ? ' ' + cfg.unit : ''}</span>
+      <span class="hud-1rm mono">→ 1RM ${fmtKg(core.activeMax)}</span>
+    </div>
+    <div class="hud-ruler">
+      ${ticks}
+      <div class="hud-needle"></div>
+    </div>
+  `;
+  dragHud.classList.remove('hidden');
+}
+
+document.querySelectorAll('[data-drag]').forEach((pill) => {
+  pill.addEventListener('pointerdown', (e) => {
+    const key = pill.dataset.drag;
+    const cfg = DRAG_CFG[key];
+    const inp = document.getElementById(cfg.id);
+    if (document.activeElement === inp) return;
+
+    const startX = e.clientX;
+    const startVal = state[key];
+    let dragged = false;
+    pill.setPointerCapture(e.pointerId);
+
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX;
+      if (!dragged && Math.abs(dx) < 5) return;
+      dragged = true;
+      pill.classList.add('dragging');
+
+      const raw = Math.max(cfg.min, Math.min(cfg.max, startVal + (dx / 180) * cfg.span));
+      let snapped = null, best = null, bestDist = Infinity;
+      for (const s of cfg.snaps) {
+        const d = Math.abs(raw - s);
+        if (d < bestDist) { bestDist = d; best = s; }
+      }
+      let nextVal;
+      if (bestDist <= cfg.tol) {
+        nextVal = best;
+        snapped = best;
+      } else {
+        nextVal = +(Math.round(raw / cfg.step) * cfg.step).toFixed(2);
+      }
+
+      state[key] = Math.max(cfg.min, Math.min(cfg.max, nextVal));
+      save();
+      renderAll();
+      showDragHud(key, state[key], snapped, pill.getBoundingClientRect());
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      pill.classList.remove('dragging');
+      dragHud.classList.add('hidden');
+
+      if (!dragged) {
+        inp.classList.add('editing');
+        inp.focus();
+        inp.select();
+        const done = () => {
+          inp.classList.remove('editing');
+          inp.removeEventListener('blur', done);
+        };
+        inp.addEventListener('blur', done);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  });
+});
 
 document.querySelectorAll('.tab-item').forEach((btn) =>
   btn.addEventListener('click', () => {

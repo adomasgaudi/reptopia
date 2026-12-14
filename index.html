@@ -57,46 +57,70 @@
           </div>
 
           <button id="btn-enter-app" class="enter-btn" type="button">Open Calculator</button>
-          <div class="ver-tag mono">v.app.1214.1</div>
+          <div class="ver-tag mono">v.app.1214.2</div>
         </div>
       </main>
 
       <!-- ==================== PAGE 1: MINIMALISTIC CALCULATOR ==================== -->
       <main id="page-calc" class="page">
-        <!-- Top Vertical Inputs (Matching User's Screenshot) -->
+        <!-- Top Vertical Inputs -->
         <section class="top-block">
           <div class="bw-hdr">Body weight (kg)</div>
           <div class="bw-val">
-            <input id="in-bw" class="red-in big" type="number" step="0.5" inputmode="decimal" value="74" aria-label="Body weight kg" />
-            <span class="red-unit big">kg</span>
+            <button type="button" class="step-btn" data-nudge="bw" data-delta="-1" aria-label="Decrease body weight">−</button>
+            <div class="drag-pill big" data-drag="bw">
+              <input id="in-bw" class="red-in big" type="number" step="0.5" inputmode="decimal" value="74" aria-label="Body weight kg" />
+              <span class="red-unit big">kg</span>
+            </div>
+            <button type="button" class="step-btn" data-nudge="bw" data-delta="1" aria-label="Increase body weight">+</button>
           </div>
 
-          <div class="rec-hdr">Record Lift</div>
+          <!-- Exercise Preset Strip -->
+          <div class="lift-presets" id="liftPresets" role="group" aria-label="Exercise presets">
+            <button type="button" class="lift-pill" data-bwp="0" data-curve="B50">Bench</button>
+            <button type="button" class="lift-pill" data-bwp="0.6" data-curve="L50">Squat</button>
+            <button type="button" class="lift-pill" data-bwp="0.2" data-curve="L50">Deadlift</button>
+            <button type="button" class="lift-pill" data-bwp="0.95" data-curve="B50">Pull-up</button>
+            <button type="button" class="lift-pill" data-bwp="1" data-curve="B50">BW Dip</button>
+          </div>
+
           <div class="rec-rows">
-            <label class="rec-lbl" for="in-weight">Weight</label>
-            <div class="rec-in-wrap">
-              <input id="in-weight" class="red-in med" type="number" step="0.5" inputmode="decimal" value="100" />
-              <span class="red-unit med">kg</span>
+            <div class="rec-row">
+              <label class="rec-lbl" for="in-weight">Weight</label>
+              <div class="ctrl-group">
+                <button type="button" class="step-btn" data-nudge="weight" data-delta="-2.5" aria-label="Decrease weight">−</button>
+                <div class="drag-pill" data-drag="weight">
+                  <input id="in-weight" class="red-in med" type="number" step="0.5" inputmode="decimal" value="100" />
+                  <span class="red-unit med">kg</span>
+                </div>
+                <button type="button" class="step-btn" data-nudge="weight" data-delta="2.5" aria-label="Increase weight">+</button>
+              </div>
             </div>
 
-            <label class="rec-lbl" for="in-reps">Reps</label>
-            <div class="rec-in-wrap">
-              <input id="in-reps" class="red-in med" type="number" step="0.5" min="1" inputmode="decimal" value="5" />
+            <div class="rec-row">
+              <label class="rec-lbl" for="in-reps">Reps</label>
+              <div class="ctrl-group">
+                <button type="button" class="step-btn" data-nudge="reps" data-delta="-1" aria-label="Decrease reps">−</button>
+                <div class="drag-pill" data-drag="reps">
+                  <input id="in-reps" class="red-in med" type="number" step="0.5" min="1" inputmode="decimal" value="5" />
+                </div>
+                <button type="button" class="step-btn" data-nudge="reps" data-delta="1" aria-label="Increase reps">+</button>
+              </div>
             </div>
 
-            <label class="rec-lbl" for="in-bwp">Internal W</label>
-            <div class="rec-in-wrap">
-              <input id="in-bwp" class="red-in med" type="number" step="0.05" min="0" inputmode="decimal" value="0" />
+            <div class="rec-row">
+              <label class="rec-lbl" for="in-bwp">Internal W <span id="bwpHint" class="bwp-hint">barbell</span></label>
+              <div class="ctrl-group">
+                <button type="button" class="step-btn" data-nudge="bwp" data-delta="-0.05" aria-label="Decrease internal weight">−</button>
+                <div class="drag-pill" data-drag="bwp">
+                  <input id="in-bwp" class="red-in med" type="number" step="0.05" min="0" inputmode="decimal" value="0" />
+                </div>
+                <button type="button" class="step-btn" data-nudge="bwp" data-delta="0.05" aria-label="Increase internal weight">+</button>
+              </div>
             </div>
           </div>
 
-          <div class="chip-row center" id="bwpChips">
-            <button type="button" class="preset-chip" data-bwp="0" data-curve="B50">0.0</button>
-            <button type="button" class="preset-chip" data-bwp="0.2" data-curve="L50">0.2</button>
-            <button type="button" class="preset-chip" data-bwp="0.6" data-curve="L50">0.6</button>
-            <button type="button" class="preset-chip" data-bwp="0.95" data-curve="B50">0.95</button>
-            <button type="button" class="preset-chip" data-bwp="1" data-curve="B50">1.0</button>
-          </div>
+          <div class="drag-cue">Drag red values to aim &amp; snap · tap to type</div>
 
           <!-- Predicted Max -->
           <div class="pred-grid">
@@ -412,7 +436,7 @@
             <button type="button" id="btn-show-install" class="reset-btn">Install on Phone</button>
             <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
           </div>
-          <div class="ver-tag mono">v.app.1214.1</div>
+          <div class="ver-tag mono">v.app.1214.2</div>
         </div>
       </main>
     </div>
@@ -424,6 +448,9 @@
       <button class="tab-item" data-page="settings" role="tab" aria-selected="false">Settings</button>
     </nav>
   </div>
+
+  <!-- Floating Magnetic Drag-to-Aim Popup -->
+  <div id="dragHud" class="drag-hud hidden" aria-hidden="true"></div>
 
   <script type="module" src="app.js"></script>
 </body>
