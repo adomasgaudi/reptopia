@@ -951,7 +951,9 @@ function stopVoice() {
   }
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   const btn = document.getElementById('btn-tut-speak');
-  if (btn) btn.textContent = 'Play Voice';
+  const st = document.getElementById('tutAudioStatus');
+  if (btn) btn.textContent = 'Replay';
+  if (st) st.textContent = '';
 }
 
 function openTutorial(key) {
@@ -963,6 +965,7 @@ function openTutorial(key) {
   document.getElementById('tutText').textContent = t.text;
   document.getElementById('tutExample').innerHTML = t.example;
   tutModal.classList.remove('hidden');
+  speakTutorial();
 }
 
 function closeTutorial() {
@@ -983,16 +986,18 @@ function speakTutorial() {
   const t = TUTORIALS[currentTutKey];
   if (!t) return;
   const btn = document.getElementById('btn-tut-speak');
+  const st = document.getElementById('tutAudioStatus');
   if (btn.textContent === 'Stop') {
     stopVoice();
     return;
   }
   stopVoice();
   btn.textContent = 'Stop';
+  if (st) st.textContent = 'Playing…';
 
-  // Try optional pre-recorded MP3 (audio/teddy/<key>.mp3 or audio/emma/<key>.mp3) first; fall back to Web Speech API
-  const voiceId = state.tutVoice || 'teddy';
-  const audio = new Audio(`audio/${voiceId}/${currentTutKey}.mp3`);
+  // Plays real Phonon 31M WAV clips (audio/teddy/<key>.wav or audio/delia/<key>.wav)
+  const voiceId = state.tutVoice === 'delia' ? 'delia' : 'teddy';
+  const audio = new Audio(`audio/${voiceId}/${currentTutKey}.wav`);
   currentAudio = audio;
   audio.onended = () => stopVoice();
   audio.onerror = () => {
@@ -1004,7 +1009,6 @@ function speakTutorial() {
     const u = new SpeechSynthesisUtterance(t.voice);
     const chosen = pickSynthVoice(voiceId);
     if (chosen) u.voice = chosen;
-    // Match Teddy (lively brisk 188wpm) vs US_Emma (clear 183wpm)
     u.rate = voiceId === 'teddy' ? 1.08 : 1.0;
     u.pitch = voiceId === 'teddy' ? 0.95 : 1.08;
     u.onend = () => stopVoice();
@@ -1127,47 +1131,47 @@ document.querySelectorAll('[data-nudge]').forEach((btn) => {
   });
 });
 
-// D1 Magnetic Tape Ruler + Wide Default Sweep + Vertical-Distance Precision Zoom (1x -> 12x)
+// D1 Magnetic Tape Ruler + Snappy 2x Coarser Granularity + Vertical-Distance Precision Zoom
 const DRAG_CFG = {
   bw: {
-    id: 'in-bw', unit: 'kg', min: 0, max: 500, step: 1, fine: 0.5, ultra: 0.1,
+    id: 'in-bw', unit: 'kg', step: 2, fine: 1, ultra: 0.5,
     spanFn: (v) => Math.max(80, Math.abs(v) * 1.1),
     baseWinFn: () => 45,
-    snaps: [50, 60, 70, 75, 80, 85, 90, 100, 110, 120], tol: 1.8,
+    snaps: [50, 60, 70, 75, 80, 85, 90, 100, 110, 120], tol: 2.5,
   },
   weight: {
-    id: 'in-weight', unit: 'kg', min: -60, max: 260, step: 5, fine: 1, ultra: 0.5,
+    id: 'in-weight', unit: 'kg', step: 5, fine: 2.5, ultra: 1,
     spanFn: (v) => Math.max(140, Math.abs(v) * 1.8),
     baseWinFn: (span) => Math.max(85, span * 0.55),
-    snaps: [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220], tol: 4.0,
+    snaps: [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220], tol: 6.0,
   },
   reps: {
-    id: 'in-reps', unit: '', min: 1, max: 40, step: 1, fine: 0.5, ultra: 0.5,
+    id: 'in-reps', unit: '', step: 1, fine: 1, ultra: 0.5,
     spanFn: (v) => Math.max(24, Math.abs(v) * 2.2),
     baseWinFn: () => 14,
-    snaps: [1, 3, 5, 8, 10, 12, 15, 20, 25, 30], tol: 0.7,
+    snaps: [1, 3, 5, 8, 10, 12, 15, 20, 25, 30], tol: 1.0,
   },
   bwp: {
-    id: 'in-bwp', unit: '', min: 0, max: 1, step: 0.05, fine: 0.01, ultra: 0.01,
+    id: 'in-bwp', unit: '', step: 0.1, fine: 0.05, ultra: 0.01,
     spanFn: () => 1.1,
     baseWinFn: () => 0.55,
-    snaps: [0, 0.2, 0.6, 0.95, 1], tol: 0.045,
+    snaps: [0, 0.2, 0.6, 0.95, 1], tol: 0.07,
     labels: { 0: 'bar', 0.2: 'dl', 0.6: 'sq', 0.95: 'pull', 1: 'bw' },
   },
 };
 
 const dragHud = document.getElementById('dragHud');
 
-function showDragHud(key, val, startVal, snapped, halfWin, zoom, rect) {
+function showDragHud(key, displayVal, gridVal, startVal, snapped, halfWin, zoom, rect) {
   const cfg = DRAG_CFG[key];
   const core = getCore();
   const left = Math.max(10, Math.min(window.innerWidth - 286, rect.left + rect.width / 2 - 138));
   const top = Math.max(10, rect.top - 102);
 
-  // Render major snap ticks
+  // Ruler grid moves smoothly 1:1 with finger (gridVal = rawVal), while locked snap point lights up
   const ticks = cfg.snaps
     .map((s) => {
-      const pct = 50 + ((s - val) / (halfWin * 2)) * 100;
+      const pct = 50 + ((s - gridVal) / (halfWin * 2)) * 100;
       if (pct < 4 || pct > 96) return '';
       const locked = snapped === s;
       return `<div class="hud-tick ${locked ? 'locked' : ''}" style="left:${pct}%">
@@ -1176,19 +1180,18 @@ function showDragHud(key, val, startVal, snapped, halfWin, zoom, rect) {
     })
     .join('');
 
-  // Render subtle fine tick marks along the zoomed ruler so zoom-in is visually unmistakable
   const fineTickStep = zoom >= 2.2 ? cfg.fine : cfg.step;
   let minorTicks = '';
-  const tStart = Math.ceil((val - halfWin) / fineTickStep) * fineTickStep;
-  for (let t = tStart; t <= val + halfWin; t = +(t + fineTickStep).toFixed(3)) {
-    const pct = 50 + ((t - val) / (halfWin * 2)) * 100;
+  const tStart = Math.ceil((gridVal - halfWin) / fineTickStep) * fineTickStep;
+  for (let t = tStart; t <= gridVal + halfWin; t = +(t + fineTickStep).toFixed(3)) {
+    const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
     if (pct >= 2 && pct <= 98) {
       minorTicks += `<div style="position:absolute;left:${pct}%;bottom:0;width:1px;height:5px;background:#e0e2e7;"></div>`;
     }
   }
 
-  const valStr = key === 'bwp' ? val.toFixed(2) : (val % 1 === 0 ? String(val) : val.toFixed(1));
-  const delta = +(val - startVal).toFixed(2);
+  const valStr = key === 'bwp' ? displayVal.toFixed(2) : (displayVal % 1 === 0 ? String(displayVal) : displayVal.toFixed(1));
+  const delta = +(displayVal - startVal).toFixed(2);
   const deltaStr = delta === 0 ? '0' : (delta > 0 ? `+${delta}` : `${delta}`);
   const statusBadge = snapped !== null
     ? `<span class="hud-snap mono">SNAP ${cfg.labels?.[snapped] || snapped}</span>`
@@ -1246,8 +1249,8 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
 
       rawVal = rawVal - (stepDx / 170) * (effectiveSpan / zoom);
 
-      const activeStep = zoom >= 4.0 ? cfg.ultra : zoom >= 1.8 ? cfg.fine : cfg.step;
-      const activeTol = cfg.tol / zoom;
+      const activeStep = zoom >= 4.0 ? cfg.ultra : zoom >= 2.0 ? cfg.fine : cfg.step;
+      const activeTol = cfg.tol / Math.sqrt(zoom);
       let snapped = null, best = null, bestDist = Infinity;
       for (const s of cfg.snaps) {
         const d = Math.abs(rawVal - s);
@@ -1264,7 +1267,7 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
       state[key] = nextVal;
       save();
       renderAll();
-      showDragHud(key, state[key], startVal, snapped, baseHalfWin / zoom, zoom, pill.getBoundingClientRect());
+      showDragHud(key, state[key], rawVal, startVal, snapped, baseHalfWin / zoom, zoom, pill.getBoundingClientRect());
     };
 
     const onUp = () => {

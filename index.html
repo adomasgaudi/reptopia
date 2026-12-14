@@ -31,7 +31,7 @@
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
           </button>
-          <span class="top-ver mono">v.app.1214.5</span>
+          <span class="top-ver mono">v.app.1214.7</span>
         </div>
       </header>
 
@@ -70,7 +70,7 @@
           </div>
 
           <button id="btn-enter-app" class="enter-btn" type="button">Open Calculator</button>
-          <div class="ver-tag mono">v.app.1214.5</div>
+          <div class="ver-tag mono">v.app.1214.7</div>
         </div>
       </main>
 
@@ -440,8 +440,8 @@
           <div class="set-row">
             <div><strong>Tutorial Voice</strong><span>Choose voice style for spoken examples</span></div>
             <select id="in-tut-voice" class="clean-select">
-              <option value="teddy">Teddy (Brisk Male)</option>
-              <option value="emma">US_Emma (Clear Female)</option>
+              <option value="teddy">Teddy (Phonon 31M)</option>
+              <option value="delia">Delia (Phonon 31M)</option>
             </select>
           </div>
           <div class="set-row">
@@ -499,7 +499,7 @@
           <button type="button" id="btn-show-install" class="reset-btn">Install on Phone</button>
           <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
         </div>
-        <div class="ver-tag mono">v.app.1214.5</div>
+        <div class="ver-tag mono">v.app.1214.7</div>
       </div>
     </div>
   </div>
@@ -515,11 +515,8 @@
         <p id="tutText" class="tut-text"></p>
         <div id="tutExample" class="tut-example"></div>
         <div class="tut-audio-bar">
-          <div class="tut-voice-switch">
-            <button type="button" class="v-pill active" data-voice="teddy">Teddy</button>
-            <button type="button" class="v-pill" data-voice="emma">US_Emma</button>
-          </div>
-          <button type="button" id="btn-tut-speak" class="primary-btn">Play Voice</button>
+          <span id="tutAudioStatus" class="mono muted" style="font-size:11px;">Playing…</span>
+          <button type="button" id="btn-tut-speak" class="fn-mini-btn">Stop</button>
         </div>
       </div>
     </div>

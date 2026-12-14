@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REPTOPIA &mdash; 5 Drag-to-Aim Input Mockups</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root { --background:#f6f7f9; --card:#ffffff; --border:#e6e8ee; --foreground:#111827; --muted-foreground:#6b7280; --secondary:#f3f4f6; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .red-text { color: #b21f1f; }
+    .red-line { border-bottom: 1px dashed rgba(178, 31, 31, 0.35); caret-color: #b21f1f; }
+    .red-line::selection { background: rgba(178, 31, 31, 0.14); color: #b21f1f; }
+    .drag-target { touch-action: none; user-select: none; -webkit-user-select: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-4xl mx-auto space-y-5">
+    <div class="border-b border-[var(--border)] pb-3 flex flex-wrap items-baseline justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">5 Drag-to-Aim Input Mockups (with Snap Popups)</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          <strong>Press &amp; drag</strong> on any red number to summon the aiming popup and feel the magnetic snap points. <strong>Tap once</strong> without dragging to type a custom number.
+        </p>
+      </div>
+      <span class="text-xs mono text-[var(--muted-foreground)]">Mouse &amp; Touch Ready</span>
+    </div>
+
+    <div id="grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+  </div>
+
+  <!-- Global Floating Aiming Popup Layer -->
+  <div id="hud" class="fixed pointer-events-none z-50 hidden"></div>
+
+  <script>
+    const FIELDS = [
+      { key: 'w', label: 'Weight', unit: 'kg', min: 0, max: 220, step: 2.5, fine: 0.5, snaps: [20, 40, 60, 80, 100, 120, 140, 160, 180, 200], snapTol: 3.2 },
+      { key: 'r', label: 'Reps', unit: '', min: 1, max: 30, step: 1, fine: 0.5, snaps: [1, 3, 5, 8, 10, 12, 15, 20], snapTol: 0.65 },
+      { key: 'i', label: 'Internal W', unit: '', min: 0, max: 1, step: 0.05, fine: 0.01, snaps: [0, 0.2, 0.6, 0.95, 1], snapTol: 0.045, snapLabels: { 0: 'bar', 0.2: 'dl', 0.6: 'sq', 0.95: 'pull', 1: 'bw' } },
+    ];
+
+    const state = {
+      1: { w: 90, r: 5, i: 0 },
+      2: { w: 90, r: 5, i: 0 },
+      3: { w: 90, r: 5, i: 0 },
+      4: { w: 90, r: 5, i: 0 },
+      5: { w: 90, r: 5, i: 0 },
+    };
+
+    const fmt = (k, v) => {
+      if (k === 'i') return Number(v).toFixed(2);
+      return Number(v) % 1 === 0 ? String(Math.round(v)) : Number(v).toFixed(1);
+    };
+
+    function est1RM(w, r, bwp) {
+      const intW = bwp * 74;
+      if (r <= 0 || r >= 20) return (100 * (w + intW)) / (Math.exp((r - 177) / -38) - 3) - intW;
+      return (100 * (w + intW) * 0.1112) / (Math.log(20 / r - 1) + 8.65) - intW;
+    }
+
+    function applyMagneticSnap(f, rawVal, forceSnapOnly = false) {
+      let best = null, bestDist = Infinity;
+      for (const s of f.snaps) {
+        const d = Math.abs(rawVal - s);
+        if (d < bestDist) { bestDist = d; best = s; }
+      }
+      if (forceSnapOnly) return { val: best, snapped: best };
+      if (bestDist <= f.snapTol) return { val: best, snapped: best };
+      const stepped = Math.round(rawVal / f.step) * f.step;
+      return { val: Math.max(f.min, Math.min(f.max, +stepped.toFixed(2))), snapped: null };
+    }
+
+    const MOCKUPS = [
+      { id: 1, dir: 'x', title: 'Magnetic Tape Ruler Popup', desc: 'Drag left/right on any red number. A precision sliding tape ruler pops up above with highlighted snap dots that magnetically lock in.' },
+      { id: 2, dir: 'y', title: 'Vertical Thumb Rail + Snap List', desc: 'Drag UP or DOWN (ideal for one-handed phone use). A vertical aiming capsule pops up beside the field with labeled snap points.' },
+      { id: 3, dir: 'xy', title: '3-Gear Speed HUD (Fine / Step / Snap)', desc: 'Drag left/right to change value; slide UP/DOWN while dragging to shift gears between Fine, Normal, and Snap-Only preset jumping.' },
+      { id: 4, dir: 'x', title: 'Aiming Track + Live 1RM Readout', desc: 'Drag left/right to scrub across a full-range snap track while seeing your live predicted 1RM update in real time inside the popup.' },
+      { id: 5, dir: 'x', title: 'Radial Arc Gauge Popup', desc: 'Drag left/right to sweep a crisp minimalist semi-circular SVG dial with snap-point ticks and magnetic lock along the arc.' },
+    ];
+
+    function renderGrid() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = MOCKUPS.map((m) => {
+        const s = state[m.id];
+        const rows = FIELDS.map((f) => `
+          <div class="flex items-center justify-between py-2">
+            <span class="text-sm font-semibold text-[#777]">${f.label}</span>
+            <div class="drag-target inline-flex items-baseline px-1.5 py-0.5 rounded hover:bg-[#fff5f5] ${m.dir === 'y' ? 'cursor-ns-resize' : 'cursor-ew-resize'}" data-m="${m.id}" data-key="${f.key}">
+              <input id="in-${m.id}-${f.key}" type="number" step="${f.step}" value="${fmt(f.key, s[f.key])}" class="w-16 text-right mono font-bold text-[15px] red-text red-line outline-none bg-transparent pointer-events-none" />
+              ${f.unit ? `<span class="text-sm font-bold red-text ml-0.5">${f.unit}</span>` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col justify-between ${m.id === 5 ? 'md:col-span-2 md:max-w-md md:mx-auto md:w-full' : ''}">
+            <div>
+              <h2 class="text-sm font-bold mb-1"><span class="mono text-[var(--muted-foreground)] mr-1.5">D${m.id}</span>${m.title}</h2>
+              <p class="text-xs text-[var(--muted-foreground)] mb-3.5">${m.desc}</p>
+            </div>
+            <div class="bg-white text-[#222] border border-[#e8eaed] rounded-lg px-5 py-3 border-l-[10px] border-l-[#f1f1f2]">
+              ${rows}
+              <div class="mt-2 pt-2 border-t border-[#f2f2f2] flex items-center justify-between text-xs text-[#888]">
+                <span>${m.dir === 'y' ? '&varr; Drag up / down' : m.dir === 'xy' ? '&harr; Scrub &middot; &varr; Gear' : '&harr; Drag left / right'}</span>
+                <span class="mono font-bold text-[#222]" id="pm-${m.id}">1RM ${est1RM(s.w, s.r, s.i).toFixed(1)} kg</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      bindDrags();
+    }
+
+    function updateFieldDisplay(mId, key) {
+      const s = state[mId];
+      const inp = document.getElementById(`in-${mId}-${key}`);
+      if (inp) inp.value = fmt(key, s[key]);
+      const pm = document.getElementById(`pm-${mId}`);
+      if (pm) pm.textContent = `1RM ${est1RM(s.w, s.r, s.i).toFixed(1)} kg`;
+    }
+
+    function bindDrags() {
+      document.querySelectorAll('.drag-target').forEach((el) => {
+        el.addEventListener('pointerdown', (e) => {
+          const mId = Number(el.dataset.m);
+          const key = el.dataset.key;
+          const f = FIELDS.find((x) => x.key === key);
+          const m = MOCKUPS.find((x) => x.id === mId);
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const startVal = state[mId][key];
+          let dragged = false;
+
+          el.setPointerCapture(e.pointerId);
+
+          const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            const dy = startY - ev.clientY; // positive = up
+            if (!dragged && Math.hypot(dx, dy) < 5) return;
+            dragged = true;
+
+            const rect = el.getBoundingClientRect();
+            const range = f.max - f.min;
+            let val, snapped = null, gear = 'NORMAL';
+
+            if (m.id === 2) {
+              // Vertical drag
+              const raw = Math.max(f.min, Math.min(f.max, startVal + (dy / 160) * (f.key === 'w' ? 100 : range)));
+              const res = applyMagneticSnap(f, raw);
+              val = res.val; snapped = res.snapped;
+            } else if (m.id === 3) {
+              // XY gear drag
+              if (dy > 35) gear = 'SNAP';
+              else if (dy < -35) gear = 'FINE';
+              else gear = 'NORMAL';
+
+              const scale = gear === 'FINE' ? (f.key === 'w' ? 15 : range * 0.2) : (f.key === 'w' ? 100 : range);
+              const raw = Math.max(f.min, Math.min(f.max, startVal + (dx / 180) * scale));
+              if (gear === 'FINE') {
+                val = +(Math.round(raw / f.fine) * f.fine).toFixed(2);
+              } else {
+                const res = applyMagneticSnap(f, raw, gear === 'SNAP');
+                val = res.val; snapped = res.snapped;
+              }
+            } else {
+              // Horizontal drag: D1 tape ruler follows finger 1:1 (pull tape left to bring higher values under needle);
+              // D4/D5 moving-indicator controls move dot/needle right for higher values.
+              const span = f.key === 'w' ? 120 : range;
+              const sign = m.id === 1 ? -1 : 1;
+              const raw = Math.max(f.min, Math.min(f.max, startVal + sign * (dx / 180) * span));
+              const res = applyMagneticSnap(f, raw);
+              val = res.val; snapped = res.snapped;
+            }
+
+            state[mId][key] = val;
+            updateFieldDisplay(mId, key);
+            renderHud(mId, f, val, startVal, snapped, gear, rect);
+          };
+
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            document.getElementById('hud').classList.add('hidden');
+
+            if (!dragged) {
+              // Tap without drag -> clean focus without ugly text-selection highlight
+              const inp = document.getElementById(`in-${mId}-${key}`);
+              inp.classList.remove('pointer-events-none');
+              inp.setAttribute('inputmode', 'decimal');
+              inp.focus();
+              const onKey = (ke) => { if (ke.key === 'Enter') inp.blur(); };
+              const finish = () => {
+                const n = Number(inp.value);
+                if (Number.isFinite(n)) {
+                  state[mId][key] = Math.max(f.min, Math.min(f.max, n));
+                }
+                updateFieldDisplay(mId, key);
+                inp.classList.add('pointer-events-none');
+                inp.removeEventListener('blur', finish);
+                inp.removeEventListener('keydown', onKey);
+              };
+              inp.addEventListener('blur', finish);
+              inp.addEventListener('keydown', onKey);
+            }
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      });
+    }
+
+    function renderHud(mId, f, val, startVal, snapped, gear, rect) {
+      const hud = document.getElementById('hud');
+      hud.classList.remove('hidden');
+      const delta = +(val - startVal).toFixed(2);
+      const deltaStr = delta === 0 ? '0' : (delta > 0 ? `+${delta}` : `${delta}`);
+      const snapBadge = snapped !== null
+        ? `<span class="px-1.5 py-0.5 rounded bg-[#b21f1f] text-white text-[10px] mono font-bold">SNAP ${f.snapLabels?.[snapped] ? f.snapLabels[snapped] : snapped}</span>`
+        : `<span class="text-[10px] mono text-[#888]">${deltaStr}</span>`;
+
+      let html = '';
+      let left = Math.max(12, Math.min(window.innerWidth - 272, rect.left + rect.width / 2 - 130));
+      let top = Math.max(12, rect.top - 108);
+
+      if (mId === 1) {
+        // D1: Magnetic Tape Ruler
+        const halfWin = f.key === 'w' ? 30 : (f.key === 'r' ? 8 : 0.4);
+        const ticks = [];
+        for (const s of f.snaps) {
+          const pct = 50 + ((s - val) / (halfWin * 2)) * 100;
+          if (pct >= 4 && pct <= 96) {
+            const isLocked = snapped === s;
+            ticks.push(`<div style="left:${pct}%" class="absolute bottom-0 -translate-x-1/2 flex flex-col items-center">
+              <span class="text-[9px] mono ${isLocked ? 'text-[#b21f1f] font-bold' : 'text-[#888]'}">${f.snapLabels?.[s] || s}</span>
+              <div class="w-1.5 h-1.5 rounded-full my-0.5 ${isLocked ? 'bg-[#b21f1f] scale-125' : 'bg-[#bbb]'}"></div>
+              <div class="w-px h-2 ${isLocked ? 'bg-[#b21f1f]' : 'bg-[#ccc]'}"></div>
+            </div>`);
+          }
+        }
+        html = `
+          <div class="w-[260px] bg-white text-[#222] border border-[#d8dce3] rounded-xl shadow-xl p-2.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold mono ${snapped !== null ? 'red-text' : ''}">${fmt(f.key, val)}${f.unit ? ' ' + f.unit : ''}</span>
+              ${snapBadge}
+            </div>
+            <div class="relative h-9 bg-[#fafafa] border border-[#eee] rounded-md overflow-hidden">
+              ${ticks.join('')}
+              <div class="absolute left-1/2 top-0 bottom-0 w-0.5 bg-[#b21f1f] -translate-x-1/2"></div>
+            </div>
+          </div>`;
+      } else if (mId === 2) {
+        // D2: Vertical Thumb Rail positioned to the LEFT of the value so the main value is never covered
+        left = Math.max(12, Math.min(rect.left - 138, window.innerWidth - 140));
+        top = Math.max(12, Math.min(window.innerHeight - 230, rect.top - 70));
+        const items = [...f.snaps].reverse().map((s) => {
+          const isLocked = snapped === s;
+          return `<div class="flex items-center justify-between text-[11px] mono px-2 py-0.5 rounded ${isLocked ? 'bg-[#b21f1f] text-white font-bold' : 'text-[#777]'}">
+            <span>${s}${f.unit}</span>
+            ${f.snapLabels?.[s] ? `<span class="text-[9px] opacity-80">${f.snapLabels[s]}</span>` : ''}
+          </div>`;
+        }).join('');
+        html = `
+          <div class="w-[126px] bg-white text-[#222] border border-[#d8dce3] rounded-xl shadow-xl p-2">
+            <div class="text-center border-b border-[#eee] pb-1 mb-1">
+              <div class="mono font-bold text-sm red-text">${fmt(f.key, val)}${f.unit ? ' ' + f.unit : ''}</div>
+              <div class="text-[10px] mono text-[#999]">${deltaStr}</div>
+            </div>
+            <div class="space-y-0.5">${items}</div>
+          </div>`;
+      } else if (mId === 3) {
+        // D3: 3-Gear Speed HUD
+        const gears = ['SNAP', 'NORMAL', 'FINE'];
+        html = `
+          <div class="w-[260px] bg-[#14161a] text-white border border-[#2a2f38] rounded-xl shadow-xl p-2.5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="mono font-bold text-base">${fmt(f.key, val)}${f.unit ? ' ' + f.unit : ''}</span>
+              ${snapBadge}
+            </div>
+            <div class="grid grid-cols-3 gap-1 text-center text-[10px] mono">
+              ${gears.map((g) => `<div class="py-1 rounded ${gear === g ? 'bg-[#b21f1f] text-white font-bold' : 'bg-[#22262e] text-[#8b949e]'}">${g === 'SNAP' ? '&uarr; SNAP' : g === 'FINE' ? '&darr; FINE' : '&bull; STEP'}</div>`).join('')}
+            </div>
+          </div>`;
+      } else if (mId === 4) {
+        // D4: Track + Live 1RM Aiming Preview
+        const s = state[4];
+        const pct = ((val - f.min) / (f.max - f.min)) * 100;
+        const dots = f.snaps.map((sn) => {
+          const sp = ((sn - f.min) / (f.max - f.min)) * 100;
+          return `<div style="left:${sp}%" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full ${snapped === sn ? 'bg-[#b21f1f] scale-150' : 'bg-[#ccc]'}"></div>`;
+        }).join('');
+        html = `
+          <div class="w-[270px] bg-white text-[#222] border border-[#d8dce3] rounded-xl shadow-xl p-2.5">
+            <div class="flex items-baseline justify-between mb-2">
+              <div>
+                <span class="mono font-bold text-sm red-text">${fmt(f.key, val)}${f.unit ? ' ' + f.unit : ''}</span>
+                <span class="text-[10px] mono text-[#999] ml-1">(${deltaStr})</span>
+              </div>
+              <div class="text-xs mono font-bold text-[#222]">&rarr; 1RM ${est1RM(s.w, s.r, s.i).toFixed(1)} kg</div>
+            </div>
+            <div class="relative h-3 bg-[#f3f4f6] rounded-full">
+              <div style="width:${pct}%" class="h-full bg-[#f5d0d0] rounded-full"></div>
+              ${dots}
+              <div style="left:${pct}%" class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[#b21f1f] border-2 border-white shadow"></div>
+            </div>
+          </div>`;
+      } else if (mId === 5) {
+        // D5: Radial Arc Gauge SVG
+        top = Math.max(12, rect.top - 122);
+        const cx = 110, cy = 88, R = 68;
+        const toAngle = (v) => Math.PI + ((v - f.min) / (f.max - f.min)) * Math.PI;
+        const ang = toAngle(val);
+        const nx = cx + Math.cos(ang) * (R - 6);
+        const ny = cy + Math.sin(ang) * (R - 6);
+        const snapTicks = f.snaps.map((sn) => {
+          const a = toAngle(sn);
+          const x1 = cx + Math.cos(a) * (R - 4), y1 = cy + Math.sin(a) * (R - 4);
+          const x2 = cx + Math.cos(a) * (R + 4), y2 = cy + Math.sin(a) * (R + 4);
+          const lx = cx + Math.cos(a) * (R + 13), ly = cy + Math.sin(a) * (R + 13);
+          const isL = snapped === sn;
+          return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${isL ? '#b21f1f' : '#bbb'}" stroke-width="${isL ? 2.5 : 1.2}"/>
+                  <text x="${lx.toFixed(1)}" y="${(ly + 3).toFixed(1)}" text-anchor="middle" font-size="8" font-family="monospace" fill="${isL ? '#b21f1f' : '#888'}">${f.snapLabels?.[sn] || sn}</text>`;
+        }).join('');
+        html = `
+          <div class="w-[224px] bg-white text-[#222] border border-[#d8dce3] rounded-xl shadow-xl px-1 pt-1 pb-2">
+            <svg viewBox="0 0 220 100" class="w-full h-auto">
+              <path d="M ${cx - R} ${cy} A ${R} ${R} 0 0 1 ${cx + R} ${cy}" fill="none" stroke="#eee" stroke-width="5" stroke-linecap="round"/>
+              ${snapTicks}
+              <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#b21f1f" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="${cx}" cy="${cy}" r="3.5" fill="#b21f1f"/>
+              <text x="${cx}" y="${cy - 14}" text-anchor="middle" font-size="14" font-weight="700" font-family="monospace" fill="${snapped !== null ? '#b21f1f' : '#222'}">${fmt(f.key, val)}${f.unit ? ' ' + f.unit : ''}</text>
+            </svg>
+          </div>`;
+      }
+
+      hud.style.left = `${left}px`;
+      hud.style.top = `${top}px`;
+      hud.innerHTML = html;
+    }
+
+    // Auto-blur active input when mobile keyboard closes
+    if (window.visualViewport) {
+      let prevH = window.visualViewport.height;
+      window.visualViewport.addEventListener('resize', () => {
+        const curH = window.visualViewport.height;
+        if (curH - prevH > 100 && document.activeElement && document.activeElement.tagName === 'INPUT') {
+          document.activeElement.blur();
+        }
+        prevH = curH;
+      });
+    }
+
+    renderGrid();
+  </script>
+</body>
+</html>
+
