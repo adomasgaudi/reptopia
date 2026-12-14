@@ -57,7 +57,7 @@
           </div>
 
           <button id="btn-enter-app" class="enter-btn" type="button">Open Calculator</button>
-          <div class="ver-tag mono">v.app.1214.3</div>
+          <div class="ver-tag mono">v.app.1214.4</div>
         </div>
       </main>
 
@@ -65,7 +65,10 @@
       <main id="page-calc" class="page">
         <!-- Top Vertical Inputs -->
         <section class="top-block">
-          <div class="bw-hdr">Body weight (kg)</div>
+          <div class="bw-hdr">
+            Body weight (kg)
+            <button type="button" class="tut-btn" data-tut="bw" aria-label="Body weight and Internal W tutorial">?</button>
+          </div>
           <div class="bw-val">
             <button type="button" class="step-btn" data-nudge="bw" data-delta="-1" aria-label="Decrease body weight">−</button>
             <div class="drag-pill big" data-drag="bw">
@@ -120,7 +123,10 @@
             </div>
           </div>
 
-          <div class="drag-cue">Drag red values to aim &amp; snap · tap to type</div>
+          <div class="drag-cue">
+            Drag red values to aim &amp; snap · tap to type
+            <button type="button" class="tut-btn" data-tut="inputs" aria-label="Drag and presets tutorial">?</button>
+          </div>
 
           <!-- Predicted Max -->
           <div class="pred-grid">
@@ -128,7 +134,7 @@
             <div class="terra-lbl">1-14RM</div>
             <div class="terra-lbl">5-20RM</div>
 
-            <div class="terra-lbl right">Predicted max</div>
+            <div class="terra-lbl right">Predicted max <button type="button" class="tut-btn" data-tut="predmax" aria-label="Predicted max tutorial">?</button></div>
             <div id="out-rec14" class="val-strong mono">114.1 kg</div>
             <div id="out-rec20" class="val-strong mono">111.8 kg</div>
 
@@ -153,9 +159,11 @@
         <!-- ===== MODE A: REPTOPIA ===== -->
         <div id="mode-reptopia" class="mode-panel active">
           <!-- Strength Zones (super max .. easy 5) -->
+          <div class="tut-inline-row"><button type="button" class="tut-btn" data-tut="zones" aria-label="Strength zones tutorial">?</button></div>
           <div class="zones-list" id="out-zones"></div>
 
           <!-- Weight -> Reps Lookup & Drop-Set Ladder -->
+          <div class="tut-inline-row"><button type="button" class="tut-btn" data-tut="lookup" aria-label="Weight to reps tutorial">?</button></div>
           <div class="lookup-list">
             <div id="out-lk0-a" class="lk-rm-dark mono">17.7-RM</div>
             <div class="lk-in-wrap">
@@ -182,7 +190,7 @@
           <div class="midrm-list" id="out-midrm"></div>
 
           <!-- High Reps -->
-          <div class="high-hdr">High reps</div>
+          <div class="high-hdr">High reps <button type="button" class="tut-btn" data-tut="highreps" aria-label="High reps tutorial">?</button></div>
           <div class="high-list-hdr">
             <div class="terra-lbl">Untrained</div>
             <div></div>
@@ -273,7 +281,7 @@
 
           <!-- ===== INLINE FORMULAS (ON MAIN PAGE) ===== -->
           <details class="clean-drawer">
-            <summary class="drawer-sum">Formulas &amp; Named Variables</summary>
+            <summary class="drawer-sum"><span>Formulas &amp; Named Variables <button type="button" class="tut-btn" data-tut="formulas" aria-label="Formulas tutorial">?</button></span></summary>
             <div class="drawer-body">
               <div class="sub-block">
                 <h2 class="sub-h2">Formula Scratchpad</h2>
@@ -351,7 +359,7 @@
       <main id="page-group" class="page">
         <div class="sub-wrap">
           <div class="sub-block">
-            <h2 class="sub-h2">Coach · Group Sessions</h2>
+            <h2 class="sub-h2">for Groups <button type="button" class="tut-btn" data-tut="coach" aria-label="Group sessions tutorial">?</button></h2>
             <p class="sub-p">Compare target loads &amp; reps across a group using your current body weight, reps, and curve.</p>
             <div class="group-in-row" style="margin-bottom: 12px;">
               <label><span>Start</span><input id="in-g-start" class="red-in sm box-sm" type="number" step="1" value="30" /><em>kg</em></label>
@@ -370,7 +378,10 @@
       <main id="page-benchmarks" class="page">
         <div class="sub-wrap">
           <div class="sub-block">
-            <h2 class="sub-h2">Strength Benchmarks</h2>
+            <div class="sub-head-row">
+              <h2 class="sub-h2" style="margin:0;">Strength Levels <span class="exp-badge">Experimental</span> <button type="button" class="tut-btn" data-tut="levels" aria-label="Benchmarks tutorial">?</button></h2>
+              <button type="button" id="btn-back-calc" class="fn-mini-btn">← Calc</button>
+            </div>
             <div class="group-in-row" style="margin: 10px 0 14px;">
               <label><span>At Level</span><input id="in-atlevel" class="red-in sm box-sm" type="number" step="0.1" min="0.5" max="3" value="1.3" /></label>
               <label><span>Target RM</span><input id="in-benchxrm" class="red-in sm box-sm" type="number" step="1" min="1" max="30" value="10" /></label>
@@ -380,79 +391,119 @@
         </div>
       </main>
 
-      <!-- ==================== PAGE 3: SETTINGS ==================== -->
-      <main id="page-settings" class="page">
-        <div class="sub-wrap">
-          <div class="sub-block">
-            <h2 class="sub-h2">Settings</h2>
-            <div class="settings-list">
-              <div class="set-row">
-                <div><strong>Curve Profile</strong><span>Fatigue curve for high-rep &amp; record models</span></div>
-                <select id="in-curve" class="clean-select">
-                  <option value="B50">B50 — Upper</option>
-                  <option value="L50">L50 — Lower</option>
-                  <option value="L00">L00 — Hybrid</option>
-                </select>
-              </div>
-              <div class="curve-explain">
-                <div><strong>B50</strong> — Upper body (bench, press, pull-up, row). Steeper drop-off as reps increase.</div>
-                <div><strong>L50</strong> — Lower body (squat, deadlift). Allows more reps at a given % of 1RM.</div>
-                <div><strong>L00</strong> — Hybrid curve between upper and lower body fatigue profiles.</div>
-              </div>
-              <div class="set-row">
-                <div><strong>Body Fat (%)</strong><span>15% lean-weight normalization</span></div>
-                <div class="set-in"><input id="in-bf" class="red-in sm box-sm" type="number" step="1" min="0" max="60" value="0" /><em>%</em></div>
-              </div>
-              <div class="set-row">
-                <div><strong>Rounding Interval</strong><span>Floor step for high reps</span></div>
-                <div class="set-in"><input id="in-interval" class="red-in sm box-sm" type="number" step="0.1" min="0.05" value="0.1" /><em>kg</em></div>
-              </div>
-              <div class="set-row">
-                <div><strong>Ease Offset</strong><span>Rep offset</span></div>
-                <div class="set-in"><input id="in-ease" class="red-in sm box-sm" type="number" step="0.5" value="0" /><em>reps</em></div>
-              </div>
-              <div class="set-row">
-                <div><strong>Weight Addition</strong><span>Fixed weight offset</span></div>
-                <div class="set-in"><input id="in-addition" class="red-in sm box-sm" type="number" step="0.5" value="0" /><em>kg</em></div>
-              </div>
-              <div class="set-row">
-                <div><strong>Custom 1RM Override</strong><span>Blank for auto</span></div>
-                <div class="set-in"><input id="in-custommax" class="red-in sm box-sm" type="number" step="0.5" placeholder="Auto" /><em>kg</em></div>
-              </div>
-              <div class="set-row">
-                <div><strong>Custom Benchmark (LVL 2)</strong><span>Active lift multiplier</span></div>
-                <div class="set-in"><input id="in-benchmark" class="red-in sm box-sm" type="number" step="0.05" value="2.2" /></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="hairline"></div>
-
-          <div class="sub-block">
-            <h2 class="sub-h2">Details</h2>
-            <div class="kv-list">
-              <div><span>Lean Weight (15% BF)</span><strong id="set-leanw" class="mono">87.1 kg</strong></div>
-              <div><span>Internal Weight (Int W)</span><strong id="set-intw" class="mono">0.0 kg</strong></div>
-              <div><span>Total Weight (Tot W)</span><strong id="set-totw" class="mono">100.0 kg</strong></div>
-            </div>
-          </div>
-
-          <div class="io-row" style="margin-top: 16px;">
-            <button type="button" id="btn-show-install" class="reset-btn">Install on Phone</button>
-            <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
-          </div>
-          <div class="ver-tag mono">v.app.1214.3</div>
-        </div>
-      </main>
+      <!-- Settings is now a floating modal popup (see #settingsModal below) -->
     </div>
 
-    <!-- Minimal 4-Tab Bottom Bar -->
+    <!-- Minimal 3-Tab Bottom Bar -->
     <nav id="tabbar" class="tabbar" role="tablist" aria-label="Main navigation">
       <button class="tab-item active" data-page="calc" role="tab" aria-selected="true">Calc</button>
-      <button class="tab-item" data-page="group" role="tab" aria-selected="false">Coach</button>
-      <button class="tab-item" data-page="benchmarks" role="tab" aria-selected="false">Levels</button>
-      <button class="tab-item" data-page="settings" role="tab" aria-selected="false">Settings</button>
+      <button class="tab-item" data-page="group" role="tab" aria-selected="false">for Groups</button>
+      <button class="tab-item" id="btn-open-settings" type="button">Settings</button>
     </nav>
+  </div>
+
+  <!-- ==================== SETTINGS POPUP MODAL ==================== -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="settingsModalTitle" class="sub-h2" style="margin:0;">Settings</h2>
+        <button type="button" id="btn-close-settings" class="modal-close" aria-label="Close settings">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-list">
+          <div class="set-row">
+            <div><strong>Tutorial Buttons (?)</strong><span>Show contextual help &amp; voice examples across app</span></div>
+            <label class="toggle-switch">
+              <input id="in-show-tuts" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+          <div class="set-row">
+            <div><strong>Tutorial Voice</strong><span>Choose voice style for spoken examples</span></div>
+            <select id="in-tut-voice" class="clean-select">
+              <option value="teddy">Teddy (Brisk Male)</option>
+              <option value="emma">US_Emma (Clear Female)</option>
+            </select>
+          </div>
+          <div class="set-row">
+            <div><strong>Curve Profile</strong><span>Fatigue curve for high-rep &amp; record models</span></div>
+            <select id="in-curve" class="clean-select">
+              <option value="B50">B50 — Upper</option>
+              <option value="L50">L50 — Lower</option>
+              <option value="L00">L00 — Hybrid</option>
+            </select>
+          </div>
+          <div class="curve-explain">
+            <div><strong>B50</strong> — Upper body (bench, press, pull-up, row). Steeper drop-off as reps increase.</div>
+            <div><strong>L50</strong> — Lower body (squat, deadlift). Allows more reps at a given % of 1RM.</div>
+            <div><strong>L00</strong> — Hybrid curve between upper and lower body fatigue profiles.</div>
+          </div>
+          <div class="set-row">
+            <div><strong>Body Fat (%)</strong><span>15% lean-weight normalization</span></div>
+            <div class="set-in"><input id="in-bf" class="red-in sm box-sm" type="number" step="1" min="0" max="60" value="0" /><em>%</em></div>
+          </div>
+          <div class="set-row">
+            <div><strong>Rounding Interval</strong><span>Floor step for high reps</span></div>
+            <div class="set-in"><input id="in-interval" class="red-in sm box-sm" type="number" step="0.1" min="0.05" value="0.1" /><em>kg</em></div>
+          </div>
+          <div class="set-row">
+            <div><strong>Ease Offset</strong><span>Rep offset</span></div>
+            <div class="set-in"><input id="in-ease" class="red-in sm box-sm" type="number" step="0.5" value="0" /><em>reps</em></div>
+          </div>
+          <div class="set-row">
+            <div><strong>Weight Addition</strong><span>Fixed weight offset</span></div>
+            <div class="set-in"><input id="in-addition" class="red-in sm box-sm" type="number" step="0.5" value="0" /><em>kg</em></div>
+          </div>
+          <div class="set-row">
+            <div><strong>Custom 1RM Override</strong><span>Blank for auto</span></div>
+            <div class="set-in"><input id="in-custommax" class="red-in sm box-sm" type="number" step="0.5" placeholder="Auto" /><em>kg</em></div>
+          </div>
+          <div class="set-row">
+            <div><strong>Custom Benchmark (LVL 2)</strong><span>Active lift multiplier</span></div>
+            <div class="set-in"><input id="in-benchmark" class="red-in sm box-sm" type="number" step="0.05" value="2.2" /></div>
+          </div>
+          <div class="set-row">
+            <div><strong>Strength Levels</strong><span>Hidden experimental benchmarks page</span></div>
+            <button type="button" id="btn-open-levels" class="mini-action-btn">Open</button>
+          </div>
+        </div>
+
+        <div class="hairline"></div>
+
+        <div class="kv-list">
+          <div><span>Lean Weight (15% BF)</span><strong id="set-leanw" class="mono">87.1 kg</strong></div>
+          <div><span>Internal Weight (Int W)</span><strong id="set-intw" class="mono">0.0 kg</strong></div>
+          <div><span>Total Weight (Tot W)</span><strong id="set-totw" class="mono">100.0 kg</strong></div>
+        </div>
+
+        <div class="io-row" style="margin-top: 14px;">
+          <button type="button" id="btn-show-install" class="reset-btn">Install on Phone</button>
+          <button type="button" id="btn-reset" class="reset-btn">Reset Defaults</button>
+        </div>
+        <div class="ver-tag mono">v.app.1214.4</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TUTORIAL POPUP MODAL ==================== -->
+  <div id="tutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+    <div class="modal-sheet tut-sheet">
+      <div class="modal-head">
+        <h2 id="tutTitle" class="sub-h2" style="margin:0;">Tutorial</h2>
+        <button type="button" id="btn-close-tut" class="modal-close" aria-label="Close tutorial">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="tutText" class="tut-text"></p>
+        <div id="tutExample" class="tut-example"></div>
+        <div class="tut-audio-bar">
+          <div class="tut-voice-switch">
+            <button type="button" class="v-pill active" data-voice="teddy">Teddy</button>
+            <button type="button" class="v-pill" data-voice="emma">US_Emma</button>
+          </div>
+          <button type="button" id="btn-tut-speak" class="primary-btn">Play Voice</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Floating Magnetic Drag-to-Aim Popup -->

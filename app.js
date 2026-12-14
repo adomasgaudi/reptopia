@@ -22,6 +22,8 @@ const DEFAULT_STATE = {
   page: isStandalone ? 'calc' : 'start',
   calcMode: 'reptopia',
   protoTab: 'upper',
+  showTutorials: true,
+  tutVoice: 'teddy',
   bw: 74,
   weight: 100,
   reps: 5,
@@ -52,7 +54,7 @@ function loadState() {
     if (!raw) return structuredClone(DEFAULT_STATE);
     const p = JSON.parse(raw);
     const seen = isStandalone || Boolean(p.seenStart);
-    const validPages = ['start', 'calc', 'group', 'benchmarks', 'settings'];
+    const validPages = ['start', 'calc', 'group', 'benchmarks'];
     const rawPage = seen && p.page === 'start' ? 'calc' : (p.page || (seen ? 'calc' : 'start'));
     const validModes = ['reptopia', 'table'];
     return {
@@ -735,6 +737,10 @@ function syncUI() {
   document.getElementById('in-g-step').value = state.group.step;
   document.getElementById('in-g-fixed').value = state.group.fixedTop;
   document.getElementById('in-scratch').value = state.scratchExpr;
+  document.getElementById('in-show-tuts').checked = Boolean(state.showTutorials);
+  document.getElementById('in-tut-voice').value = state.tutVoice || 'teddy';
+  document.body.classList.toggle('hide-tutorials', !state.showTutorials);
+  document.querySelectorAll('.v-pill').forEach((b) => b.classList.toggle('active', b.dataset.voice === state.tutVoice));
 
   const bwpNames = { 0: 'barbell', 0.2: 'deadlift', 0.6: 'squat', 0.95: 'pull-up', 1: 'bodywt' };
   const hintEl = document.getElementById('bwpHint');
@@ -821,9 +827,200 @@ document.getElementById('btn-enter-app').addEventListener('click', () => {
 });
 
 document.getElementById('btn-show-install').addEventListener('click', () => {
+  closeSettings();
   state.page = 'start';
   save();
   syncUI();
+});
+
+// ==================== SETTINGS POPUP ====================
+const settingsModal = document.getElementById('settingsModal');
+const openSettings = () => settingsModal.classList.remove('hidden');
+const closeSettings = () => settingsModal.classList.add('hidden');
+
+document.getElementById('btn-open-settings').addEventListener('click', openSettings);
+document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
+
+document.getElementById('btn-open-levels').addEventListener('click', () => {
+  closeSettings();
+  state.page = 'benchmarks';
+  save();
+  syncUI();
+});
+
+document.getElementById('btn-back-calc').addEventListener('click', () => {
+  state.page = 'calc';
+  save();
+  syncUI();
+});
+
+document.getElementById('in-show-tuts').addEventListener('change', (e) => {
+  state.showTutorials = e.target.checked;
+  save();
+  syncUI();
+});
+
+document.getElementById('in-tut-voice').addEventListener('change', (e) => {
+  state.tutVoice = e.target.value;
+  save();
+  syncUI();
+});
+
+// ==================== CONTEXTUAL TUTORIALS + 2-VOICE NARRATION ====================
+const TUTORIALS = {
+  bw: {
+    title: 'Body Weight & Internal Weight',
+    text: 'Body weight is used whenever a lift moves part of your own body. Internal W sets what fraction of your body weight counts as load.',
+    example: 'Example: Bench press uses <strong>0.00</strong> (bar only). Squat uses <strong>0.60</strong> (60% of 74 kg = 44.4 kg internal). Pull-ups use <strong>0.95</strong>, and bodyweight dips use <strong>1.00</strong>.',
+    voice: 'Body weight matters whenever you lift part of yourself. Set Internal W to zero for bench press, zero point six for squats, or zero point nine five for pull-ups so rep predictions stay accurate.',
+  },
+  inputs: {
+    title: 'Drag-to-Aim, Steppers & Presets',
+    text: 'Every red pill can be dragged left or right to open the magnetic snap ruler with a live 1RM preview. Drag sensitivity scales smoothly with the weight. Tap once without dragging to type any exact number, or tap the minus and plus buttons for quick steps.',
+    example: 'Example: Tap <strong>Squat</strong> in the preset bar to set Internal W to <strong>0.60</strong> and curve to <strong>L50</strong>, then drag the Weight pill left to snap onto <strong>120 kg</strong>.',
+    voice: 'Press and drag any red value left or right to pull the magnetic ruler under the needle and watch your estimated one rep max update live. Tap once to type an exact number, or use the exercise presets at the top.',
+  },
+  predmax: {
+    title: 'Predicted Max (1–14RM vs 5–20RM)',
+    text: 'REPTOPIA runs two custom curves in parallel: RECV3H for heavy 1 to 14 rep sets, and RECV3 for higher 5 to 20 rep sets. The active predicted max automatically switches to 5–20RM above 14 reps.',
+    example: 'Example: <strong>100 kg × 5</strong> predicts <strong>114.1 kg</strong> on 1–14RM and <strong>111.8 kg</strong> on 5–20RM. You can also set a manual 1RM override in Settings.',
+    voice: 'Predicted max compares two curves: one to fourteen reps for heavy sets, and five to twenty reps for endurance sets. Above fourteen reps, the calculator automatically switches to the five to twenty model.',
+  },
+  zones: {
+    title: 'Strength Zones (Easy Maxes)',
+    text: 'These targets come from the heavy XRMV3H curve. Super Max is your true 1-RM peak, while Easy Max (1.8-RM) through Easy 5 give controlled training weights that leave reps in reserve.',
+    example: 'Example: With a <strong>114.1 kg</strong> predicted max, <strong>eazy max (1.8-RM)</strong> is <strong>112.5 kg</strong> and <strong>easy 3 (3.8-RM)</strong> is <strong>103.6 kg</strong>.',
+    voice: 'Strength zones turn your one rep max into practical working targets. Super max is your peak single, while easy max through easy five give repeatable heavy weights with controlled fatigue.',
+  },
+  lookup: {
+    title: 'Weight → Reps & Drop-Set Ladder',
+    text: 'Enter any target load in the top red field to see how many reps you should hit at that weight. Below it, set a starting drop-set weight and step size to calculate a 4-step drop ladder.',
+    example: 'Example: At <strong>72 kg</strong> you are predicted for <strong>17.7 reps</strong>. A drop ladder starting at <strong>32 kg</strong> stepping down by <strong>5 kg</strong> gives rep targets for 32, 27, 22, and 17 kg.',
+    voice: 'Use Weight to Reps when you already have a weight on the bar and want to know your rep target. Set the drop start and step below to plan a four-step drop set ladder.',
+  },
+  highreps: {
+    title: 'High Reps & Max Reps (BP)',
+    text: 'Shows endurance loads from 22-RM up to 55-RM using your selected curve profile (B50, L50, or L00), alongside Max Reps BP from the power-law endurance model.',
+    example: 'Example: At <strong>64.0 kg</strong> (22-RM untrained), the BP endurance power-law estimates up to <strong>27 reps</strong>.',
+    voice: 'High reps estimates twenty-two to fifty-five rep weights based on your curve profile, and pairs each load with the power-law maximum endurance rep estimate.',
+  },
+  coach: {
+    title: 'Coach · Group Sessions',
+    text: 'Built for coaching multiple lifters or planning a class at once. Set a starting load and weight step to generate a side-by-side matrix of target X-RM weights and predicted reps at fixed loads.',
+    example: 'Example: Start at <strong>30 kg</strong> with a <strong>10 kg</strong> step to compare 30, 40, 50, and 60 kg lifters in one compact table.',
+    voice: 'The Coach tab builds a side-by-side matrix for group sessions. Pick a starting weight and step to see target weights and fixed-load rep counts across your whole group at once.',
+  },
+  levels: {
+    title: 'Strength Benchmarks & Levels',
+    text: 'Track your working weight and reps for major lifts to calculate your lean-adjusted strength level (normalized to 15% body fat) and see the exact weights needed to hit your Target Level.',
+    example: 'Example: Set <strong>At Level 1.3</strong> and <strong>Target RM 10</strong> to see the exact 10-RM weight required for Level 1.3 on Squat, Bench, Deadlift, and Pull-up.',
+    voice: 'Benchmarks normalize your lifts for body weight and lean mass to score your strength level. Change At Level and Target RM at the top to see the exact weights for your next milestone.',
+  },
+  formulas: {
+    title: 'Editable Formulas & Named Variables',
+    text: 'Every calculation in REPTOPIA runs live from these named functions and named variables—just like your Google Sheet. Edit any formula, add new variables or functions, test expressions in the scratchpad, and pin custom metrics to Calc.',
+    example: 'Example: Add a new function <strong>EPLEY(w, r)</strong> = <strong>w * (1 + r / 30)</strong>, then type <strong>EPLEY(weight, reps)</strong> in the scratchpad and tap <strong>+ Pin to Calc</strong>.',
+    voice: 'Every formula in the app is live and editable. Tweak any built-in named function or constant, add your own formulas, test them in the scratchpad, and pin custom metrics right onto the main calculator.',
+  },
+};
+
+const tutModal = document.getElementById('tutModal');
+let currentTutKey = null;
+let currentAudio = null;
+
+function stopVoice() {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+  }
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  const btn = document.getElementById('btn-tut-speak');
+  if (btn) btn.textContent = 'Play Voice';
+}
+
+function openTutorial(key) {
+  const t = TUTORIALS[key];
+  if (!t) return;
+  stopVoice();
+  currentTutKey = key;
+  document.getElementById('tutTitle').textContent = t.title;
+  document.getElementById('tutText').textContent = t.text;
+  document.getElementById('tutExample').innerHTML = t.example;
+  tutModal.classList.remove('hidden');
+}
+
+function closeTutorial() {
+  stopVoice();
+  tutModal.classList.add('hidden');
+}
+
+function pickSynthVoice(voiceId) {
+  const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+  const en = voices.filter((v) => /^en/i.test(v.lang));
+  if (voiceId === 'emma') {
+    return en.find((v) => /zira|samantha|aria|jenny|emma|female|us/i.test(v.name)) || en[0] || null;
+  }
+  return en.find((v) => /david|guy|mark|alex|daniel|george|ryan|male/i.test(v.name)) || en[0] || null;
+}
+
+function speakTutorial() {
+  const t = TUTORIALS[currentTutKey];
+  if (!t) return;
+  const btn = document.getElementById('btn-tut-speak');
+  if (btn.textContent === 'Stop') {
+    stopVoice();
+    return;
+  }
+  stopVoice();
+  btn.textContent = 'Stop';
+
+  // Try optional pre-recorded MP3 (audio/teddy/<key>.mp3 or audio/emma/<key>.mp3) first; fall back to Web Speech API
+  const voiceId = state.tutVoice || 'teddy';
+  const audio = new Audio(`audio/${voiceId}/${currentTutKey}.mp3`);
+  currentAudio = audio;
+  audio.onended = () => stopVoice();
+  audio.onerror = () => {
+    currentAudio = null;
+    if (!('speechSynthesis' in window)) {
+      stopVoice();
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(t.voice);
+    const chosen = pickSynthVoice(voiceId);
+    if (chosen) u.voice = chosen;
+    // Match Teddy (lively brisk 188wpm) vs US_Emma (clear 183wpm)
+    u.rate = voiceId === 'teddy' ? 1.08 : 1.0;
+    u.pitch = voiceId === 'teddy' ? 0.95 : 1.08;
+    u.onend = () => stopVoice();
+    u.onerror = () => stopVoice();
+    window.speechSynthesis.speak(u);
+  };
+  audio.play().catch(() => audio.onerror());
+}
+
+document.querySelectorAll('.tut-btn').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openTutorial(btn.dataset.tut);
+  });
+});
+
+document.getElementById('btn-close-tut').addEventListener('click', closeTutorial);
+tutModal.addEventListener('click', (e) => { if (e.target === tutModal) closeTutorial(); });
+document.getElementById('btn-tut-speak').addEventListener('click', speakTutorial);
+
+document.querySelectorAll('.v-pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.tutVoice = btn.dataset.voice;
+    save();
+    syncUI();
+    if (document.getElementById('btn-tut-speak').textContent === 'Stop') {
+      stopVoice();
+      speakTutorial();
+    }
+  });
 });
 
 document.getElementById('in-scratch').addEventListener('input', (e) => {
@@ -1054,7 +1251,7 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
   });
 });
 
-document.querySelectorAll('.tab-item').forEach((btn) =>
+document.querySelectorAll('.tab-item[data-page]').forEach((btn) =>
   btn.addEventListener('click', () => {
     state.page = btn.dataset.page;
     save();
