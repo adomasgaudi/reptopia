@@ -13,8 +13,8 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.14',
-  dial: 'v.dial.2.3',
+  app: 'v.app.1214.15',
+  dial: 'v.dial.2.4',
   presets: 'v.presets.1.0',
   calc: 'v.calc.1.0',
   diagrams: 'v.diagrams.1.0',
@@ -1256,48 +1256,60 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
     }
   }
 
-  // Fixed world-space labeled ticks on multiples of labelStep
-  const worldTicks = [];
+  // 1. Fixed world-space labeled ticks on multiples of labelStep (numbers only at clean zoom-fixed intervals)
+  const labelVals = new Set();
+  const labelHtml = [];
   const wStart = Math.ceil((gridVal - halfWin) / labelStep) * labelStep;
   for (let t = wStart; t <= gridVal + halfWin; t = +(t + labelStep).toFixed(4)) {
     const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
     if (pct < 2 || pct > 98) continue;
+    labelVals.add(t);
     const lbl = cfg.labels?.[t] ?? (key === 'bwp' ? t.toFixed(2) : (t % 1 === 0 ? String(t) : t.toFixed(1)));
-    worldTicks.push({ val: t, pct, label: lbl });
+    const isLocked = Math.abs(t - displayVal) < 1e-4;
+    labelHtml.push(`<span class="mono" style="position:absolute;left:${pct}%;top:4px;transform:translateX(-50%);font-size:9.5px;line-height:1;color:${isLocked ? 'var(--red)' : '#888'};font-weight:${isLocked ? 700 : 500};">${lbl}</span>`);
   }
 
-  // Include named snaps (e.g. pull = 0.95) deterministically only when zoom gives them >= 14% room from fixed ticks
+  // Named preset labels (e.g. pull = 0.95) deterministically by zoom only
   for (const s of cfg.snaps) {
-    if (!cfg.labels?.[s]) continue;
+    if (!cfg.labels?.[s] || labelVals.has(s)) continue;
     const pct = 50 + ((s - gridVal) / (halfWin * 2)) * 100;
     if (pct < 4 || pct > 96) continue;
-    if (worldTicks.some((wt) => Math.abs(wt.val - s) < 1e-4)) continue;
-    const minDistVal = Math.min(...worldTicks.map((wt) => Math.abs(wt.val - s)), Infinity);
+    const minDistVal = Math.min(...[...labelVals].map((v) => Math.abs(v - s)), Infinity);
     if ((minDistVal / (halfWin * 2)) * 100 >= 13) {
-      worldTicks.push({ val: s, pct, label: cfg.labels[s] });
+      labelVals.add(s);
+      const isLocked = Math.abs(s - displayVal) < 1e-4;
+      labelHtml.push(`<span class="mono" style="position:absolute;left:${pct}%;top:4px;transform:translateX(-50%);font-size:9.5px;line-height:1;color:${isLocked ? 'var(--red)' : '#888'};font-weight:${isLocked ? 700 : 500};">${cfg.labels[s]}</span>`);
     }
   }
 
-  // Clean minor tick marks (fixed world step, minimum 3.5% spacing)
-  let minorStep = activeStep;
-  while ((minorStep / (halfWin * 2)) * 100 < 3.5) minorStep *= 2;
-  let minorTicks = '';
-  const mStart = Math.ceil((gridVal - halfWin) / minorStep) * minorStep;
-  for (let t = mStart; t <= gridVal + halfWin; t = +(t + minorStep).toFixed(4)) {
-    const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
-    if (pct >= 2 && pct <= 98) {
-      minorTicks += `<div style="position:absolute;left:${pct}%;bottom:0;width:1px;height:5px;background:#e0e2e7;"></div>`;
-    }
+  // 2. Dot on EVERY snap/step point (no number clutter, just crisp dots — plus always a bold red dot on the exact active displayVal!)
+  let dotStep = activeStep;
+  while ((dotStep / (halfWin * 2)) * 100 < 3.6) dotStep *= 2;
+  const dotVals = new Set();
+  const dStart = Math.ceil((gridVal - halfWin) / dotStep) * dotStep;
+  for (let t = dStart; t <= gridVal + halfWin; t = +(t + dotStep).toFixed(4)) {
+    dotVals.add(t);
   }
+  for (const s of cfg.snaps) {
+    if (s >= gridVal - halfWin && s <= gridVal + halfWin) dotVals.add(s);
+  }
+  // Always ensure the exact snapped/active displayVal has a visible dot on the ruler
+  dotVals.add(displayVal);
 
-  const ticks = worldTicks
-    .map((item) => {
-      const locked = Math.abs(item.val - displayVal) < 1e-4;
-      return `<div class="hud-tick ${locked ? 'locked' : ''}" style="left:${item.pct}%">
-        <span class="mono">${item.label}</span><i></i>
-      </div>`;
+  const minorTicks = [...dotVals]
+    .map((t) => {
+      const pct = 50 + ((t - gridVal) / (halfWin * 2)) * 100;
+      if (pct < 2 || pct > 98) return '';
+      const isLocked = Math.abs(t - displayVal) < 1e-4;
+      const isPreset = cfg.snaps.some((s) => Math.abs(s - t) < 1e-4) || labelVals.has(t);
+      const size = isLocked ? 8 : isPreset ? 5 : 3;
+      const bg = isLocked ? 'var(--red)' : isPreset ? '#999' : '#c8ccd4';
+      const z = isLocked ? 4 : isPreset ? 2 : 1;
+      return `<div style="position:absolute;left:${pct}%;bottom:7px;width:${size}px;height:${size}px;border-radius:50%;background:${bg};transform:translate(-50%,50%);z-index:${z};"></div>`;
     })
     .join('');
+
+  const ticks = labelHtml.join('');
 
   const valStr = key === 'bwp' ? displayVal.toFixed(2) : (displayVal % 1 === 0 ? String(displayVal) : displayVal.toFixed(1));
   const delta = +(displayVal - startVal).toFixed(2);
