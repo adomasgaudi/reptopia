@@ -13,8 +13,8 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.16',
-  dial: 'v.dial.2.5',
+  app: 'v.app.1214.17',
+  dial: 'v.dial.2.6',
   presets: 'v.presets.1.0',
   calc: 'v.calc.1.0',
   diagrams: 'v.diagrams.1.0',
@@ -1239,7 +1239,7 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
   const cfg = DRAG_CFG[key];
   const core = getCore();
   const left = Math.max(10, Math.min(window.innerWidth - 302, rect.left + rect.width / 2 - 146));
-  const top = Math.max(10, rect.top - 62);
+  const top = Math.max(10, rect.top - 78);
 
   // Deterministic world-fixed ticks based ONLY on zoom (halfWin) — never pop in/out while scrolling horizontally!
   const LADDER = key === 'bwp'
@@ -1319,9 +1319,11 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
     : `<span class="hud-delta mono">${deltaStr}</span>`;
   const zoomTag = zoom > 1.2 ? `<span class="hud-delta mono">${zoom.toFixed(1)}×</span>` : '';
 
+  const miniLabel = cfg.labels?.[displayVal] ? `${valStr} (${cfg.labels[displayVal]})` : `${valStr}${cfg.unit ? ' ' + cfg.unit : ''}`;
   dragHud.style.left = `${left}px`;
   dragHud.style.top = `${top}px`;
   dragHud.innerHTML = `
+    <div class="hud-mini-val mono">${miniLabel}</div>
     <div class="hud-ruler">
       ${minorTicks}
       ${ticks}

@@ -516,21 +516,32 @@ input[type="number"] { -moz-appearance: textfield; }
   margin: 4px 0 12px;
 }
 
-/* Floating Magnetic Scale Dial (pure ruler only — fixed compact geometry) */
+/* Floating Magnetic Scale Dial (single red readout above + pure ruler) */
 .drag-hud {
   position: fixed;
   z-index: 999;
   pointer-events: none;
   width: 292px;
-  height: 52px;
+  height: 68px;
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
-  padding: 7px 8px;
+  padding: 5px 8px 7px;
   overflow: hidden;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hud-mini-val {
+  height: 15px;
+  line-height: 15px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--red);
+  white-space: nowrap;
 }
 
 .hud-ruler {
