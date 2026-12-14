@@ -1314,6 +1314,23 @@ input[type="number"] { -moz-appearance: textfield; }
   color: var(--subtle);
   margin-top: 16px;
 }
+
+.dev-ver {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--subtle);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 4px;
+  margin-left: 4px;
+  vertical-align: middle;
+  line-height: 1.45;
+}
+
+body.hide-dev-ver .dev-ver {
+  display: none !important;
+}
 .reset-btn {
   width: 100%;
   padding: 9px;

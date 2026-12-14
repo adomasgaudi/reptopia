@@ -12,6 +12,21 @@ import {
 
 const STORAGE_KEY = 'reptopia_min_v7';
 
+const COMPONENT_VERSIONS = {
+  app: 'v.app.1214.11',
+  dial: 'v.dial.2.0',
+  presets: 'v.presets.1.0',
+  calc: 'v.calc.1.0',
+  diagrams: 'v.diagrams.1.0',
+  formulas: 'v.formulas.1.0',
+  groups: 'v.groups.1.0',
+  levels: 'v.levels.1.0',
+  tutorials: 'v.tut.1.0',
+  ergo: 'v.ergo.1.0',
+};
+
+const isDevHost = /^(localhost|127\.|10\.|192\.168\.|100\.)/.test(window.location.hostname);
+
 const isStandalone =
   window.matchMedia('(display-mode: standalone)').matches ||
   window.navigator.standalone === true;
@@ -22,6 +37,7 @@ const DEFAULT_STATE = {
   calcMode: 'reptopia',
   protoTab: 'upper',
   showTutorials: true,
+  devMode: isDevHost,
   tutVoice: 'teddy',
   theme: 'light',
   handMode: 'center',
@@ -745,8 +761,14 @@ function syncUI() {
   document.getElementById('in-g-fixed').value = state.group.fixedTop;
   document.getElementById('in-scratch').value = state.scratchExpr;
   document.getElementById('in-show-tuts').checked = Boolean(state.showTutorials);
+  document.getElementById('in-dev-mode').checked = Boolean(state.devMode);
   document.getElementById('in-tut-voice').value = state.tutVoice || 'teddy';
   document.documentElement.dataset.theme = state.theme || 'light';
+  document.body.classList.toggle('hide-dev-ver', !state.devMode);
+  document.querySelectorAll('[data-ver]').forEach((el) => {
+    const k = el.dataset.ver;
+    if (COMPONENT_VERSIONS[k]) el.textContent = COMPONENT_VERSIONS[k];
+  });
   document.body.dataset.hand = state.handMode || 'center';
   document.documentElement.style.setProperty('--app-width', `${state.screenWidth || 100}%`);
   document.documentElement.style.setProperty('--top-drop', `${state.topDrop || 0}px`);
@@ -882,6 +904,12 @@ document.getElementById('btn-back-calc').addEventListener('click', () => {
 
 document.getElementById('in-show-tuts').addEventListener('change', (e) => {
   state.showTutorials = e.target.checked;
+  save();
+  syncUI();
+});
+
+document.getElementById('in-dev-mode').addEventListener('change', (e) => {
+  state.devMode = e.target.checked;
   save();
   syncUI();
 });
@@ -1285,7 +1313,7 @@ function showDragHud(key, displayVal, gridVal, startVal, snapped, activeStep, ha
         ${statusBadge}
         ${zoomTag}
       </div>
-      <span class="hud-1rm mono">1RM ${fmtKg(core.activeMax)}</span>
+      <span class="hud-1rm mono">1RM ${fmtKg(core.activeMax)} ${state.devMode ? `<span class="dev-ver">${COMPONENT_VERSIONS.dial}</span>` : ''}</span>
     </div>
     <div class="hud-ruler">
       ${minorTicks}
