@@ -13,8 +13,8 @@ import {
 const STORAGE_KEY = 'reptopia_min_v7';
 
 const COMPONENT_VERSIONS = {
-  app: 'v.app.1214.15',
-  dial: 'v.dial.2.4',
+  app: 'v.app.1214.16',
+  dial: 'v.dial.2.5',
   presets: 'v.presets.1.0',
   calc: 'v.calc.1.0',
   diagrams: 'v.diagrams.1.0',
@@ -1204,30 +1204,30 @@ document.querySelectorAll('[data-nudge]').forEach((btn) => {
   });
 });
 
-// D1 Magnetic Tape Ruler + Snappy 2x Coarser Granularity + Vertical-Distance Precision Zoom
+// D1 Magnetic Scale Dial + Value-Proportional Starting Zoom + Vertical-Distance Precision Zoom
 const DRAG_CFG = {
   bw: {
     id: 'in-bw', unit: 'kg', step: 2, fine: 1, ultra: 0.5,
-    spanFn: (v) => Math.max(80, Math.abs(v) * 1.1),
-    baseWinFn: () => 45,
+    spanFn: (v) => Math.max(20, Math.abs(v) * 1.1),
+    baseWinFn: (span) => span * 0.55,
     snaps: [50, 60, 70, 75, 80, 85, 90, 100, 110, 120], tol: 2.5,
   },
   weight: {
     id: 'in-weight', unit: 'kg', step: 5, fine: 2.5, ultra: 1,
-    spanFn: (v) => Math.max(140, Math.abs(v) * 1.8),
-    baseWinFn: (span) => Math.max(85, span * 0.55),
+    spanFn: (v) => Math.max(15, Math.abs(v) * 1.6),
+    baseWinFn: (span) => span * 0.55,
     snaps: [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220], tol: 6.0,
   },
   reps: {
     id: 'in-reps', unit: '', step: 1, fine: 1, ultra: 0.5,
-    spanFn: (v) => Math.max(24, Math.abs(v) * 2.2),
-    baseWinFn: () => 14,
+    spanFn: (v) => Math.max(6, Math.abs(v) * 1.8),
+    baseWinFn: (span) => span * 0.55,
     snaps: [1, 3, 5, 8, 10, 12, 15, 20, 25, 30], tol: 1.0,
   },
   bwp: {
     id: 'in-bwp', unit: '', step: 0.1, fine: 0.05, ultra: 0.01,
-    spanFn: () => 1.1,
-    baseWinFn: () => 0.55,
+    spanFn: (v) => Math.max(0.4, Math.abs(v) * 1.2),
+    baseWinFn: (span) => span * 0.55,
     snaps: [0, 0.2, 0.6, 0.95, 1], tol: 0.07,
     labels: { 0: 'bar', 0.2: 'dl', 0.6: 'sq', 0.95: 'pull', 1: 'bw' },
   },
@@ -1362,8 +1362,18 @@ document.querySelectorAll('[data-drag]').forEach((pill) => {
 
       rawVal = rawVal - (stepDx / 170) * (effectiveSpan / zoom);
 
-      const activeStep = zoom >= 4.0 ? cfg.ultra : zoom >= 2.0 ? cfg.fine : cfg.step;
-      const activeTol = cfg.tol / Math.sqrt(zoom);
+      const curHalfWin = baseHalfWin / zoom;
+      // Pick step proportionally to the visible window so 10 kg starts fine while 100 kg starts wide
+      const STEP_LADDER = key === 'bwp'
+        ? [0.01, 0.05, 0.1]
+        : key === 'reps'
+        ? [0.5, 1, 2]
+        : [0.5, 1, 2.5, 5, 10];
+      let activeStep = STEP_LADDER[0];
+      for (const st of STEP_LADDER) {
+        if ((st / (curHalfWin * 2)) * 100 <= 7.5) activeStep = st;
+      }
+      const activeTol = Math.min(cfg.tol / Math.sqrt(zoom), curHalfWin * 0.08);
       let snapped = null, best = null, bestDist = Infinity;
       for (const s of cfg.snaps) {
         const d = Math.abs(rawVal - s);
